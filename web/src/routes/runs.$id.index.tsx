@@ -18,8 +18,8 @@ function RunPage() {
   const run = parent.useLoaderData();
   const { view = "rounds" } = parent.useSearch();
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-bg/95 px-5 py-2 backdrop-blur">
+    <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-bg/95 px-4 py-2 backdrop-blur md:px-5">
         <div role="tablist" data-testid="view-switch" className="flex rounded-md border border-border p-0.5 text-xs">
           {views.map((v) => (
             <Link
@@ -35,9 +35,9 @@ function RunPage() {
             </Link>
           ))}
         </div>
-        <span className="text-[11px] text-faint">{views.find((v) => v.id === view)?.blurb}</span>
+        <span className="hidden text-[11px] text-faint md:inline">{views.find((v) => v.id === view)?.blurb}</span>
       </div>
-      <div className="px-5 py-4">
+      <div className="px-4 py-4 md:px-5">
         {view === "rounds" && <RoundTimeline run={run} />}
         {view === "grid" && <RoundGrid run={run} />}
         {view === "waterfall" && <Waterfall run={run} />}

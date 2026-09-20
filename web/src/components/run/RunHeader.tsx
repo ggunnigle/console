@@ -10,24 +10,27 @@ export function RunHeader({ run }: { run: Run }) {
   const rs = rounds(run);
   const cache = Object.values(tokens(run.step_runs)).reduce((a, b) => a + b.cache, 0);
   return (
-    <header className="border-b border-border bg-surface px-5 pt-3 pb-0">
-      <nav className="flex items-center gap-1 text-[11px] text-faint">
+    <header className="border-b border-border bg-surface px-4 pt-3 pb-3 md:px-5 md:pb-0">
+      <nav className="hidden items-center gap-1 text-[11px] text-faint md:flex">
         <Link to="/runs" className="hover:text-text">Runs</Link>
         <ChevronRight className="size-3" />
         <span className="mono text-muted">{run.id.slice(0, 10)}…</span>
       </nav>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <Link
-              to="/projects/$slug/nodes/$number"
-              params={{ slug: run.project_slug, number: String(run.node_number) }}
-              className="mono text-accent hover:underline"
-            >
-              {run.node_ref}
-            </Link>
-            <span className="truncate">{run.node_title}</span>
-            <Badge tone={statusTone(run.status)} dot={run.status === "running"}>{run.status}</Badge>
+          <h1 className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base font-semibold tracking-tight md:text-lg">
+            <span className="flex items-center gap-2">
+              <Link
+                to="/projects/$slug/nodes/$number"
+                params={{ slug: run.project_slug, number: String(run.node_number) }}
+                className="mono text-accent hover:underline"
+              >
+                {run.node_ref}
+              </Link>
+              <Badge tone={statusTone(run.status)} dot={run.status === "running"} className="md:hidden">{run.status}</Badge>
+            </span>
+            <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node_title}</span>
+            <span className="hidden md:inline"><Badge tone={statusTone(run.status)} dot={run.status === "running"}>{run.status}</Badge></span>
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             <span className="flex items-center gap-1"><span className="text-faint">workflow</span> <span className="mono">{run.workflow.name}@{run.workflow.version.slice(0, 7)}</span></span>
@@ -41,21 +44,40 @@ export function RunHeader({ run }: { run: Run }) {
             </Link>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        {/* Desktop: stat tiles and verbs on the right. Phone: one stats line, then the verbs full width, since answering from a phone is why the page exists. */}
+        <div className="hidden items-center gap-2 md:flex">
           <Stat icon={Clock} label="elapsed" value={fmtDuration(dur)} />
           <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.step_runs))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
           <Stat icon={RotateCcw} label="rounds" value={String(rs.length)} />
           <div className="ml-2 flex gap-1.5">
-            <button className="rounded-md border border-border px-2.5 py-1 text-xs text-muted hover:border-bad hover:text-bad" title="Verb: cancel the current step, leave the run resumable">
-              <Square className="mr-1 inline size-3" />cancel
-            </button>
-            <button className="rounded-md border border-border px-2.5 py-1 text-xs text-muted hover:border-accent hover:text-text" title="Verb: rerun from a step">
-              <RotateCcw className="mr-1 inline size-3" />rerun…
-            </button>
+            <Verbs />
+          </div>
+        </div>
+        <div className="flex w-full flex-col gap-2 md:hidden">
+          <div className="mono flex flex-wrap items-center gap-x-3 text-xs text-muted">
+            <span className="flex items-center gap-1"><Clock className="size-3 text-faint" />{fmtDuration(dur)}</span>
+            <span className="flex items-center gap-1"><Coins className="size-3 text-faint" />{fmtTokens(sumTokens(run.step_runs))} <span className="text-faint">· {fmtTokens(cache)} cache</span></span>
+            <span className="flex items-center gap-1"><RotateCcw className="size-3 text-faint" />{rs.length} rounds</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Verbs />
           </div>
         </div>
       </div>
     </header>
+  );
+}
+
+function Verbs() {
+  return (
+    <>
+      <button className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-bad hover:text-bad md:py-1" title="Verb: cancel the current step, leave the run resumable">
+        <Square className="mr-1 inline size-3" />cancel
+      </button>
+      <button className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-accent hover:text-text md:py-1" title="Verb: rerun from a step">
+        <RotateCcw className="mr-1 inline size-3" />rerun…
+      </button>
+    </>
   );
 }
 

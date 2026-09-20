@@ -24,8 +24,8 @@ export function StepDetail({ run, s, tab }: { run: Run; s: StepRun; tab: Tab }) 
   const navigate = useNavigate();
 
   return (
-    <div data-testid="step-detail" className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-border bg-surface px-5 py-3">
+    <div data-testid="step-detail" className="flex flex-col md:min-h-0 md:flex-1">
+      <div className="border-b border-border bg-surface px-4 py-3 md:px-5">
         <div className="flex flex-wrap items-center gap-2">
           <StepGlyph kind={s.kind} className="text-muted" />
           <h2 className="text-base font-semibold">{s.step_name}</h2>
@@ -110,7 +110,7 @@ export function StepDetail({ run, s, tab }: { run: Run; s: StepRun; tab: Tab }) 
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div className="px-4 py-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-5">
         {tab === "transcript" && <Transcript folds={fold(records)} live={live} />}
         {tab === "evidence" && <EvidencePanel s={s} run={run} />}
         {tab === "cost" && <CostPanel s={s} />}

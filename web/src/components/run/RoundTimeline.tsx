@@ -53,12 +53,12 @@ export function RoundTimeline({ run }: { run: Run }) {
               </Link>
             )}
 
-            <ol className="relative ml-2 flex flex-col gap-2 border-l border-border pl-4">
+            <ol className="relative ml-1 flex flex-col gap-2 border-l border-border pl-3 md:ml-2 md:pl-4">
               {r.steps.map((s) => (
                 <li key={s.id} className="relative">
                   <span
                     className={cn(
-                      "absolute top-3.5 -left-[21px] size-2.5 rounded-full border-2 border-bg",
+                      "absolute top-3.5 -left-[17px] size-2.5 rounded-full border-2 border-bg md:-left-[21px]",
                       s.status === "running" ? "bg-live live-dot" : s.status === "failed" ? "bg-bad" : s.status === "superseded" ? "bg-superseded" : "bg-ok",
                     )}
                   />

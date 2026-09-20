@@ -19,8 +19,10 @@ export const Route = createFileRoute("/runs/$id")({
 
 function RunLayout() {
   const run = Route.useLoaderData();
+  // Phone: the whole page scrolls, header included. Desktop: header and
+  // stepper stay put and the body scrolls.
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto md:overflow-hidden">
       <RunHeader run={run} />
       <div className="border-b border-border bg-surface">
         <Stepper run={run} />

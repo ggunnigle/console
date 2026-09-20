@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { AssistantRuntimeProvider, ThreadPrimitive, ComposerPrimitive, MessagePrimitive, useLocalRuntime, type ChatModelAdapter } from "@assistant-ui/react";
-import { MessageSquare, PanelRightClose, PanelRightOpen, SendHorizonal, ChevronDown, ChevronRight } from "lucide-react";
+import { MessageSquare, PanelRightClose, PanelRightOpen, SendHorizonal, ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { useSubject, systemMessage, type Subject } from "./subject";
 
@@ -32,7 +32,7 @@ function answer(text: string, s: Subject): string {
   return `I can see the ${s.screen} screen and read both services. Ask about what's on it — "what's up with this step?", "why is this run on round 2?", "what has it cost?"`;
 }
 
-export function ChatDrawer({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function ChatDrawer({ open, onToggle, phone }: { open: boolean; onToggle: () => void; phone?: boolean }) {
   const subject = useSubject();
   const latest = useRef(subject);
   useEffect(() => { latest.current = subject; });
@@ -56,9 +56,9 @@ export function ChatDrawer({ open, onToggle }: { open: boolean; onToggle: () => 
   return (
     <aside
       data-testid="chat-drawer"
-      className={cn("flex h-full shrink-0 flex-col overflow-hidden border-l border-border bg-surface transition-[width] duration-200", open ? "w-[360px]" : "w-11")}
+      className={cn("flex h-full shrink-0 flex-col overflow-hidden border-l border-border bg-surface transition-[width] duration-200", phone ? "w-full" : open ? "w-[360px]" : "w-11")}
     >
-      <div className={cn("flex h-11 shrink-0 items-center border-b border-border", open ? "w-[360px] justify-between px-3" : "justify-center")}>
+      <div className={cn("flex h-11 shrink-0 items-center border-b border-border", open ? cn("justify-between px-3", !phone && "w-[360px]") : "justify-center")}>
         {open && (
           <div className="flex items-center gap-2 text-sm font-medium">
             <MessageSquare className="size-4 text-accent" />
@@ -67,7 +67,7 @@ export function ChatDrawer({ open, onToggle }: { open: boolean; onToggle: () => 
           </div>
         )}
         <button onClick={onToggle} data-testid="toggle-chat" className="rounded-sm p-1 text-faint hover:bg-surface-2 hover:text-text" aria-label={open ? "Collapse assistant" : "Expand assistant"}>
-          {open ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
+          {phone ? <X className="size-5" /> : open ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
         </button>
       </div>
       {!open && (
@@ -77,9 +77,9 @@ export function ChatDrawer({ open, onToggle }: { open: boolean; onToggle: () => 
       )}
       {open && (
         <>
-          <ContextStrip subject={subject} />
+          <ContextStrip subject={subject} phone={phone} />
           <AssistantRuntimeProvider runtime={runtime}>
-            <ThreadPrimitive.Root className="flex w-[360px] min-h-0 flex-1 flex-col">
+            <ThreadPrimitive.Root className={cn("flex min-h-0 flex-1 flex-col", phone ? "w-full" : "w-[360px]")}>
               <ThreadPrimitive.Viewport className="flex-1 overflow-y-auto px-3 py-3">
                 <ThreadPrimitive.Empty>
                   <div className="rounded-md border border-dashed border-border p-3 text-xs text-faint">
@@ -106,10 +106,10 @@ export function ChatDrawer({ open, onToggle }: { open: boolean; onToggle: () => 
   );
 }
 
-function ContextStrip({ subject }: { subject: Subject }) {
+function ContextStrip({ subject, phone }: { subject: Subject; phone?: boolean }) {
   const [show, setShow] = useState(false);
   return (
-    <div data-testid="chat-context" className="w-[360px] border-b border-border px-3 py-1.5 text-[11px]">
+    <div data-testid="chat-context" className={cn("border-b border-border px-3 py-1.5 text-[11px]", phone ? "w-full" : "w-[360px]")}>
       <button onClick={() => setShow((s) => !s)} className="flex w-full items-center gap-1 text-left text-faint hover:text-text">
         {show ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
         <span className="whitespace-nowrap">looking at <span className="font-medium text-muted">{subject.screen}</span></span>

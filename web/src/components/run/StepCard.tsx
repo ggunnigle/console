@@ -80,8 +80,8 @@ export function StepCard({ run, s, compact, dim }: { run: Run; s: StepRun; compa
       {!compact && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
           {ws.skill && <span className="text-faint">skill <span className="mono text-muted">{ws.skill}</span></span>}
-          {s.session_name && <span className="text-faint">session <span className="mono text-muted">{s.session_name}</span></span>}
-          {ws.harness && <span className="mono text-faint">{ws.harness.model}/{ws.harness.effort}</span>}
+          {s.session_name && <span className="hidden text-faint md:inline">session <span className="mono text-muted">{s.session_name}</span></span>}
+          {ws.harness && <span className="mono hidden text-faint md:inline">{ws.harness.model}/{ws.harness.effort}</span>}
           {/* A check, gate or preparatory step has no skill line; its evidence sits here instead. */}
           {s.kind !== "skill" && <EvidenceChip s={s} run={run} />}
           <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, NOW))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>

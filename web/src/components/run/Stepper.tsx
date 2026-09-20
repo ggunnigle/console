@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { Run } from "@/fake/types";
-import { position, type PositionStatus } from "@/domain/rounds";
+import { position, rounds, type PositionStatus } from "@/domain/rounds";
 import { StepGlyph } from "@/components/ui/StepGlyph";
+import { Badge, statusTone } from "@/components/ui/Badge";
 import { cn } from "@/components/ui/cn";
 
 const ring: Record<PositionStatus, string> = {
@@ -14,12 +17,18 @@ const ring: Record<PositionStatus, string> = {
 };
 
 // docs/domain-model.md §Workflow position. Each step links to its latest
-// attempt; the selected one (on a step page) is underlined.
+// attempt; the selected one (on a step page) is underlined. On a phone the
+// pills would take a third of the screen, so it collapses to the current
+// step as a status line and expands on a tap.
 export function Stepper({ run }: { run: Run }) {
   const params = useParams({ strict: false }) as { stepRunId?: string };
   const pos = position(run);
-  return (
-    <ol data-testid="stepper" className="flex flex-wrap items-center gap-y-1.5 px-5 py-2.5">
+  const [expanded, setExpanded] = useState(false);
+  const cur = pos.find((p) => p.status === "running" || p.status === "waiting" || p.status === "failed") ?? pos.findLast((p) => p.status === "closed");
+  const live = rounds(run).at(-1)!;
+
+  const pills = (
+    <ol data-testid="stepper" className="flex flex-wrap items-center gap-y-1.5 px-4 py-2.5 md:px-5">
       {pos.map((p, i) => {
         const ws = run.workflow.steps[i];
         const selected = p.latest && p.latest.id === params.stepRunId;
@@ -52,5 +61,31 @@ export function Stepper({ run }: { run: Run }) {
         );
       })}
     </ol>
+  );
+
+  return (
+    <>
+      <div className="hidden md:block">{pills}</div>
+      <div className="md:hidden">
+        <button
+          onClick={() => setExpanded((e) => !e)}
+          data-testid="stepper-status"
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs"
+          aria-expanded={expanded}
+        >
+          {cur && (
+            <>
+              <StepGlyph kind={run.workflow.steps.find((w) => w.name === cur.step)!.kind} className="text-muted" />
+              <span className="font-medium">{cur.step}</span>
+              {cur.latest && <span className="mono text-faint">#{cur.latest.attempt}</span>}
+              <Badge tone={statusTone(cur.latest?.status ?? "")} dot={cur.status === "running"}>{cur.status === "not_started" ? "" : cur.status}</Badge>
+              <span className="text-faint">step {pos.indexOf(cur) + 1} of {pos.length} · round {live.index}</span>
+            </>
+          )}
+          {expanded ? <ChevronUp className="ml-auto size-4 text-faint" /> : <ChevronDown className="ml-auto size-4 text-faint" />}
+        </button>
+        {expanded && <div className="border-t border-border">{pills}</div>}
+      </div>
+    </>
   );
 }
