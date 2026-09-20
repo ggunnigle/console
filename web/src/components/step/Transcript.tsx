@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronRight, ChevronDown, Brain, Wrench, TerminalSquare, HeartPulse, Flag, FlagOff, Bot, GitCommit, Coins, MessageSquareText } from "lucide-react";
+import { ChevronRight, ChevronDown, Brain, Wrench, TerminalSquare, HeartPulse, Flag, FlagOff, Bot, GitCommit, Coins, MessageSquareText, Hand } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import type { Fold } from "@/domain/folds";
 import { fmtTokens } from "@/domain/rounds";
 import { cn } from "@/components/ui/cn";
@@ -7,7 +8,24 @@ import { cn } from "@/components/ui/cn";
 export function Transcript({ folds, live }: { folds: Fold[]; live: boolean }) {
   return (
     <div data-testid="transcript" className="flex flex-col gap-1.5">
-      {folds.map((f, i) => <FoldRow key={i} f={f} />)}
+      {folds.map((f, i) => {
+        // A turn is a column on the record, so its boundary is a filter: a
+        // divider wherever the turn number changes at the top level.
+        const prev = i ? folds[i - 1].a.turn : 0;
+        const opens = f.a.turn > 0 && f.a.turn !== prev;
+        return (
+          <div key={i} className="contents">
+            {opens && (
+              <div className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-faint">
+                <span className="w-[62px] shrink-0" />
+                turn {f.a.turn}
+                <span className="h-px flex-1 bg-border/60" />
+              </div>
+            )}
+            <FoldRow f={f} />
+          </div>
+        );
+      })}
       {live && (
         <div className="mt-2 flex items-center gap-2 text-[11px] text-faint">
           <span className="live-dot size-1.5 rounded-full bg-live" /> streaming · tail from seq {folds.length ? "…" : "1"}
@@ -18,8 +36,12 @@ export function Transcript({ folds, live }: { folds: Fold[]; live: boolean }) {
   );
 }
 
-function Time({ at }: { at: string }) {
-  return <span className="mono w-[62px] shrink-0 pt-[3px] text-[10px] text-faint">{new Date(at).toLocaleTimeString([], { hour12: false })}</span>;
+function Time({ at, turn }: { at: string; turn?: number }) {
+  return (
+    <span className="mono w-[62px] shrink-0 pt-[3px] text-[10px] text-faint" title={turn ? `turn ${turn}` : undefined}>
+      {new Date(at).toLocaleTimeString([], { hour12: false })}
+    </span>
+  );
 }
 
 function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
@@ -32,9 +54,9 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
           {f.body.kind === "attempt_started" ? (
             <span>
               attempt {f.body.attempt} of <b className="text-muted">{f.body.step}</b> started
-              {f.body.skill && <> · skill <span className="mono text-muted">{f.body.skill}</span></>}
-              {f.body.model && <> · <span className="mono">{f.body.model}</span></>}
-              {f.body.session_id && <> · session <span className="mono">{f.body.session_id}</span></>}
+              {f.body.skill && <> · skill <span className="mono text-muted">{f.body.skill}</span>{f.body.skill_digest && <span className="mono"> {f.body.skill_digest.slice(0, 14)}</span>}</>}
+              {f.body.harness && <> · <span className="mono">{f.body.harness}{typeof f.body.options?.model === "string" && `/${f.body.options.model}`}{typeof f.body.options?.effort === "string" && `/${f.body.options.effort}`}</span></>}
+              {f.body.session_name && <> · session <span className="mono text-muted">{f.body.session_name}</span> <span className="mono">{f.body.session_id}</span></>}
             </span>
           ) : (
             <span>
@@ -65,24 +87,38 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
       return <ToolRow f={f} depth={depth} />;
     case "verb":
       return (
-        <Collapsible at={f.a.at} icon={GitCommit} label={f.body.name} hint={f.body.result ? `→ ${f.body.result}` : f.body.error ?? ""} tone="workspace" defaultOpen={false}>
-          <pre className="mono whitespace-pre-wrap text-xs text-muted">{JSON.stringify(f.body.arguments, null, 2)}</pre>
+        <Collapsible at={f.a.at} icon={GitCommit} label={f.started.name} hint={f.ended ? (f.ended.result ? `→ ${f.ended.result}` : f.ended.error ?? "") : "running"} tone="workspace" defaultOpen={false} live={!f.ended}>
+          <pre className="mono whitespace-pre-wrap text-xs text-muted">{JSON.stringify(f.started.arguments, null, 2)}</pre>
+          {f.output.length > 0 && <Output chunks={f.output} />}
         </Collapsible>
       );
     case "check":
       return (
         <div className="flex gap-2">
           <Time at={f.a.at} />
-          <div className="flex-1 overflow-hidden rounded-md border border-border bg-bg">
+          <div className={cn("flex-1 overflow-hidden rounded-md border bg-bg", f.ended ? "border-border" : "border-live/40")}>
             <div className="flex items-center gap-2 border-b border-border px-2.5 py-1 text-[11px]">
               <TerminalSquare className="size-3 text-muted" />
-              <span className="mono text-muted">$ {f.body.command.join(" ")}</span>
-              <span className={cn("mono ml-auto", f.body.exit === 0 ? "text-ok" : "text-bad")}>exit {f.body.exit}</span>
+              <span className="mono text-muted">$ {f.started.command.join(" ")}</span>
+              {f.started.contract && <span className="text-faint">expects exit {f.started.contract.exit.join("|")}</span>}
+              {f.ended ? (
+                <span className={cn("mono ml-auto", f.ended.exit === 0 ? "text-ok" : "text-bad")}>exit {f.ended.exit}{f.endedAt && <span className="text-faint"> · {fmtSpan(f.a.at, f.endedAt)}</span>}</span>
+              ) : (
+                <span className="live-dot ml-auto text-live">running</span>
+              )}
             </div>
-            {f.body.stdout ? <pre className="mono max-h-64 overflow-auto px-2.5 py-2 text-xs text-muted">{f.body.stdout}</pre> : null}
-            {f.body.stderr ? <pre className="mono max-h-64 overflow-auto border-t border-border px-2.5 py-2 text-xs text-bad">{f.body.stderr}</pre> : null}
-            {!f.body.stdout && !f.body.stderr && <div className="px-2.5 py-1.5 text-[11px] text-faint">no output</div>}
+            {f.output.length > 0 ? <Output chunks={f.output} /> : <div className="px-2.5 py-1.5 text-[11px] text-faint">{f.ended ? "no output" : "waiting for output…"}</div>}
           </div>
+        </div>
+      );
+    case "gate":
+      return (
+        <div className="flex gap-2">
+          <Time at={f.a.at} />
+          <Link to="/projects/$slug/nodes/$number" params={{ slug: f.body.node_ref.split("#")[0], number: f.body.node_ref.split("#")[1] }} className="flex flex-1 items-center gap-2 rounded-md border border-wait/30 bg-wait-soft/30 px-2.5 py-1.5 text-xs hover:border-wait">
+            <Hand className="size-3.5 text-wait" />
+            <span>gate filed · <span className="mono">{f.body.node_ref}</span> {f.body.title}</span>
+          </Link>
         </div>
       );
     case "usage":
@@ -149,6 +185,20 @@ function ToolRow({ f, depth }: { f: Extract<Fold, { type: "tool" }>; depth: numb
   );
 }
 
+// Output chunks as the stream produced them; stderr in red, in arrival order.
+function Output({ chunks }: { chunks: { stream: "stdout" | "stderr"; data: string }[] }) {
+  return (
+    <pre className="mono max-h-64 overflow-auto border-t border-border px-2.5 py-2 text-xs">
+      {chunks.map((c, i) => <span key={i} className={c.stream === "stderr" ? "text-bad" : "text-muted"}>{c.data}</span>)}
+    </pre>
+  );
+}
+
+function fmtSpan(a: string, b: string): string {
+  const s = Math.round((Date.parse(b) - Date.parse(a)) / 1000);
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${(s % 60).toString().padStart(2, "0")}s`;
+}
+
 function summarize(name: string, args: Record<string, unknown>): string {
   if (typeof args.command === "string") return args.command;
   if (typeof args.file_path === "string") return args.file_path;
@@ -157,7 +207,7 @@ function summarize(name: string, args: Record<string, unknown>): string {
   return Object.keys(args).join(", ");
 }
 
-function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, children }: { at: string; icon: typeof Brain; label: string; hint?: string; defaultOpen: boolean; tone?: "mill" | "workspace"; children: React.ReactNode }) {
+function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, live, children }: { at: string; icon: typeof Brain; label: string; hint?: string; defaultOpen: boolean; tone?: "mill" | "workspace"; live?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="flex gap-2">
@@ -167,7 +217,7 @@ function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, children 
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           <Icon className={cn("size-3", tone === "workspace" ? "text-accent" : tone === "mill" ? "text-wait" : "")} />
           <span className="font-medium text-muted">{label}</span>
-          {hint && <span className="mono">{hint}</span>}
+          {hint && <span className={cn("mono", live && "live-dot text-live")}>{hint}</span>}
           {tone && <span className="rounded-sm border border-border px-1 text-[9px] uppercase">{tone}</span>}
         </button>
         {open && <div className="mt-1 rounded-md border border-border bg-bg px-2.5 py-2">{children}</div>}
