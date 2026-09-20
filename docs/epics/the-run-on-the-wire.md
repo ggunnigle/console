@@ -1,7 +1,7 @@
 ---
 date: 2026-09-20
 type: epic
-status: draft
+status: filed
 project: "[[steading]]"
 tags: [steading, mill, activity, run-page]
 ---
@@ -112,7 +112,7 @@ None. The questions this epic needed answered were answered by building the prot
 
 ## Work orders
 
-Decomposed as twelve ops — eleven in `steading` (one a grouping node), one in `mill` — under `patches/`, not yet applied. The README there has the shape, the sizing, and what must exist before applying.
+Decomposed as twelve ops — eleven in `steading` (one a grouping node), one in `mill` — under `patches/`, applied 2026-09-20 as `steading#1`–`#11` and `mill#21`. The README there has the shape and the sizing.
 
 ## Provenance
 

@@ -8,6 +8,7 @@ blocked_by:
 labels:
 - domain
 - vitest
+number: 5
 ---
 
 ## Context

@@ -1,15 +1,15 @@
 # The run page reads the wire
 
-The decomposition of [../docs/epics/the-run-on-the-wire.md](../docs/epics/the-run-on-the-wire.md). Twelve nodes across two dagger projects (with edges into a third, `stead`): eleven in `steading` (one a grouping node), one in `mill`. Frontmatter is the op, the body is the work order. **Nothing here has been applied.**
+The decomposition of [../docs/epics/the-run-on-the-wire.md](../docs/epics/the-run-on-the-wire.md). Twelve nodes across two dagger projects (with edges into a third, `stead`): eleven in `steading` (one a grouping node), one in `mill`. Frontmatter is the op, the body is the work order. **Applied 2026-09-20**: `steading#1`–`#11` and `mill#21`; each file carries its `number`.
 
 Agents receive a node body and nothing else, so each body restates what its reader needs and cites files in the repositories — `docs/`, `mill/docs/activity.md`, the protos — never the epic document.
 
 ## Before applying
 
-- **A `steading` project must exist in dagger** with that slug; today only `mill` does (`project_list`). A directory whose name is not a project slug is filed against nothing. Its `vcs_url` is `https://github.com/steading-ai/steading`.
+- **The `steading` project exists in dagger** (slug `steading`, `vcs_url` `https://github.com/steading-ai/steading`), created when this was applied.
 - **`mill#14` and `mill#15` are already filed** (by the activity-spec session, 2026-09-20). `step-page` and `step-fidelity` reference them by number; the import resolves `mill#14` to the existing node, not to a file.
 - **`stead#1` and `mill#19` are already filed**: a Playwright MCP server mounted in every session (`mill#19`) and the browser in the machine (`stead#1`, blocked by it). The four screen nodes — `run-page`, `run-verbs`, `step-page`, `step-fidelity` — are blocked on `stead#1` so the agent working a screen can look at it. The Playwright *test runner* in `e2e-harness` is a different thing and does not wait: it runs in the checkout, not in the session.
-- **`mill/scripted-harness.md` is a mill node in this patch.** It is the unfiled precondition `docs/roadmap.md` M0 counts on, and `e2e-harness` cannot be worked without it. Filing it here puts it in mill's ready set beside `mill#13`; if mill's owner would rather file it themselves, remove the directory and change `e2e-harness`'s `blocked_by` to the number they give it.
+- **`mill/scripted-harness.md` is `mill#21`**, the precondition `docs/roadmap.md` M0 counts on; `e2e-harness` (`steading#6`) is blocked on it.
 - **Two nodes edit `docs/`:** `docs-amend` (architecture, domain model, roadmap) and nothing else. No node touches `docs/adrs/` or `docs/paper-test/`, per `AGENTS.md`.
 - **`gen-clients` and `step-page` both run `make bump-protos`.** The first pins today's mill; the second moves the pin to a commit carrying `Logs`. They are sequenced by the graph, not by file conflict.
 - **The prototype is the starting point**, not a reference: `web/` at `dc6f0e5` is the bundle these nodes finish. `web/src/fake` is removed across `gen-clients` (types), `run-page` (the run) and `step-page` (the stream).

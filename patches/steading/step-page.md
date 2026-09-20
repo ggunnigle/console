@@ -11,6 +11,7 @@ labels:
 - step-page
 - activity
 - playwright
+number: 10
 ---
 
 ## Context

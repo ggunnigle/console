@@ -11,6 +11,7 @@ blocked_by:
 labels:
 - run-page
 - playwright
+number: 8
 ---
 
 ## Context

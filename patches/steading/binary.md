@@ -6,6 +6,7 @@ parent: epic
 labels:
 - binary
 - go
+number: 2
 ---
 
 ## Context

@@ -9,6 +9,7 @@ blocked_by:
 labels:
 - e2e
 - playwright
+number: 6
 ---
 
 ## Context
