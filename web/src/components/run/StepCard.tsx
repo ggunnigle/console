@@ -50,7 +50,8 @@ export function EvidenceChip({ s, run }: { s: StepRun; run: Run }) {
   }
 }
 
-export function StepCard({ run, s, compact, dim }: { run: Run; s: StepRun; compact?: boolean; dim?: boolean }) {
+// compact: the grid's cell. "narrow": a setup column, name and status only.
+export function StepCard({ run, s, compact, dim }: { run: Run; s: StepRun; compact?: boolean | "narrow"; dim?: boolean }) {
   const ws = run.workflow.steps.find((w) => w.name === s.step_name)!;
   const tokens = sumTokens([s]);
   const navigate = useNavigate();
@@ -81,13 +82,17 @@ export function StepCard({ run, s, compact, dim }: { run: Run; s: StepRun; compa
           {ws.skill && <span className="text-faint">skill <span className="mono text-muted">{ws.skill}</span></span>}
           {s.session_name && <span className="text-faint">session <span className="mono text-muted">{s.session_name}</span></span>}
           {ws.harness && <span className="mono text-faint">{ws.harness.model}/{ws.harness.effort}</span>}
+          {/* A check, gate or preparatory step has no skill line; its evidence sits here instead. */}
+          {s.kind !== "skill" && <EvidenceChip s={s} run={run} />}
           <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, NOW))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>
         </div>
       )}
-      <div className={cn("flex items-center gap-2 text-[11px]", compact ? "mt-1" : "mt-1.5")}>
-        {compact && <Badge tone={statusTone(s.status)} dot={s.status === "running"}>{s.status}</Badge>}
-        <span className="min-w-0 truncate"><EvidenceChip s={s} run={run} /></span>
-      </div>
+      {(compact || s.kind === "skill") && (
+        <div className={cn("flex items-center gap-2 text-[11px]", compact ? "mt-1" : "mt-1.5")}>
+          {compact && <Badge tone={statusTone(s.status)} dot={s.status === "running"}>{s.status}</Badge>}
+          {compact !== "narrow" && <span className="min-w-0 truncate"><EvidenceChip s={s} run={run} /></span>}
+        </div>
+      )}
     </div>
   );
 }

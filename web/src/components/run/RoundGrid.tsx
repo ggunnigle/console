@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { MoveLeft } from "lucide-react";
 import type { Run } from "@/fake/types";
@@ -13,17 +14,29 @@ export function RoundGrid({ run }: { run: Run }) {
   const rs = rounds(run);
   const steps = run.workflow.steps;
   const col = (name: string) => steps.findIndex((s) => s.name === name);
-  const cols = `minmax(72px,auto) repeat(${steps.length}, minmax(132px, 1fr))`;
+  // A step that only ever ran once, and once only in round 1, is setup: it
+  // gets a narrow column so the loop is what fills the width.
+  const attemptsOf = (name: string) => run.step_runs.filter((s) => s.step_name === name).length;
+  const firstLoop = steps.findIndex((s) => attemptsOf(s.name) > 1);
+  const narrow = (i: number) => firstLoop > 0 && i < firstLoop;
+  const cols = `minmax(72px,auto) ${steps.map((_, i) => (narrow(i) ? "minmax(92px, 92px)" : "minmax(150px, 1fr)")).join(" ")}`;
+  // Open with the first looping step in view.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-col="${firstLoop}"]`);
+    if (el && scroller.current) scroller.current.scrollLeft = Math.max(0, el.offsetLeft - 96);
+  }, [firstLoop]);
   // Explicit rows: header, then per round an optional revise row and the round's row.
   let row = 1;
   const placed = rs.map((r) => { const revise = r.cause ? ++row : undefined; const at = ++row; return { r, revise, at }; });
 
   return (
-    <div data-testid="view-grid" className="overflow-x-auto">
+    <>
+    <div ref={scroller} data-testid="view-grid" className="overflow-x-auto">
       <div className="grid gap-x-1.5 gap-y-2" style={{ gridTemplateColumns: cols }}>
         <div className="sticky left-0 z-10 bg-bg" />
-        {steps.map((s) => (
-          <div key={s.name} className="flex items-center gap-1.5 border-b border-border pb-1.5 text-[11px] text-muted">
+        {steps.map((s, i) => (
+          <div key={s.name} data-col={i} className="flex min-w-0 items-center gap-1.5 border-b border-border pb-1.5 text-[11px] text-muted">
             <StepGlyph kind={s.kind} className="text-faint" />
             <span className="truncate">{s.name}</span>
             {s.on_failure && <span className="ml-auto truncate text-[10px] text-faint" title={`on_failure: ${s.on_failure}`}>↩ {s.on_failure.split(" ")[1]}</span>}
@@ -65,7 +78,7 @@ export function RoundGrid({ run }: { run: Run }) {
                 return (
                   <div key={ws.name} style={{ gridRow: at, gridColumn: ci + 2 }} className={cn("flex min-h-12 flex-col gap-1 rounded-md", !attempts.length && "border border-dashed border-border/60")}>
                     {attempts.map((s) => (
-                      <StepCard key={s.id} run={run} s={s} compact dim={s.status === "superseded"} />
+                      <StepCard key={s.id} run={run} s={s} compact={narrow(ci) ? "narrow" : true} dim={s.status === "superseded"} />
                     ))}
                   </div>
                 );
@@ -74,8 +87,9 @@ export function RoundGrid({ run }: { run: Run }) {
           );
         })}
       </div>
-      <p className="mt-3 text-[11px] text-faint">Stacked cards in one cell are retries of one step inside one round; a new row is a round, opened only by feedback.</p>
     </div>
+    <p className="mt-3 text-[11px] text-faint">Stacked cards in one cell are retries of one step inside one round; a new row is a round, opened only by feedback. Setup steps that ran once are narrowed; scroll left for them.</p>
+    </>
   );
 }
 

@@ -2,12 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { GitBranch, ExternalLink, Cpu, Clock, Coins, RotateCcw, Square, ChevronRight } from "lucide-react";
 import type { Run } from "@/fake/types";
 import { Badge, statusTone } from "@/components/ui/Badge";
-import { fmtDuration, fmtTokens, sumTokens, rounds } from "@/domain/rounds";
+import { fmtDuration, fmtTokens, sumTokens, tokens, rounds } from "@/domain/rounds";
 import { NOW } from "@/fake/run";
 
 export function RunHeader({ run }: { run: Run }) {
   const dur = (run.ended_at ? Date.parse(run.ended_at) : NOW) - Date.parse(run.created_at);
   const rs = rounds(run);
+  const cache = Object.values(tokens(run.step_runs)).reduce((a, b) => a + b.cache, 0);
   return (
     <header className="border-b border-border bg-surface px-5 pt-3 pb-0">
       <nav className="flex items-center gap-1 text-[11px] text-faint">
@@ -42,7 +43,7 @@ export function RunHeader({ run }: { run: Run }) {
         </div>
         <div className="flex items-center gap-2">
           <Stat icon={Clock} label="elapsed" value={fmtDuration(dur)} />
-          <Stat icon={Coins} label="tokens" value={fmtTokens(sumTokens(run.step_runs))} hint="dollars: filed against mill" />
+          <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.step_runs))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
           <Stat icon={RotateCcw} label="rounds" value={String(rs.length)} />
           <div className="ml-2 flex gap-1.5">
             <button className="rounded-md border border-border px-2.5 py-1 text-xs text-muted hover:border-bad hover:text-bad" title="Verb: cancel the current step, leave the run resumable">
@@ -58,11 +59,11 @@ export function RunHeader({ run }: { run: Run }) {
   );
 }
 
-function Stat({ icon: Icon, label, value, hint }: { icon: typeof Clock; label: string; value: string; hint?: string }) {
+function Stat({ icon: Icon, label, value, sub, hint }: { icon: typeof Clock; label: string; value: string; sub?: string; hint?: string }) {
   return (
     <div className="flex flex-col items-end px-2" title={hint}>
       <span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-faint"><Icon className="size-3" />{label}</span>
-      <span className="mono text-sm">{value}</span>
+      <span className="mono text-sm">{value}{sub && <span className="ml-1 text-[11px] text-faint">· {sub}</span>}</span>
     </div>
   );
 }
