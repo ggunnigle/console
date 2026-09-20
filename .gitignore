@@ -1,0 +1,22 @@
+# Build output
+/dist
+/steading
+/web/dist
+/web/node_modules
+/node_modules
+
+# Generated clients are committed; the buf cache is not
+/.buf-cache/
+
+# Test output
+/playwright-report
+/test-results
+*.test
+*.out
+
+# Local environment
+.env
+.env.local
+
+# Paper-test scratch
+/docs/paper-test/out/

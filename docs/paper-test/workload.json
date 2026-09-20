@@ -1,0 +1,54 @@
+{
+  "projects": [
+    {"id": "p-widgets", "slug": "widgets", "title": "Widgets checkout", "priority": "p1", "vcs_url": "https://git.example/ivy/widgets"}
+  ],
+  "nodes": [
+    {"id": "n-1", "number": 1, "reference": "widgets#1", "project_id": "p-widgets", "parent_id": "", "kind": "epic", "title": "Checkout v2", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-2", "number": 2, "reference": "widgets#2", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Cart API", "status": "done", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-3", "number": 3, "reference": "widgets#3", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Payment retry", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": true, "held": false},
+    {"id": "n-4", "number": 4, "reference": "widgets#4", "project_id": "p-widgets", "parent_id": "n-1", "kind": "gate", "title": "Approve Stripe test credentials", "status": "open", "assignee_kind": "user", "ready": true, "blocked": false, "claimed": false, "held": false, "created_at": "2026-09-12T09:10:00Z"},
+    {"id": "n-5", "number": 5, "reference": "widgets#5", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Receipt email", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": true, "claimed": false, "held": false},
+    {"id": "n-6", "number": 6, "reference": "widgets#6", "project_id": "p-widgets", "parent_id": "n-1", "kind": "spike", "title": "Dead spike", "status": "dropped", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-7", "number": 7, "reference": "widgets#7", "project_id": "p-widgets", "parent_id": "", "kind": "chore", "title": "Docs sweep", "status": "open", "assignee_kind": "agent", "ready": true, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-8", "number": 8, "reference": "widgets#8", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Stripe webhook", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": true, "claimed": false, "held": false}
+  ],
+  "edges": [
+    {"from": "n-4", "to": "n-5", "kind": "blocks"},
+    {"from": "n-4", "to": "n-8", "kind": "blocks"}
+  ],
+  "runs": [
+    {"id": "r-100", "node_id": "n-2", "node_ref": "widgets#2", "generation": 1, "workflow_id": "wf-code", "status": "done", "worker_ref": "core/mill-1", "created_at": "2026-09-11T14:00:00Z", "ended_at": "2026-09-11T15:42:00Z"},
+    {"id": "r-101", "node_id": "n-3", "node_ref": "widgets#3", "generation": 1, "workflow_id": "wf-code", "status": "failed", "worker_ref": "core/mill-1", "created_at": "2026-09-12T08:00:00Z", "ended_at": "2026-09-12T08:20:00Z"},
+    {"id": "r-102", "node_id": "n-3", "node_ref": "widgets#3", "generation": 2, "workflow_id": "wf-code", "status": "running", "worker_ref": "core/mill-2", "created_at": "2026-09-12T10:00:00Z", "ended_at": null},
+    {"id": "r-103", "node_id": "n-7", "node_ref": "widgets#7", "generation": 1, "workflow_id": "wf-docs", "status": "parked", "parked_reason": "retries", "worker_ref": "core/mill-1", "created_at": "2026-09-12T11:00:00Z", "ended_at": null},
+    {"id": "r-104", "node_id": "n-8", "node_ref": "widgets#8", "generation": 1, "workflow_id": "wf-code", "status": "waiting", "gate_node_id": "n-4", "worker_ref": "core/mill-2", "created_at": "2026-09-12T09:00:00Z", "ended_at": null}
+  ],
+  "workflows": [
+    {"id": "wf-code", "name": "code", "steps": ["plan", "implement", "review", "check", "merge"]},
+    {"id": "wf-docs", "name": "docs", "steps": ["implement", "check", "merge"]}
+  ],
+  "step_runs": [
+    {"id": "s-1", "run_id": "r-100", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-11T14:00:00Z", "ended_at": "2026-09-11T14:08:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 12000, "output_tokens": 2100}]},
+    {"id": "s-2", "run_id": "r-100", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "superseded", "feedback_from": "", "started_at": "2026-09-11T14:08:00Z", "ended_at": "2026-09-11T14:40:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 90000, "output_tokens": 14000}], "evidence": {"kind": "commit", "commit": "a1f9c0d"}},
+    {"id": "s-3", "run_id": "r-100", "step_name": "review", "attempt": 1, "kind": "skill", "status": "superseded", "feedback_from": "", "started_at": "2026-09-11T14:40:00Z", "ended_at": "2026-09-11T14:52:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 60000, "output_tokens": 3000}], "evidence": {"kind": "verdict", "verdict": {"decision": "revise", "findings": [{"severity": "high", "summary": "Retry loop has no jitter"}]}}},
+    {"id": "s-4", "run_id": "r-100", "step_name": "implement", "attempt": 2, "kind": "skill", "status": "closed", "feedback_from": "s-3", "started_at": "2026-09-11T14:52:00Z", "ended_at": "2026-09-11T15:15:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 110000, "output_tokens": 9000}], "evidence": {"kind": "commit", "commit": "b72e114"}},
+    {"id": "s-5", "run_id": "r-100", "step_name": "review", "attempt": 2, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-11T15:15:00Z", "ended_at": "2026-09-11T15:25:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 65000, "output_tokens": 1500}], "evidence": {"kind": "verdict", "verdict": {"decision": "approve", "findings": []}}},
+    {"id": "s-6", "run_id": "r-100", "step_name": "check", "attempt": 1, "kind": "check", "status": "closed", "feedback_from": "", "started_at": "2026-09-11T15:25:00Z", "ended_at": "2026-09-11T15:38:00Z", "totals": [], "evidence": {"kind": "exit", "exit": {"status": 0}}},
+    {"id": "s-7", "run_id": "r-100", "step_name": "merge", "attempt": 1, "kind": "preparatory", "status": "closed", "feedback_from": "", "started_at": "2026-09-11T15:38:00Z", "ended_at": "2026-09-11T15:42:00Z", "totals": [], "evidence": {"kind": "commit", "commit": "c0ffee1"}},
+
+    {"id": "s-10", "run_id": "r-101", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T08:00:00Z", "ended_at": "2026-09-12T08:06:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 9000, "output_tokens": 1800}]},
+    {"id": "s-11", "run_id": "r-101", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T08:06:00Z", "ended_at": "2026-09-12T08:20:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 40000, "output_tokens": 2000}], "exit": {"status": -1, "reason": "sidecar_died"}},
+
+    {"id": "s-20", "run_id": "r-102", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T10:00:00Z", "ended_at": "2026-09-12T10:07:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 9500, "output_tokens": 2000}]},
+    {"id": "s-21", "run_id": "r-102", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "running", "feedback_from": "", "started_at": "2026-09-12T10:07:00Z", "ended_at": null, "totals": [{"model": "claude-opus-5", "input_tokens": 30000, "output_tokens": 4000}]},
+
+    {"id": "s-30", "run_id": "r-103", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T11:00:00Z", "ended_at": "2026-09-12T11:04:00Z", "totals": [{"model": "claude-haiku-4-5-20251001", "input_tokens": 5000, "output_tokens": 300}], "exit": {"status": 1}},
+    {"id": "s-31", "run_id": "r-103", "step_name": "implement", "attempt": 2, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T11:05:00Z", "ended_at": "2026-09-12T11:09:00Z", "totals": [{"model": "claude-haiku-4-5-20251001", "input_tokens": 5100, "output_tokens": 280}], "exit": {"status": 1}},
+    {"id": "s-32", "run_id": "r-103", "step_name": "implement", "attempt": 3, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T11:10:00Z", "ended_at": "2026-09-12T11:14:00Z", "totals": [{"model": "claude-haiku-4-5-20251001", "input_tokens": 5200, "output_tokens": 310}], "exit": {"status": 1}},
+
+    {"id": "s-40", "run_id": "r-104", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T09:00:00Z", "ended_at": "2026-09-12T09:09:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 11000, "output_tokens": 2400}]},
+    {"id": "s-41", "run_id": "r-104", "step_name": "credentials", "attempt": 1, "kind": "gate", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T09:09:00Z", "ended_at": "2026-09-12T09:10:00Z", "totals": [], "evidence": {"kind": "gate", "gate": "n-4"}}
+  ],
+  "status_findings": [],
+  "now": "2026-09-12T12:00:00Z"
+}
