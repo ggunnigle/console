@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { Fold } from "@/domain/folds";
 import { fmtTokens } from "@/domain/rounds";
 import { cn } from "@/components/ui/cn";
+import { Markdown } from "@/components/ui/Markdown";
 
 export function Transcript({ folds, live }: { folds: Fold[]; live: boolean }) {
   return (
@@ -75,12 +76,12 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
     case "text":
       if (f.thinking)
         return <Collapsible at={f.a.at} icon={Brain} label="thinking" hint={`${f.text.split(" ").length} words`} defaultOpen={false}>
-          <p className="text-xs text-muted italic whitespace-pre-wrap">{f.text}</p>
+          <Markdown text={f.text} className="text-xs text-muted italic" />
         </Collapsible>;
       return (
         <div className="flex gap-2">
           <Time at={f.a.at} />
-          <div className={cn("prose-run flex-1 text-[13px] leading-relaxed whitespace-pre-wrap", f.streaming && "caret")}>{f.text}</div>
+          <Markdown text={f.text} className={cn("flex-1 text-[13px] leading-relaxed", f.streaming && "caret")} />
         </div>
       );
     case "tool":

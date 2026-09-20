@@ -3,6 +3,7 @@ import { AssistantRuntimeProvider, ThreadPrimitive, ComposerPrimitive, MessagePr
 import { MessageSquare, PanelRightClose, PanelRightOpen, SendHorizonal, ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { useSubject, systemMessage, type Subject } from "./subject";
+import { Markdown } from "@/components/ui/Markdown";
 
 // The reserved thicket panel (docs/roadmap.md M4). It is a rail on every
 // screen; open, it shows the thread. Each turn is sent with a system
@@ -145,14 +146,14 @@ function AssistantMessage() {
 function CtxText({ text }: { text: string }) {
   const [show, setShow] = useState(false);
   const m = text.match(/^<ctx>([\s\S]*?)<\/ctx>([\s\S]*)$/);
-  if (!m) return <span className="whitespace-pre-wrap">{text.replace(/^<ctx>[\s\S]*$/, "…")}</span>;
+  if (!m) return <span className="text-faint">…</span>;
   return (
     <>
       <button onClick={() => setShow((s) => !s)} className="mb-1 flex items-center gap-1 text-[10px] text-faint hover:text-text">
         {show ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />} context sent
       </button>
       {show && <pre className="mono mb-2 whitespace-pre-wrap rounded-md bg-bg p-2 text-[10px] text-muted">{m[1]}</pre>}
-      <span className="whitespace-pre-wrap">{m[2]}</span>
+      <Markdown text={m[2]} />
     </>
   );
 }
