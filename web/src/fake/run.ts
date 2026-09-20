@@ -59,22 +59,22 @@ const s = (
   ...extra,
 });
 
-const PR = "https://github.com/steading-ai/webui/pull/41";
+const PR = "https://github.com/steading-ai/steading/pull/41";
 
 export const run: Run = {
   id: "01M2Z7RUN0PAGE00000000RND1",
   node_id: "01M2Z6NODE0000000000000012",
-  node_ref: "webui#12",
+  node_ref: "steading#12",
   node_title: "Run page: rounds, stepper, and the live step",
-  project_slug: "webui",
+  project_slug: "steading",
   node_number: 12,
   generation: 1,
   workflow: feature,
   status: "running",
   worker_ref: "core/mill-1",
-  branch: "mill/webui-12",
+  branch: "mill/steading-12",
   tier: "feature",
-  vcs_url: "https://github.com/steading-ai/webui",
+  vcs_url: "https://github.com/steading-ai/steading",
   created_at: at(0),
   step_runs: [
     s("sr-01", "toolchain", 1, "preparatory", "closed", 0, 2, {

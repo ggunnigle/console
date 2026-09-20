@@ -104,17 +104,17 @@ const recorded: Record<string, Spec[]> = {
   // commit/2: a skill step whose session runs a workspace verb.
   "sr-16": [
     M({ kind: "attempt_started", step: "commit", attempt: 2, step_kind: "skill", session_id: "5c1a2d3e-implement", session_name: "implement", skill: "quick-fix/commit", skill_digest: "sha256:c0mm17", harness: "claude", options: { model: "sonnet", effort: "medium" } }),
-    M({ kind: "prompt", text: "Commit the change this run made. Stage only the files you changed; write a conventional commit message that says why.\n\nBase commit: a1f9c0d\nBranch: mill/webui-12\nChanged since base: web/src/domain/rounds.ts, web/src/domain/rounds.test.ts, web/src/components/run/Stepper.tsx" }),
+    M({ kind: "prompt", text: "Commit the change this run made. Stage only the files you changed; write a conventional commit message that says why.\n\nBase commit: a1f9c0d\nBranch: mill/steading-12\nChanged since base: web/src/domain/rounds.ts, web/src/domain/rounds.test.ts, web/src/components/run/Stepper.tsx" }),
     H({ kind: "tool_call", call_id: "c1", name: "Bash", arguments: { command: "git status --short", description: "Show working tree status" } }),
     H({ kind: "usage", model: "claude-sonnet-5", input_tokens: 300, output_tokens: 90, cache_read_tokens: 139000 }, { dt: 300 }),
     H({ kind: "tool_result", call_id: "c1", content: " M web/src/components/run/Stepper.tsx\n M web/src/domain/rounds.ts\n M web/src/domain/rounds.test.ts", is_error: false }, { dt: 1_200 }),
     H({ kind: "text", block_id: "b1", text: "Three files, all part of the fix review/1 asked for. One commit.", delta: false, final: true }),
     H({ kind: "tool_call", call_id: "c2", name: "Bash", arguments: { command: "git commit -F .git/COMMIT_MSG web/src/domain/rounds.ts web/src/domain/rounds.test.ts web/src/components/run/Stepper.tsx" } }),
     W({ kind: "verb_started", name: "git.commit", arguments: { paths: ["web/src/domain/rounds.ts", "web/src/domain/rounds.test.ts", "web/src/components/run/Stepper.tsx"], message: "fix(domain): open a round only on feedback, not on every retry\n\nreview/1 found that three failed attempts of one step with no verdict between them were being split into three rounds. A round is opened by feedback_from, and nothing else." } }, { dt: 900 }),
-    W({ kind: "verb_output", stream: "stdout", data: "[mill/webui-12 b72e114] fix(domain): open a round only on feedback, not on every retry\n 3 files changed, 41 insertions(+), 9 deletions(-)\n" }, { dt: 400 }),
+    W({ kind: "verb_output", stream: "stdout", data: "[mill/steading-12 b72e114] fix(domain): open a round only on feedback, not on every retry\n 3 files changed, 41 insertions(+), 9 deletions(-)\n" }, { dt: 400 }),
     W({ kind: "verb", name: "git.commit", result: "b72e114" }, { dt: 100 }),
     H({ kind: "usage", model: "claude-sonnet-5", input_tokens: 400, output_tokens: 210, cache_read_tokens: 140000 }, { dt: 300 }),
-    H({ kind: "tool_result", call_id: "c2", content: "[mill/webui-12 b72e114] fix(domain): open a round only on feedback, not on every retry\n 3 files changed, 41 insertions(+), 9 deletions(-)", is_error: false }, { dt: 200 }),
+    H({ kind: "tool_result", call_id: "c2", content: "[mill/steading-12 b72e114] fix(domain): open a round only on feedback, not on every retry\n 3 files changed, 41 insertions(+), 9 deletions(-)", is_error: false }, { dt: 200 }),
     H({ kind: "text", block_id: "b2", text: "Committed b72e114.", delta: false, final: true }),
     H({ kind: "usage", model: "claude-sonnet-5", input_tokens: 400, output_tokens: 100, cache_read_tokens: 140000 }, { dt: 300 }),
     M({ kind: "attempt_ended", status: "closed", evidence: "commit" }),
@@ -142,7 +142,7 @@ const recorded: Record<string, Spec[]> = {
   // review/1: the verdict that opened round 2.
   "sr-13": [
     M({ kind: "attempt_started", step: "review", attempt: 1, step_kind: "skill", session_id: "9f0b7c6d-review", session_name: "review", skill: "review", skill_digest: "sha256:r3v13w", harness: "claude", options: { model: "opus", effort: "high", tools: { deny: ["Write", "Edit", "NotebookEdit"] } } }),
-    M({ kind: "prompt", text: "Review the change this run made against the node's acceptance criteria and scenarios.\n\nBase commit: 0e4d1a2\nBranch: mill/webui-12\nFiles changed since base: 6\n\nAnswer with a verdict: approve, or revise with the blocking findings." }),
+    M({ kind: "prompt", text: "Review the change this run made against the node's acceptance criteria and scenarios.\n\nBase commit: 0e4d1a2\nBranch: mill/steading-12\nFiles changed since base: 6\n\nAnswer with a verdict: approve, or revise with the blocking findings." }),
     H({ kind: "thinking", block_id: "t1", text: "I need the diff first, then the node's criteria. AC-2 is about rounds: a retry must not open a round.", delta: false, final: true }),
     H({ kind: "tool_call", call_id: "r1", name: "Bash", arguments: { command: "git diff --stat 0e4d1a2..HEAD" } }),
     H({ kind: "usage", model: "claude-opus-5", input_tokens: 20000, output_tokens: 300, cache_read_tokens: 40000 }, { dt: 300 }),
@@ -171,7 +171,7 @@ export function recordedActivity(stepRunId: string): Activity[] {
   // Any other closed attempt gets a generic frame so nothing renders empty.
   return build(stepRunId, step.started_at, [
     M({ kind: "attempt_started", step: step.step_name, attempt: step.attempt, step_kind: step.kind, session_id: step.session_id, session_name: step.session_name, skill: ws?.skill, harness: ws?.skill ? "claude" : undefined, options: ws?.harness }),
-    ...(step.kind === "gate" ? [M({ kind: "gate_filed", gate_kind: "plan-approval", node_id: "01M2Z6NODE0000000000000013", node_ref: "webui#13", title: "Approve the plan for webui#12?" })] : []),
+    ...(step.kind === "gate" ? [M({ kind: "gate_filed", gate_kind: "plan-approval", node_id: "01M2Z6NODE0000000000000013", node_ref: "steading#13", title: "Approve the plan for steading#12?" })] : []),
     M({ kind: "prompt", text: `(placeholder) prompt for ${step.step_name} attempt ${step.attempt}` }),
     H({ kind: "text", block_id: "b1", text: `(placeholder) the session's report for ${step.step_name}/${step.attempt}.`, delta: false, final: true }),
     M({ kind: "attempt_ended", status: step.status, evidence: step.evidence?.kind }),
@@ -182,7 +182,7 @@ export function recordedActivity(stepRunId: string): Activity[] {
 // deltas; the fold coalesces them by block_id.
 const live: Spec[] = [
   M({ kind: "attempt_started", step: "review", attempt: 2, step_kind: "skill", session_id: "9f0b7c6d-review", session_name: "review", skill: "review", skill_digest: "sha256:r3v13w", harness: "claude", options: { model: "opus", effort: "high", tools: { deny: ["Write", "Edit", "NotebookEdit"] } } }),
-  M({ kind: "prompt", text: "implement ran again, at attempt 2, in answer to your findings on attempt 1 (AC-2, S-4).\n\nBase commit: b72e114\nBranch: mill/webui-12\nFiles changed since your last look: web/src/domain/rounds.ts, web/src/domain/rounds.test.ts, web/src/components/run/Stepper.tsx\n\nAnswer with a verdict." }),
+  M({ kind: "prompt", text: "implement ran again, at attempt 2, in answer to your findings on attempt 1 (AC-2, S-4).\n\nBase commit: b72e114\nBranch: mill/steading-12\nFiles changed since your last look: web/src/domain/rounds.ts, web/src/domain/rounds.test.ts, web/src/components/run/Stepper.tsx\n\nAnswer with a verdict." }),
   H({ kind: "thinking", block_id: "t1", text: "Re-check the two blocking findings against the new diff; the note can stay a note.", delta: false, final: true }, { dt: 1_800 }),
   H({ kind: "tool_call", call_id: "l1", name: "Bash", arguments: { command: "git diff a1f9c0d..b72e114 -- web/src/domain/rounds.ts" } }),
   H({ kind: "usage", model: "claude-opus-5", input_tokens: 9000, output_tokens: 200, cache_read_tokens: 61000 }, { dt: 300 }),
