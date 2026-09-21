@@ -9,9 +9,9 @@ The record is split by design: dagger is the authority on nodes, leases, and gat
 | Service | Owns | Read through | Changes arrive by |
 |---|---|---|---|
 | dagger | projects, nodes, edges, leases, holds, results, artifacts, comments, usage and estimates, events | `GraphService`, `WorkService` | `EventService.WatchEvents` |
-| mill | workflows, runs, step runs, evidence, sessions, workspaces, usage, health | `StoreService` | `StoreService.WatchRuns`, `StoreService.StreamStepEvents` |
+| mill | workflows, runs, step runs, evidence, sessions, workspaces, usage, health | `StoreService` | `StoreService.WatchRuns`, `StoreService.Logs` |
 
-Not everything named in this document is on the wire today. The console's design filed what it needs against each service, and this document is written for the contracts as they will be when those land: dagger's `WhoAmI`, `SpendSeries`, artifact bytes, rollup counts, and dollars on its totals; mill's tailnet transport, `WatchRuns`, `StreamStepEvents`, `ListRuns`, cost buckets with dollars, and credential health. Until a given one lands, the screen that needs it shows what the wire has, tokens where dollars are named, and says so.
+Not everything named in this document is on the wire today. The console's design filed what it needs against each service, and this document is written for the contracts as they will be when those land: dagger's `WhoAmI`, `SpendSeries`, artifact bytes, rollup counts, and dollars on its totals; mill's tailnet transport, `WatchRuns`, `Logs`, `ListRuns`, cost buckets with dollars, and credential health. Until a given one lands, the screen that needs it shows what the wire has, tokens where dollars are named, and says so.
 
 The console holds one principal per service, resolved by the transport (`docs/adrs/001-the-browser-talks-to-each-service.md`). What that principal may do is the service's policy: dagger's Rego, mill's role table. The console asks `WhoAmI` on each (mill has it; dagger's is filed) and shows or hides verbs accordingly; it never decides authorization itself. A verb the service refuses anyway is shown refused, with the service's message.
 
@@ -151,7 +151,7 @@ A key typed into the command palette resolves `slug#number` to the node's path. 
 
 The console subscribes before it reads. For each service it opens the watch stream, takes the opening position, then fetches the lists it shows. Anything that changes during the fetch arrives as an event, and the console refetches what the event names. Fetch first and watch from now, and the gap between them is lost.
 
-Step events are a separate stream with a dense per-step sequence number: replay from a sequence, then tail. A stream that ends with a terminal or a closing status ended because the step did; one that ends without either dropped, and the console resumes from the last sequence it holds. The two reconnection rules differ because the cursors do: a ledger has many concurrent writers and its cursor can expire, so resync is a refetch; a step record has one writer appending in order, its sequence never expires, and resync is a replay from the last sequence.
+Mill's `Logs` is a separate stream, cursored by `Cursor{step_run_id, seq}`: `after` resumes it, `before` pages backward from it. A step's stream ends with `attempt_ended`; a run's ends with `RunEnd`. One that ends without either is resumed from the last `seq` the console holds. The two reconnection rules differ because the cursors do: a ledger has many concurrent writers and its cursor can expire, so resync is a refetch; `Logs`'s cursor is per-step and per-`seq`, so resync is a replay from the last `seq` held.
 
 An action is a request. Between sending it and the stream confirming its effect, the screen shows the wait and not the guessed result (principle 6).
 
@@ -162,6 +162,6 @@ An action is a request. Between sending it and the stream confirming its effect,
 - **Saved views.** A view is a URL. Saving one is a bookmark.
 - **Users.** The console knows the principal each service resolved it to, through `WhoAmI`, and nothing else about people.
 - **A rate table.** Dollars are the services' to compute.
-- **Transcript content.** Step events are streamed and rendered, never stored here. A session's turns beyond what the step event record carries are the sidecar's and are not yet served by anyone.
+- **Transcript content.** Step events are streamed and rendered, never stored here. The harness's own transcript is mill's twin, kept opaque.
 - **Diffs.** A commit is a link to `vcs_url`.
 - **Notifications.** They belong to the tray app on the laptop and to thicket on the tailnet; the console offers the addresses they land on.

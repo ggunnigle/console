@@ -6,7 +6,7 @@ The rule that keeps this honest: **nothing moves to the next milestone until the
 
 ## M0 — The doors
 
-The two services can be read by a browser. Dagger's JSON wire is canonical, its lists page by keyset with a ceiling, it admits one origin and serves artifact bytes. Mill serves a tsnet node with a role per device, records each step's events with a dense sequence and streams them, streams its ledger from a cursor, lists runs in pages, buckets cost over time, and can produce a run for no tokens with its scripted harness. Mill depends on dagger's module instead of a copy of its protos.
+The two services can be read by a browser. Dagger's JSON wire is canonical, its lists page by keyset with a ceiling, it admits one origin and serves artifact bytes. Mill serves a tsnet node with a role per device, keeps the activity record of each step (`mill#13`–`#17`), streams its ledger from a cursor, lists runs in pages, buckets cost over time, and can produce a run for no tokens with its scripted harness. Mill depends on dagger's module instead of a copy of its protos.
 
 None of this is steading's code. It is filed against dagger and mill and it is the precondition for every screen.
 
@@ -44,7 +44,7 @@ Everything raised while designing the console and deliberately not built yet. Ea
 
 | Deferred | Where it lives | Why not now |
 |---|---|---|
-| The log backend: where step event records live once a file per attempt is not enough | mill, after M1 | The record's contract exists first so a backend has something to satisfy |
+| The log backend: where step event records live once a file per attempt is not enough | `mill#16` | The record's contract exists first so a backend has something to satisfy |
 | A transcript viewer with turns and tool cards, like a chat | M2 | The sidecar reports events, not turns; the tab is the same and gains a renderer |
 | The cost rethink: rates in one place, tiers, budgets | dagger and mill, after M1 | `Cost`'s `rate` field and `SpendSeries` are the seams; the model is not settled |
 | Removing `org_id` for a per-installation model | dagger, an ADR when a second installation exists | The column is what dagger's tenancy scoping rests on; the console never renders it |
@@ -69,7 +69,7 @@ A context-free review of these documents on 2026-09-13 confirmed eight facts, al
 |---|---|
 | The security measures ADR-001 calls load-bearing are not built, and v1 targets the tailnet | Accepted as sequencing: the architecture's security table now marks them filed, and tailnet mode waits for both services to enforce them. Local mode is the interim. M0 |
 | Recursive `ListNodes` for progress has no fan-out ceiling | Capped at the page ceiling and marked partial until dagger's rollup counts land. M0 |
-| `StreamStepEvents` is a hard cross-repo dependency for the v1 demo | True, and tracked: `mill#stream-step-events` blocks `steading#step-page` by edge |
+| `Logs` is a hard cross-repo dependency for the v1 demo | True, and tracked: `mill#14` blocks the step page by edge |
 | Degraded state with one service down is asserted, not specified | Deferred to M1's run-page node: the page renders what it has and names the service it could not reach; the rule is one sentence there, not a section here |
 | No volume story for `ListNodes`, `Status`, `Cost` on a thousand-node project | `ListNodes` pages by keyset after M0; `Status` stays the operator's summary and the console uses `ListRuns`; `Cost` is bucketed. Volume beyond that is M2's problem when a project that size exists |
 | `human_touched` was listed and unused | Applied: shown on the node page and board cards |
