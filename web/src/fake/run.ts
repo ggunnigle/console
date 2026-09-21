@@ -26,11 +26,12 @@ export const feature: Workflow = {
   ],
 };
 
+// Priced by the fake service's rate table (synth.ts); dollars are mill's.
 const sonnet = (i: number, o: number, cr = 0): ModelTotals[] => [
-  { model: "claude-sonnet-5", input_tokens: i, output_tokens: o, cache_read_tokens: cr, cache_write_tokens: 0 },
+  { model: "claude-sonnet-5", input_tokens: i, output_tokens: o, cache_read_tokens: cr, cache_write_tokens: 0, usd: (i * 3 + o * 15 + cr * 0.3) / 1_000_000 },
 ];
 const opus = (i: number, o: number, cr = 0): ModelTotals[] => [
-  { model: "claude-opus-5", input_tokens: i, output_tokens: o, cache_read_tokens: cr, cache_write_tokens: 0 },
+  { model: "claude-opus-5", input_tokens: i, output_tokens: o, cache_read_tokens: cr, cache_write_tokens: 0, usd: (i * 15 + o * 75 + cr * 1.5) / 1_000_000 },
 ];
 
 const SESSION_IMPL = "5c1a2d3e-implement";

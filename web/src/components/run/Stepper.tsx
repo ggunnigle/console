@@ -6,6 +6,8 @@ import { position, rounds, type PositionStatus } from "@/domain/rounds";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { cn } from "@/components/ui/cn";
+import { HoverCard } from "@/components/ui/HoverCard";
+import { StepPopover } from "./StepPopover";
 
 const ring: Record<PositionStatus, string> = {
   not_started: "border-border text-faint",
@@ -49,13 +51,15 @@ export function Stepper({ run }: { run: Run }) {
         );
         return (
           <li key={p.step} className="flex items-center">
-            {p.latest ? (
-              <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.id, stepRunId: p.latest.id }} search={(prev) => prev}>
-                {inner}
-              </Link>
-            ) : (
-              inner
-            )}
+            <HoverCard card={<StepPopover run={run} p={p} />} delay={350}>
+              {p.latest ? (
+                <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.id, stepRunId: p.latest.id }} search={(prev) => prev}>
+                  {inner}
+                </Link>
+              ) : (
+                inner
+              )}
+            </HoverCard>
             {i < pos.length - 1 && <span className={cn("mx-1 h-px w-3", p.status === "not_started" ? "bg-border" : "bg-border-strong")} />}
           </li>
         );

@@ -15,8 +15,10 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as RunsIndexRouteImport } from './routes/runs.index'
 import { Route as RunsIdRouteImport } from './routes/runs.$id'
+import { Route as RunsHistoryRouteImport } from './routes/runs.history'
 import { Route as WorkersIndexRouteImport } from './routes/workers.index'
 import { Route as WorkersRefRouteImport } from './routes/workers.$ref'
+import { Route as WorkflowsIndexRouteImport } from './routes/workflows.index'
 import { Route as RunsIdIndexRouteImport } from './routes/runs.$id.index'
 import { Route as ProjectsSlugNodesNumberRouteImport } from './routes/projects.$slug.nodes.$number'
 import { Route as RunsIdStepsStepRunIdRouteImport } from './routes/runs.$id.steps.$stepRunId'
@@ -51,6 +53,11 @@ const RunsIdRoute = RunsIdRouteImport.update({
   path: '/runs/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RunsHistoryRoute = RunsHistoryRouteImport.update({
+  id: '/runs/history',
+  path: '/runs/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorkersIndexRoute = WorkersIndexRouteImport.update({
   id: '/workers/',
   path: '/workers/',
@@ -59,6 +66,11 @@ const WorkersIndexRoute = WorkersIndexRouteImport.update({
 const WorkersRefRoute = WorkersRefRouteImport.update({
   id: '/workers/$ref',
   path: '/workers/$ref',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowsIndexRoute = WorkflowsIndexRouteImport.update({
+  id: '/workflows/',
+  path: '/workflows/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RunsIdIndexRoute = RunsIdIndexRouteImport.update({
@@ -82,10 +94,12 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof InboxRoute
   '/settings': typeof SettingsRoute
   '/runs/$id': typeof RunsIdRouteWithChildren
+  '/runs/history': typeof RunsHistoryRoute
   '/workers/$ref': typeof WorkersRefRoute
   '/projects/': typeof ProjectsIndexRoute
   '/runs/': typeof RunsIndexRoute
   '/workers/': typeof WorkersIndexRoute
+  '/workflows/': typeof WorkflowsIndexRoute
   '/runs/$id/': typeof RunsIdIndexRoute
   '/projects/$slug/nodes/$number': typeof ProjectsSlugNodesNumberRoute
   '/runs/$id/steps/$stepRunId': typeof RunsIdStepsStepRunIdRoute
@@ -94,10 +108,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/inbox': typeof InboxRoute
   '/settings': typeof SettingsRoute
+  '/runs/history': typeof RunsHistoryRoute
   '/workers/$ref': typeof WorkersRefRoute
   '/projects': typeof ProjectsIndexRoute
   '/runs': typeof RunsIndexRoute
   '/workers': typeof WorkersIndexRoute
+  '/workflows': typeof WorkflowsIndexRoute
   '/runs/$id': typeof RunsIdIndexRoute
   '/projects/$slug/nodes/$number': typeof ProjectsSlugNodesNumberRoute
   '/runs/$id/steps/$stepRunId': typeof RunsIdStepsStepRunIdRoute
@@ -108,10 +124,12 @@ export interface FileRoutesById {
   '/inbox': typeof InboxRoute
   '/settings': typeof SettingsRoute
   '/runs/$id': typeof RunsIdRouteWithChildren
+  '/runs/history': typeof RunsHistoryRoute
   '/workers/$ref': typeof WorkersRefRoute
   '/projects/': typeof ProjectsIndexRoute
   '/runs/': typeof RunsIndexRoute
   '/workers/': typeof WorkersIndexRoute
+  '/workflows/': typeof WorkflowsIndexRoute
   '/runs/$id/': typeof RunsIdIndexRoute
   '/projects/$slug/nodes/$number': typeof ProjectsSlugNodesNumberRoute
   '/runs/$id/steps/$stepRunId': typeof RunsIdStepsStepRunIdRoute
@@ -123,10 +141,12 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/settings'
     | '/runs/$id'
+    | '/runs/history'
     | '/workers/$ref'
     | '/projects/'
     | '/runs/'
     | '/workers/'
+    | '/workflows/'
     | '/runs/$id/'
     | '/projects/$slug/nodes/$number'
     | '/runs/$id/steps/$stepRunId'
@@ -135,10 +155,12 @@ export interface FileRouteTypes {
     | '/'
     | '/inbox'
     | '/settings'
+    | '/runs/history'
     | '/workers/$ref'
     | '/projects'
     | '/runs'
     | '/workers'
+    | '/workflows'
     | '/runs/$id'
     | '/projects/$slug/nodes/$number'
     | '/runs/$id/steps/$stepRunId'
@@ -148,10 +170,12 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/settings'
     | '/runs/$id'
+    | '/runs/history'
     | '/workers/$ref'
     | '/projects/'
     | '/runs/'
     | '/workers/'
+    | '/workflows/'
     | '/runs/$id/'
     | '/projects/$slug/nodes/$number'
     | '/runs/$id/steps/$stepRunId'
@@ -162,10 +186,12 @@ export interface RootRouteChildren {
   InboxRoute: typeof InboxRoute
   SettingsRoute: typeof SettingsRoute
   RunsIdRoute: typeof RunsIdRouteWithChildren
+  RunsHistoryRoute: typeof RunsHistoryRoute
   WorkersRefRoute: typeof WorkersRefRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   RunsIndexRoute: typeof RunsIndexRoute
   WorkersIndexRoute: typeof WorkersIndexRoute
+  WorkflowsIndexRoute: typeof WorkflowsIndexRoute
   ProjectsSlugNodesNumberRoute: typeof ProjectsSlugNodesNumberRoute
 }
 
@@ -213,6 +239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RunsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/runs/history': {
+      id: '/runs/history'
+      path: '/runs/history'
+      fullPath: '/runs/history'
+      preLoaderRoute: typeof RunsHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/workers/': {
       id: '/workers/'
       path: '/workers'
@@ -225,6 +258,13 @@ declare module '@tanstack/react-router' {
       path: '/workers/$ref'
       fullPath: '/workers/$ref'
       preLoaderRoute: typeof WorkersRefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflows/': {
+      id: '/workflows/'
+      path: '/workflows'
+      fullPath: '/workflows/'
+      preLoaderRoute: typeof WorkflowsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/runs/$id/': {
@@ -269,10 +309,12 @@ const rootRouteChildren: RootRouteChildren = {
   InboxRoute: InboxRoute,
   SettingsRoute: SettingsRoute,
   RunsIdRoute: RunsIdRouteWithChildren,
+  RunsHistoryRoute: RunsHistoryRoute,
   WorkersRefRoute: WorkersRefRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   RunsIndexRoute: RunsIndexRoute,
   WorkersIndexRoute: WorkersIndexRoute,
+  WorkflowsIndexRoute: WorkflowsIndexRoute,
   ProjectsSlugNodesNumberRoute: ProjectsSlugNodesNumberRoute,
 }
 export const routeTree = rootRouteImport

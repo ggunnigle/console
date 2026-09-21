@@ -3,6 +3,7 @@
 // step page folds them. Kept in step with the spec so the console renders
 // the real Logs stream (mill#14) the day it exists.
 import { run } from "./run";
+import { runs as everyRun } from "./fleet";
 
 export type Source = "harness" | "workspace" | "check" | "mill";
 
@@ -89,7 +90,9 @@ const M = (body: ActivityBody, extra: Partial<Spec> = {}): Spec => ({ source: "m
 const W = (body: ActivityBody, extra: Partial<Spec> = {}): Spec => ({ source: "workspace", body, ...extra });
 const C = (body: ActivityBody, extra: Partial<Spec> = {}): Spec => ({ source: "check", body, ...extra });
 
-const sr = (id: string) => run.step_runs.find((s) => s.id === id)!;
+// A step run by id, from whichever fake run holds it.
+const owner = (id: string) => Object.values(everyRun).find((r) => r.step_runs.some((s) => s.id === id)) ?? run;
+const sr = (id: string) => owner(id).step_runs.find((s) => s.id === id)!;
 const toolchainOutput = () => { const e = sr("sr-01").evidence; return e?.kind === "exit" ? e.output ?? "" : ""; };
 
 const recorded: Record<string, Spec[]> = {
@@ -166,7 +169,7 @@ const recorded: Record<string, Spec[]> = {
 export function recordedActivity(stepRunId: string): Activity[] {
   const spec = recorded[stepRunId];
   const step = sr(stepRunId);
-  const ws = run.workflow.steps.find((w) => w.name === step.step_name);
+  const ws = owner(stepRunId).workflow.steps.find((w) => w.name === step.step_name);
   if (spec) return build(stepRunId, step.started_at, spec);
   // Any other closed attempt gets a generic frame so nothing renders empty.
   return build(stepRunId, step.started_at, [

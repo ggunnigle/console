@@ -44,6 +44,9 @@ export interface ModelTotals {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  // Dollars as the service reports them from its own rate table. Filed
+  // against mill (docs/domain-model.md §Usage); the fake stands in.
+  usd?: number;
 }
 
 export interface StepRun {

@@ -1,5 +1,5 @@
 import { useMatches, useLocation } from "@tanstack/react-router";
-import { runs } from "@/fake/run";
+import { runs } from "@/fake/fleet";
 import { rounds } from "@/domain/rounds";
 
 // What the operator is looking at, derived from the router on every screen.
@@ -54,7 +54,7 @@ export function useSubject(): Subject {
   }
   if (params.slug && params.number) return { screen: "node", path, facts: [`node ${params.slug}#${params.number}`] };
   if (params.ref) return { screen: "worker", path, facts: [`worker ${params.ref}`] };
-  const named: Record<string, string> = { "/runs/": "runs list", "/inbox": "inbox", "/projects/": "projects", "/workers/": "workers list", "/settings": "settings" };
+  const named: Record<string, string> = { "/runs/": "runs list", "/runs/history": "run history", "/workflows/": "workflows", "/inbox": "inbox", "/projects/": "projects", "/workers/": "workers list", "/settings": "settings" };
   return { screen: named[leaf] ?? leaf, path, facts: [] };
 }
 

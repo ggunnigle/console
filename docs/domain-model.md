@@ -137,10 +137,12 @@ Every subject has exactly one canonical path, and the path carries everything th
 | Projects | `/projects` |
 | Project | `/projects/{slug}` with `?view=epics\|board\|graph` |
 | Node | `/projects/{slug}/nodes/{number}` |
-| Runs | `/runs` with `?project=&status=&worker=&node=` |
+| Runs | `/runs` with `?project=&status=&worker=&node=&need=` |
+| Run history | `/runs/history` with `?since=&day=&group=day\|node` and the same filters |
 | Run | `/runs/{id}` |
 | Step run | `/runs/{id}/steps/{step_run_id}` with `?tab=transcript\|evidence\|cost` |
 | Workers | `/workers` and `/workers/{worker_ref}` |
+| Workflows | `/workflows` with `?since=` |
 | Settings | `/settings` |
 
 A key typed into the command palette resolves `slug#number` to the node's path. A run id resolves to the run's path.

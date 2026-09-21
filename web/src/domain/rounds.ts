@@ -70,6 +70,27 @@ export function sumTokens(steps: StepRun[]): number {
   return Object.values(tokens(steps)).reduce((a, b) => a + b.in + b.out, 0);
 }
 
+// Dollars as the service reported them, summed; undefined when no row
+// carried a figure, so the screen can say "tokens" instead of "$0".
+export function sumUsd(steps: StepRun[]): number | undefined {
+  let n = 0;
+  let any = false;
+  for (const s of steps)
+    for (const m of s.totals)
+      if (m.usd !== undefined) {
+        n += m.usd;
+        any = true;
+      }
+  return any ? n : undefined;
+}
+
+export function fmtUsd(n: number | undefined): string {
+  if (n === undefined) return "—";
+  if (n >= 100) return `$${Math.round(n)}`;
+  if (n >= 10) return `$${n.toFixed(1)}`;
+  return `$${n.toFixed(2)}`;
+}
+
 export function durationMs(s: StepRun, now: number): number {
   return (s.ended_at ? Date.parse(s.ended_at) : now) - Date.parse(s.started_at);
 }

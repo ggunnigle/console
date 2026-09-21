@@ -1,33 +1,83 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { runs } from "@/fake/run";
-import { Badge, statusTone } from "@/components/ui/Badge";
-import { rounds, position } from "@/domain/rounds";
+import { fleet } from "@/fake/fleet";
+import type { Run, RunStatus } from "@/fake/types";
+import { RunsTable } from "@/components/runs/RunsTable";
+import { RunsFeed } from "@/components/runs/RunsFeed";
+import { explained } from "@/components/runs/shared";
+import { cn } from "@/components/ui/cn";
+import { UnitContext, UnitSwitch, type Unit } from "@/components/ui/unit";
+import { Filters, type Filter } from "@/components/runs/Filters";
 
-export const Route = createFileRoute("/runs/")({ component: RunsIndex });
+type Show = "feed" | "table";
+const statuses: RunStatus[] = ["selecting", "running", "waiting", "parked", "done", "failed", "abandoned"];
+
+// The runs index: what Status returns, sorted by what each run needs. The
+// feed is the default because it leads with the sentence; the table is the
+// same facts at a density for a floor with many runs. Both read one
+// derivation. Everything else is the URL: the reserved filters
+// (docs/domain-model.md §Addresses), the derived need, and the unit.
+export const Route = createFileRoute("/runs/")({
+  validateSearch: (s: Record<string, unknown>): Filter & { show?: Show; unit?: Unit } => ({
+    show: s.show === "table" ? "table" : undefined,
+    project: typeof s.project === "string" && s.project ? s.project : undefined,
+    status: statuses.find((v) => v === s.status),
+    worker: typeof s.worker === "string" && s.worker ? s.worker : undefined,
+    node: typeof s.node === "string" && s.node ? s.node : undefined,
+    need: s.need === "person" ? "person" : undefined,
+    unit: s.unit === "usd" ? "usd" : undefined,
+  }),
+  component: RunsIndex,
+});
+
+const keep = (f: Filter) => (r: Run) =>
+  (!f.project || r.project_slug === f.project) &&
+  (!f.status || r.status === f.status) &&
+  (!f.worker || r.worker_ref === f.worker) &&
+  (!f.node || r.node_ref === f.node) &&
+  (!f.need || explained(r).need === "person");
 
 function RunsIndex() {
+  const { show = "feed", unit = "tokens", ...filter } = Route.useSearch();
+  const shown = fleet.filter(keep(filter));
+  // The chip counts what the chip would show, over the same pool the list reads.
+  const needs = fleet.filter(keep({ ...filter, need: "person" })).length;
+
   return (
-    <div className="p-5">
-      <h1 className="mb-3 text-lg font-semibold">Runs</h1>
-      <table className="w-full text-xs">
-        <thead className="text-left text-[10px] uppercase tracking-wide text-faint">
-          <tr><th className="py-1 font-medium">node</th><th className="font-medium">status</th><th className="font-medium">step</th><th className="font-medium">rounds</th><th className="font-medium">worker</th></tr>
-        </thead>
-        <tbody>
-          {Object.values(runs).map((r) => {
-            const cur = position(r).find((p) => p.status === "running" || p.status === "waiting" || p.status === "failed");
-            return (
-              <tr key={r.id} className="border-t border-border hover:bg-surface-2">
-                <td className="py-2"><Link to="/runs/$id" params={{ id: r.id }} className="text-accent hover:underline"><span className="mono">{r.node_ref}</span> {r.node_title}</Link></td>
-                <td><Badge tone={statusTone(r.status)} dot={r.status === "running"}>{r.status}</Badge></td>
-                <td className="mono">{cur ? `${cur.step}/${cur.latest?.attempt}` : "—"}</td>
-                <td className="mono">{rounds(r).length}</td>
-                <td className="mono text-muted">{r.worker_ref}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <UnitContext.Provider value={unit}>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="sticky top-0 z-10 border-b border-border bg-bg/95 px-4 pt-3 backdrop-blur md:px-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-lg font-semibold">Runs</h1>
+            <span className="hidden text-xs text-faint sm:inline">what <span className="mono">Status</span> returns, sorted by what each run needs</span>
+            <Link to="/runs/history" search={{}} className="ml-auto text-xs text-muted hover:text-text">history →</Link>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-2">
+            <div role="tablist" data-testid="index-view" className="flex rounded-md border border-border p-0.5 text-xs">
+              {(["feed", "table"] as const).map((v) => (
+                <Link
+                  key={v}
+                  to="/runs"
+                  search={(prev) => ({ ...prev, show: v === "feed" ? undefined : v })}
+                  role="tab"
+                  aria-selected={show === v}
+                  className={cn("rounded-sm px-2.5 py-1 capitalize", show === v ? "bg-surface-3 text-text" : "text-muted hover:text-text")}
+                >
+                  {v}
+                </Link>
+              ))}
+            </div>
+            <span className="ml-auto"><UnitSwitch unit={unit} /></span>
+            <div className="basis-full">
+              <Filters filter={filter} runs={fleet} needs={needs} statuses={statuses.filter((s) => s !== "done" && s !== "abandoned")} />
+            </div>
+          </div>
+        </div>
+        <div className="px-4 py-4 md:px-5">
+          {shown.length === 0 && <p className="py-8 text-center text-sm text-faint">no runs match</p>}
+          {shown.length > 0 && show === "feed" && <RunsFeed runs={shown} />}
+          {shown.length > 0 && show === "table" && <RunsTable runs={shown} grouped />}
+        </div>
+      </div>
+    </UnitContext.Provider>
   );
 }
