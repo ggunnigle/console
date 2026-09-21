@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { Menu, MessageSquare } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { ChatDrawer } from "./ChatDrawer";
@@ -21,6 +22,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = usePref("steading.sidebar", false);
   const [chatOpen, setChatOpen] = usePref("steading.assistant", false);
   const [sheet, setSheet] = useState<"nav" | "chat" | null>(null);
+  // An inbox item shows its thread inline, so the drawer would be the same
+  // thread twice; the rail and the phone button step aside there.
+  const { pathname, searchStr } = useLocation();
+  const inlineThread = pathname === "/inbox" && /(^|[?&])item=/.test(searchStr);
 
   return (
     <div className="flex h-full flex-col overflow-hidden md:flex-row">
@@ -40,18 +45,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {children}
-        <button
+        {!inlineThread && <button
           onClick={() => setSheet("chat")}
           data-testid="open-chat-phone"
           className="absolute right-4 bottom-4 z-20 grid size-12 place-items-center rounded-full bg-accent text-white shadow-lg md:hidden"
           aria-label="Ask thicket about this screen"
         >
           <MessageSquare className="size-5" />
-        </button>
+        </button>}
       </main>
 
       {/* Assistant: rail on desktop, full sheet on phone */}
-      <div className={cn("hidden md:block md:h-full", sheet === "chat" && "!block fixed inset-0 z-40")}>
+      <div className={cn("hidden md:block md:h-full", inlineThread && "md:hidden", sheet === "chat" && "!block fixed inset-0 z-40")}>
         <ChatDrawer open={sheet === "chat" ? true : chatOpen} phone={sheet === "chat"} onToggle={() => (sheet === "chat" ? setSheet(null) : setChatOpen((o) => !o))} />
       </div>
 
