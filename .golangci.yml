@@ -1,0 +1,48 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - forbidigo
+    - gocritic
+    - misspell
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        # Specs are Ginkgo. The testing package appears only in the suite
+        # bootstrap file that hands control to Ginkgo.
+        - pattern: ^testing\.
+          msg: use Ginkgo and Gomega; testing belongs only in *_suite_test.go
+    # Ginkgo and Gomega are written with dot imports by design.
+    revive:
+      rules:
+        - name: dot-imports
+          arguments:
+            - allowedPackages:
+                - github.com/onsi/ginkgo/v2
+                - github.com/onsi/gomega
+  exclusions:
+    rules:
+      # The suite bootstrap is the one place testing may appear.
+      - path: _suite_test\.go$
+        linters:
+          - forbidigo
+
+issues:
+  uniq-by-line: false
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/ivy/steading
