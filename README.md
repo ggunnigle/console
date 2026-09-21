@@ -11,7 +11,7 @@ Design first, code second. Read [docs/vision.md](docs/vision.md), then [docs/cor
 
 ## Status
 
-Designed. The repository holds the documents, a paper test of the domain model, and tool configuration; no product code yet. The work is decomposed into dagger nodes across three projects, and the changes the two services need come first.
+`cmd/steading` builds and serves the bundle, in local mode over a reverse proxy to mill's and dagger's unix sockets and in tailnet mode as a tsnet node; see [docs/adrs/002-one-artifact-two-deployments.md](docs/adrs/002-one-artifact-two-deployments.md). The console itself — what it shows and lets an operator do — is still being built out node by node, decomposed across this project and the two services it reads.
 
 ## The paper test
 
@@ -25,4 +25,33 @@ python3 docs/paper-test/derive.py docs/paper-test/workload.json
 
 ## Developing
 
-Not yet. `mise install` puts every tool the build will use on `PATH`; the scaffold node in the backlog is what turns this directory into a build.
+`mise install` puts every tool the build will use on `PATH`.
+
+```sh
+mise install
+make build   # builds web/dist, then ./steading, which embeds it
+make check   # build, lint, and test everything: go and web
+```
+
+To run it in local mode, point it at a running [dagger](https://github.com/ivy/dagger) and [mill](https://github.com/ivy/mill), each listening on its own unix socket:
+
+```sh
+dg serve --socket /tmp/dagger.sock &
+mill serve --socket /tmp/mill.sock &
+
+./steading --mode local --listen 127.0.0.1:8080 \
+  --mill-socket /tmp/mill.sock --dagger-socket /tmp/dagger.sock
+```
+
+`/config.json` now reports `services.mill` and `services.dagger` as same-origin paths, and a request to either is reverse-proxied to the matching socket:
+
+```sh
+curl -X POST http://127.0.0.1:8080/mill/mill.v1.StoreService/Health
+```
+
+Tailnet mode drops the proxy — `/mill/*` and `/dagger/*` are not routed — and serves `/config.json` with the two services' tailnet hostnames instead:
+
+```sh
+./steading --mode tailnet --hostname steading --tsnet-dir /var/lib/steading/tsnet \
+  --mill-hostname mill.your-tailnet.ts.net --dagger-hostname dagger.your-tailnet.ts.net
+```
