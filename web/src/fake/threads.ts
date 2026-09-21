@@ -6,13 +6,13 @@
 import { ago } from "./synth";
 
 export type Turn =
-  | { role: "person" | "agent"; text: string; at: string }
+  | { role: "person" | "agent"; text: string; at: number }
   // The agent's proposed result, held as shared state while it is being
   // shaped. What completes the gate when the person says so.
-  | { role: "draft"; title: string; body: string; at: string }
+  | { role: "draft"; title: string; body: string; at: number }
   // A verb the agent called on a service as the person. Shown as the
   // request it was, with the wait, until the stream confirms it.
-  | { role: "action"; verb: string; target: string; as: string; request_id: string; status: "requested" | "confirmed"; at: string };
+  | { role: "action"; verb: string; target: string; as: string; request_id: string; status: "requested" | "confirmed"; at: number };
 
 export const contexts: Record<string, string> = {
   "dagger#7": "8c2d5a0e-3b1f-4d7e-9a6c-0f1e2d3c4b5a",

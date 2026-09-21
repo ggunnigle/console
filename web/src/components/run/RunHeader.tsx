@@ -1,20 +1,31 @@
 import { Link } from "@tanstack/react-router";
 import { GitBranch, ExternalLink, Cpu, Clock, Coins, RotateCcw, Square, ChevronRight } from "lucide-react";
-import type { Run } from "@/fake/types";
+import { RunStatus, Tier } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
-import { fmtDuration, fmtTokens, sumTokens, tokens, rounds } from "@/domain/rounds";
+import { fmtDuration, fmtTokens, sumTokens, tokens, rounds, runStatusLabel } from "@/domain/rounds";
+import { toMs } from "@/domain/time";
 import { NOW } from "@/fake/run";
 
-export function RunHeader({ run }: { run: Run }) {
-  const dur = (run.ended_at ? Date.parse(run.ended_at) : NOW) - Date.parse(run.created_at);
+const tierLabel: Record<Tier, string> = {
+  [Tier.UNSPECIFIED]: "unspecified",
+  [Tier.QUICK_FIX]: "quick fix",
+  [Tier.SMALL]: "small",
+  [Tier.FEATURE]: "feature",
+  [Tier.LARGE]: "large",
+};
+
+export function RunHeader({ run }: { run: ConsoleRun }) {
+  const dur = (run.run.endedAt ? toMs(run.run.endedAt) : NOW) - toMs(run.run.createdAt);
   const rs = rounds(run);
-  const cache = Object.values(tokens(run.step_runs)).reduce((a, b) => a + b.cache, 0);
+  const cache = Object.values(tokens(run.stepRuns)).reduce((a, b) => a + b.cache, 0);
+  const label = runStatusLabel[run.run.status];
   return (
     <header className="border-b border-border bg-surface px-4 pt-3 pb-3 md:px-5 md:pb-0">
       <nav className="hidden items-center gap-1 text-[11px] text-faint md:flex">
         <Link to="/runs" className="hover:text-text">Runs</Link>
         <ChevronRight className="size-3" />
-        <span className="mono text-muted">{run.id.slice(0, 10)}…</span>
+        <span className="mono text-muted">{run.run.id.slice(0, 10)}…</span>
       </nav>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -22,32 +33,34 @@ export function RunHeader({ run }: { run: Run }) {
             <span className="flex items-center gap-2">
               <Link
                 to="/projects/$slug/nodes/$number"
-                params={{ slug: run.project_slug, number: String(run.node_number) }}
+                params={{ slug: run.project.slug, number: run.node.reference.split("#")[1] ?? "" }}
                 className="mono text-accent hover:underline"
               >
-                {run.node_ref}
+                {run.node.reference}
               </Link>
-              <Badge tone={statusTone(run.status)} dot={run.status === "running"} className="md:hidden">{run.status}</Badge>
+              <Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING} className="md:hidden">{label}</Badge>
             </span>
-            <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node_title}</span>
-            <span className="hidden md:inline"><Badge tone={statusTone(run.status)} dot={run.status === "running"}>{run.status}</Badge></span>
+            <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node.title}</span>
+            <span className="hidden md:inline"><Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING}>{label}</Badge></span>
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             <span className="flex items-center gap-1"><span className="text-faint">workflow</span> <span className="mono">{run.workflow.name}@{run.workflow.version.slice(0, 7)}</span></span>
-            <span className="flex items-center gap-1"><span className="text-faint">gen</span> <span className="mono">{run.generation}</span></span>
-            <span className="flex items-center gap-1"><span className="text-faint">tier</span> {run.tier}</span>
-            <a href={`${run.vcs_url}/tree/${run.branch}`} className="flex items-center gap-1 hover:text-text" target="_blank" rel="noreferrer">
-              <GitBranch className="size-3" /> <span className="mono">{run.branch}</span> <ExternalLink className="size-3 text-faint" />
+            <span className="flex items-center gap-1"><span className="text-faint">gen</span> <span className="mono">{Number(run.run.generation)}</span></span>
+            <span className="flex items-center gap-1"><span className="text-faint">tier</span> {tierLabel[run.run.tier]}</span>
+            <a href={`${run.project.vcsUrl}/tree/${run.run.branch}`} className="flex items-center gap-1 hover:text-text" target="_blank" rel="noreferrer">
+              <GitBranch className="size-3" /> <span className="mono">{run.run.branch}</span> <ExternalLink className="size-3 text-faint" />
             </a>
-            <Link to="/workers/$ref" params={{ ref: run.worker_ref }} className="flex items-center gap-1 hover:text-text">
-              <Cpu className="size-3" /> <span className="mono">{run.worker_ref}</span>
-            </Link>
+            {run.run.workerRef && (
+              <Link to="/workers/$ref" params={{ ref: run.run.workerRef }} className="flex items-center gap-1 hover:text-text">
+                <Cpu className="size-3" /> <span className="mono">{run.run.workerRef}</span>
+              </Link>
+            )}
           </div>
         </div>
         {/* Desktop: stat tiles and verbs on the right. Phone: one stats line, then the verbs full width, since answering from a phone is why the page exists. */}
         <div className="hidden items-center gap-2 md:flex">
           <Stat icon={Clock} label="elapsed" value={fmtDuration(dur)} />
-          <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.step_runs))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
+          <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.stepRuns))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
           <Stat icon={RotateCcw} label="rounds" value={String(rs.length)} />
           <div className="ml-2 flex gap-1.5">
             <Verbs />
@@ -56,7 +69,7 @@ export function RunHeader({ run }: { run: Run }) {
         <div className="flex w-full flex-col gap-2 md:hidden">
           <div className="mono flex flex-wrap items-center gap-x-3 text-xs text-muted">
             <span className="flex items-center gap-1"><Clock className="size-3 text-faint" />{fmtDuration(dur)}</span>
-            <span className="flex items-center gap-1"><Coins className="size-3 text-faint" />{fmtTokens(sumTokens(run.step_runs))} <span className="text-faint">· {fmtTokens(cache)} cache</span></span>
+            <span className="flex items-center gap-1"><Coins className="size-3 text-faint" />{fmtTokens(sumTokens(run.stepRuns))} <span className="text-faint">· {fmtTokens(cache)} cache</span></span>
             <span className="flex items-center gap-1"><RotateCcw className="size-3 text-faint" />{rs.length} rounds</span>
           </div>
           <div className="grid grid-cols-2 gap-2">

@@ -25,7 +25,7 @@ function RunPage() {
             <Link
               key={v.id}
               to="/runs/$id"
-              params={{ id: run.id }}
+              params={{ id: run.run.id }}
               search={(prev) => ({ ...prev, view: v.id === "rounds" ? undefined : v.id })}
               role="tab"
               aria-selected={view === v.id}

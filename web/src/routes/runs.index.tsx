@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { fleet } from "@/fake/fleet";
-import type { Run, RunStatus } from "@/fake/types";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { RunsTable } from "@/components/runs/RunsTable";
 import { RunsFeed } from "@/components/runs/RunsFeed";
 import { explained } from "@/components/runs/shared";
@@ -9,7 +10,15 @@ import { UnitContext, UnitSwitch, type Unit } from "@/components/ui/unit";
 import { Filters, type Filter } from "@/components/runs/Filters";
 
 type Show = "feed" | "table";
-const statuses: RunStatus[] = ["selecting", "running", "waiting", "parked", "done", "failed", "abandoned"];
+const statuses: RunStatus[] = [
+  RunStatus.SELECTING,
+  RunStatus.RUNNING,
+  RunStatus.WAITING,
+  RunStatus.PARKED,
+  RunStatus.DONE,
+  RunStatus.FAILED,
+  RunStatus.ABANDONED,
+];
 
 // The runs index: what Status returns, sorted by what each run needs. The
 // feed is the default because it leads with the sentence; the table is the
@@ -20,7 +29,7 @@ export const Route = createFileRoute("/runs/")({
   validateSearch: (s: Record<string, unknown>): Filter & { show?: Show; unit?: Unit } => ({
     show: s.show === "table" ? "table" : undefined,
     project: typeof s.project === "string" && s.project ? s.project : undefined,
-    status: statuses.find((v) => v === s.status),
+    status: statuses.find((v) => v === Number(s.status)),
     worker: typeof s.worker === "string" && s.worker ? s.worker : undefined,
     node: typeof s.node === "string" && s.node ? s.node : undefined,
     need: s.need === "person" ? "person" : undefined,
@@ -29,11 +38,11 @@ export const Route = createFileRoute("/runs/")({
   component: RunsIndex,
 });
 
-const keep = (f: Filter) => (r: Run) =>
-  (!f.project || r.project_slug === f.project) &&
-  (!f.status || r.status === f.status) &&
-  (!f.worker || r.worker_ref === f.worker) &&
-  (!f.node || r.node_ref === f.node) &&
+const keep = (f: Filter) => (r: ConsoleRun) =>
+  (!f.project || r.project.slug === f.project) &&
+  (!f.status || r.run.status === f.status) &&
+  (!f.worker || r.run.workerRef === f.worker) &&
+  (!f.node || r.node.reference === f.node) &&
   (!f.need || explained(r).need === "person");
 
 function RunsIndex() {
@@ -68,7 +77,7 @@ function RunsIndex() {
             </div>
             <span className="ml-auto"><UnitSwitch unit={unit} /></span>
             <div className="basis-full">
-              <Filters filter={filter} runs={fleet} needs={needs} statuses={statuses.filter((s) => s !== "done" && s !== "abandoned")} />
+              <Filters filter={filter} runs={fleet} needs={needs} statuses={statuses.filter((s) => s !== RunStatus.DONE && s !== RunStatus.ABANDONED)} />
             </div>
           </div>
         </div>

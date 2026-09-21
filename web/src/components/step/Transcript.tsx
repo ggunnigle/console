@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { ChevronRight, ChevronDown, Brain, Wrench, TerminalSquare, HeartPulse, Flag, FlagOff, Bot, GitCommit, Coins, MessageSquareText, Hand } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import type { Fold } from "@/domain/folds";
-import { fmtTokens } from "@/domain/rounds";
+import type { JsonObject } from "@bufbuild/protobuf";
+import { type Activity, EvidenceKind, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import type { Fold, Chunk } from "@/domain/folds";
+import { fmtTokens, statusLabel } from "@/domain/rounds";
+import { evidenceLabel } from "@/domain/explain";
+import { toDate, toMs } from "@/domain/time";
 import { cn } from "@/components/ui/cn";
 import { Markdown } from "@/components/ui/Markdown";
 
@@ -12,14 +16,14 @@ export function Transcript({ folds, live }: { folds: Fold[]; live: boolean }) {
       {folds.map((f, i) => {
         // A turn is a column on the record, so its boundary is a filter: a
         // divider wherever the turn number changes at the top level.
-        const prev = i ? folds[i - 1].a.turn : 0;
-        const opens = f.a.turn > 0 && f.a.turn !== prev;
+        const prev = i ? folds[i - 1].a.turn : 0n;
+        const opens = f.a.turn > 0n && f.a.turn !== prev;
         return (
           <div key={i} className="contents">
             {opens && (
               <div className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-faint">
                 <span className="w-[62px] shrink-0" />
-                turn {f.a.turn}
+                turn {Number(f.a.turn)}
                 <span className="h-px flex-1 bg-border/60" />
               </div>
             )}
@@ -37,10 +41,10 @@ export function Transcript({ folds, live }: { folds: Fold[]; live: boolean }) {
   );
 }
 
-function Time({ at, turn }: { at: string; turn?: number }) {
+function Time({ at, turn }: { at: Activity["at"]; turn?: number }) {
   return (
     <span className="mono w-[62px] shrink-0 pt-[3px] text-[10px] text-faint" title={turn ? `turn ${turn}` : undefined}>
-      {new Date(at).toLocaleTimeString([], { hour12: false })}
+      {toDate(at).toLocaleTimeString([], { hour12: false })}
     </span>
   );
 }
@@ -48,27 +52,7 @@ function Time({ at, turn }: { at: string; turn?: number }) {
 function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
   switch (f.type) {
     case "boundary":
-      return (
-        <div className="my-1 flex items-center gap-2 text-[11px] text-faint">
-          <Time at={f.a.at} />
-          {f.body.kind === "attempt_started" ? <Flag className="size-3" /> : <FlagOff className="size-3" />}
-          {f.body.kind === "attempt_started" ? (
-            <span>
-              attempt {f.body.attempt} of <b className="text-muted">{f.body.step}</b> started
-              {f.body.skill && <> · skill <span className="mono text-muted">{f.body.skill}</span>{f.body.skill_digest && <span className="mono"> {f.body.skill_digest.slice(0, 14)}</span>}</>}
-              {f.body.harness && <> · <span className="mono">{f.body.harness}{typeof f.body.options?.model === "string" && `/${f.body.options.model}`}{typeof f.body.options?.effort === "string" && `/${f.body.options.effort}`}</span></>}
-              {f.body.session_name && <> · session <span className="mono text-muted">{f.body.session_name}</span> <span className="mono">{f.body.session_id}</span></>}
-            </span>
-          ) : (
-            <span>
-              attempt ended · <b className={f.body.status === "closed" ? "text-ok" : "text-bad"}>{f.body.status}</b>
-              {f.body.evidence && <> · evidence <span className="mono text-muted">{f.body.evidence}</span></>}
-              {f.body.reason && <> · {f.body.reason}</>}
-            </span>
-          )}
-          <span className="h-px flex-1 bg-border" />
-        </div>
-      );
+      return <BoundaryRow f={f} />;
     case "prompt":
       return <Collapsible at={f.a.at} icon={MessageSquareText} label="prompt" hint={`${f.text.length} chars · from the mill`} defaultOpen={false} tone="mill">
         <pre className="mono whitespace-pre-wrap text-xs text-muted">{f.text}</pre>
@@ -88,8 +72,8 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
       return <ToolRow f={f} depth={depth} />;
     case "verb":
       return (
-        <Collapsible at={f.a.at} icon={GitCommit} label={f.started.name} hint={f.ended ? (f.ended.result ? `→ ${f.ended.result}` : f.ended.error ?? "") : "running"} tone="workspace" defaultOpen={false} live={!f.ended}>
-          <pre className="mono whitespace-pre-wrap text-xs text-muted">{JSON.stringify(f.started.arguments, null, 2)}</pre>
+        <Collapsible at={f.a.at} icon={GitCommit} label={f.started.value.name} hint={f.ended ? (f.ended.value.result ? `→ ${f.ended.value.result}` : f.ended.value.error || "") : "running"} tone="workspace" defaultOpen={false} live={!f.ended}>
+          <pre className="mono whitespace-pre-wrap text-xs text-muted">{JSON.stringify(f.started.value.arguments, null, 2)}</pre>
           {f.output.length > 0 && <Output chunks={f.output} />}
         </Collapsible>
       );
@@ -100,10 +84,13 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
           <div className={cn("flex-1 overflow-hidden rounded-md border bg-bg", f.ended ? "border-border" : "border-live/40")}>
             <div className="flex items-center gap-2 border-b border-border px-2.5 py-1 text-[11px]">
               <TerminalSquare className="size-3 text-muted" />
-              <span className="mono text-muted">$ {f.started.command.join(" ")}</span>
-              {f.started.contract && <span className="text-faint">expects exit {f.started.contract.exit.join("|")}</span>}
+              <span className="mono text-muted">$ {f.started.value.command.join(" ")}</span>
+              {f.started.value.contract && <span className="text-faint">expects exit {f.started.value.contract.exit.join("|")}</span>}
               {f.ended ? (
-                <span className={cn("mono ml-auto", f.ended.exit === 0 ? "text-ok" : "text-bad")}>exit {f.ended.exit}{f.endedAt && <span className="text-faint"> · {fmtSpan(f.a.at, f.endedAt)}</span>}</span>
+                <span className={cn("mono ml-auto", f.ended.value.exit?.status === 0 ? "text-ok" : "text-bad")}>
+                  exit {f.ended.value.exit?.status ?? "?"}
+                  {f.endedAt && <span className="text-faint"> · {fmtSpan(f.a.at, f.endedAt)}</span>}
+                </span>
               ) : (
                 <span className="live-dot ml-auto text-live">running</span>
               )}
@@ -112,22 +99,28 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
           </div>
         </div>
       );
-    case "gate":
+    case "gate": {
+      const [slug, number] = f.body.value.nodeRef.split("#");
       return (
         <div className="flex gap-2">
           <Time at={f.a.at} />
-          <Link to="/projects/$slug/nodes/$number" params={{ slug: f.body.node_ref.split("#")[0], number: f.body.node_ref.split("#")[1] }} className="flex flex-1 items-center gap-2 rounded-md border border-wait/30 bg-wait-soft/30 px-2.5 py-1.5 text-xs hover:border-wait">
+          <Link to="/projects/$slug/nodes/$number" params={{ slug, number }} className="flex flex-1 items-center gap-2 rounded-md border border-wait/30 bg-wait-soft/30 px-2.5 py-1.5 text-xs hover:border-wait">
             <Hand className="size-3.5 text-wait" />
-            <span>gate filed · <span className="mono">{f.body.node_ref}</span> {f.body.title}</span>
+            <span>gate filed · <span className="mono">{f.body.value.nodeRef}</span> {f.body.value.title}</span>
           </Link>
         </div>
       );
+    }
     case "usage":
       return (
-        <div className="flex items-center gap-2 text-[11px] text-faint">
-          <Time at={f.a.at} />
-          <Coins className="size-3" />
-          <span className="mono">{f.body.model}</span> in {fmtTokens(f.body.input_tokens)} · out {fmtTokens(f.body.output_tokens)} · cache {fmtTokens(f.body.cache_read_tokens)}
+        <div className="flex flex-col gap-0.5">
+          {Object.entries(f.body.value.byModel).map(([model, tc]) => (
+            <div key={model} className="flex items-center gap-2 text-[11px] text-faint">
+              <Time at={f.a.at} />
+              <Coins className="size-3" />
+              <span className="mono">{model}</span> in {fmtTokens(Number(tc.input))} · out {fmtTokens(Number(tc.output))} · cache {fmtTokens(Number(tc.cacheRead))}
+            </div>
+          ))}
         </div>
       );
     case "heartbeat":
@@ -136,8 +129,8 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
           <Time at={f.a.at} />
           <div className="flex flex-1 items-center gap-2 rounded-md border border-live/30 bg-live-soft/40 px-2.5 py-1.5 text-xs">
             <HeartPulse className="size-3.5 text-live" />
-            <span>heartbeat <span className="mono">{f.body.strike}/{f.body.strikes}</span> · silent for {Math.round(f.body.waiting_seconds / 60)}m</span>
-            <span className="mono truncate text-faint">{f.body.tasks.join(", ")}</span>
+            <span>heartbeat <span className="mono">{f.body.value.strike}/{f.body.value.strikes}</span> · silent for {Math.round(Number(f.body.value.waitingSeconds) / 60)}m</span>
+            <span className="mono truncate text-faint">{f.body.value.tasks.join(", ")}</span>
           </div>
         </div>
       );
@@ -146,29 +139,62 @@ function FoldRow({ f, depth = 0 }: { f: Fold; depth?: number }) {
   }
 }
 
+function BoundaryRow({ f }: { f: Extract<Fold, { type: "boundary" }> }) {
+  if (f.body.case === "attemptStarted") {
+    const b = f.body.value;
+    const opt = b.options as Record<string, unknown> | undefined;
+    return (
+      <div className="my-1 flex items-center gap-2 text-[11px] text-faint">
+        <Time at={f.a.at} />
+        <Flag className="size-3" />
+        <span>
+          attempt {Number(b.attempt)} of <b className="text-muted">{b.step}</b> started
+          {b.skillName && <> · skill <span className="mono text-muted">{b.skillName}</span>{b.skillDigest && <span className="mono"> {b.skillDigest.slice(0, 14)}</span>}</>}
+          {b.harness && <> · <span className="mono">{b.harness}{typeof opt?.model === "string" && `/${opt.model}`}{typeof opt?.effort === "string" && `/${opt.effort}`}</span></>}
+          {b.sessionName && <> · session <span className="mono text-muted">{b.sessionName}</span> <span className="mono">{b.sessionId}</span></>}
+        </span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+    );
+  }
+  const b = f.body.value;
+  return (
+    <div className="my-1 flex items-center gap-2 text-[11px] text-faint">
+      <Time at={f.a.at} />
+      <FlagOff className="size-3" />
+      <span>
+        attempt ended · <b className={b.status === StepRunStatus.CLOSED ? "text-ok" : "text-bad"}>{statusLabel[b.status]}</b>
+        {b.evidenceKind !== EvidenceKind.UNSPECIFIED && <> · evidence <span className="mono text-muted">{evidenceLabel[b.evidenceKind]}</span></>}
+        {b.reason && <> · {b.reason}</>}
+      </span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
 function ToolRow({ f, depth }: { f: Extract<Fold, { type: "tool" }>; depth: number }) {
-  const isAgent = f.call.name === "Agent";
+  const isAgent = f.call.value.name === "Agent";
   const [open, setOpen] = useState(isAgent);
   const pending = !f.result;
-  const summary = summarize(f.call.name, f.call.arguments);
+  const summary = summarize(f.call.value.arguments);
   return (
     <div className="flex gap-2">
       <Time at={f.a.at} />
-      <div className={cn("flex-1 overflow-hidden rounded-md border", f.result?.is_error ? "border-bad/40" : pending ? "border-live/40" : "border-border", "bg-surface")}>
+      <div className={cn("flex-1 overflow-hidden rounded-md border", f.result?.value.isError ? "border-bad/40" : pending ? "border-live/40" : "border-border", "bg-surface")}>
         <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-surface-2">
           {open ? <ChevronDown className="size-3 text-faint" /> : <ChevronRight className="size-3 text-faint" />}
           {isAgent ? <Bot className="size-3.5 text-wait" /> : <Wrench className="size-3.5 text-muted" />}
-          <span className="font-medium">{f.call.name}</span>
+          <span className="font-medium">{f.call.value.name}</span>
           <span className="mono truncate text-muted">{summary}</span>
           <span className="ml-auto shrink-0 text-[10px] text-faint">
-            {pending ? <span className="live-dot text-live">running</span> : f.result?.is_error ? <span className="text-bad">error</span> : `${f.result!.content.length} b`}
+            {pending ? <span className="live-dot text-live">running</span> : f.result?.value.isError ? <span className="text-bad">error</span> : `${f.result!.value.content.length} b`}
           </span>
         </button>
         {open && (
           <div className="border-t border-border">
             <details className="group px-2.5 py-1 text-[11px]">
               <summary className="cursor-pointer text-faint">arguments</summary>
-              <pre className="mono mt-1 whitespace-pre-wrap text-muted">{JSON.stringify(f.call.arguments, null, 2)}</pre>
+              <pre className="mono mt-1 whitespace-pre-wrap text-muted">{JSON.stringify(f.call.value.arguments, null, 2)}</pre>
             </details>
             {f.children.length > 0 && (
               <div className="ml-4 border-l border-wait/40 py-1.5 pl-3">
@@ -177,7 +203,7 @@ function ToolRow({ f, depth }: { f: Extract<Fold, { type: "tool" }>; depth: numb
               </div>
             )}
             {f.result && (
-              <pre className={cn("mono max-h-72 overflow-auto border-t border-border px-2.5 py-2 text-xs", f.result.is_error ? "text-bad" : "text-muted")}>{f.result.content}</pre>
+              <pre className={cn("mono max-h-72 overflow-auto border-t border-border px-2.5 py-2 text-xs", f.result.value.isError ? "text-bad" : "text-muted")}>{f.result.value.content}</pre>
             )}
           </div>
         )}
@@ -187,7 +213,7 @@ function ToolRow({ f, depth }: { f: Extract<Fold, { type: "tool" }>; depth: numb
 }
 
 // Output chunks as the stream produced them; stderr in red, in arrival order.
-function Output({ chunks }: { chunks: { stream: "stdout" | "stderr"; data: string }[] }) {
+function Output({ chunks }: { chunks: Chunk[] }) {
   return (
     <pre className="mono max-h-64 overflow-auto border-t border-border px-2.5 py-2 text-xs">
       {chunks.map((c, i) => <span key={i} className={c.stream === "stderr" ? "text-bad" : "text-muted"}>{c.data}</span>)}
@@ -195,20 +221,21 @@ function Output({ chunks }: { chunks: { stream: "stdout" | "stderr"; data: strin
   );
 }
 
-function fmtSpan(a: string, b: string): string {
-  const s = Math.round((Date.parse(b) - Date.parse(a)) / 1000);
+function fmtSpan(a: Activity["at"], b: Activity["at"]): string {
+  const s = Math.round((toMs(b) - toMs(a)) / 1000);
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${(s % 60).toString().padStart(2, "0")}s`;
 }
 
-function summarize(name: string, args: Record<string, unknown>): string {
-  if (typeof args.command === "string") return args.command;
-  if (typeof args.file_path === "string") return args.file_path;
-  if (typeof args.pattern === "string") return `/${args.pattern}/ ${args.path ?? ""}`;
-  if (typeof args.description === "string") return args.description;
-  return Object.keys(args).join(", ");
+function summarize(args: JsonObject | undefined): string {
+  const a = args ?? {};
+  if (typeof a.command === "string") return a.command;
+  if (typeof a.file_path === "string") return a.file_path;
+  if (typeof a.pattern === "string") return `/${a.pattern}/ ${typeof a.path === "string" ? a.path : ""}`;
+  if (typeof a.description === "string") return a.description;
+  return Object.keys(a).join(", ");
 }
 
-function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, live, children }: { at: string; icon: typeof Brain; label: string; hint?: string; defaultOpen: boolean; tone?: "mill" | "workspace"; live?: boolean; children: React.ReactNode }) {
+function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, live, children }: { at: Activity["at"]; icon: typeof Brain; label: string; hint?: string; defaultOpen: boolean; tone?: "mill" | "workspace"; live?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="flex gap-2">

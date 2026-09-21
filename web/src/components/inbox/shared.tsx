@@ -18,7 +18,7 @@ export function KindGlyph({ kind, className }: { kind: ItemKind; className?: str
   return <Icon className={cn("size-4 shrink-0", kindTone[kind], className)} aria-label={kind} />;
 }
 
-export const age = (since: string) => fmtDuration(NOW - Date.parse(since));
+export const age = (since: number) => fmtDuration(NOW - since);
 
 // The item's key, as a person copies it into a terminal: `slug#7`. Today
 // the agent that edits nodes is a terminal, so the key is the affordance.
@@ -54,8 +54,8 @@ export function Behind({ item, className }: { item: Item; className?: string }) 
   const { run, e } = item;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs", className)}>
-      <Link to="/runs/$id" params={{ id: run.id }} className="mono flex items-center gap-1 text-muted hover:text-text">
-        run g{run.generation} <ArrowUpRight className="size-3" />
+      <Link to="/runs/$id" params={{ id: run.run.id }} className="mono flex items-center gap-1 text-muted hover:text-text">
+        run g{run.run.generation} <ArrowUpRight className="size-3" />
       </Link>
       <StepStrip run={run} />
       <Where run={run} e={e} />

@@ -3,15 +3,17 @@
 // attempt from the step runs, and the gate's title from dagger. The
 // sentence is mill's (internal/cli/read.go waitingOn); it is derived here
 // so the index says what the CLI would say.
-import type { Run, StepRun, WorkflowStep } from "@/fake/types";
+import { EvidenceKind, ParkedReason, RunStatus, StepRunStatus, VerdictDecision, type Step, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "./run";
+import { stepRunsOf } from "./history";
 
 export interface Explanation {
-  step?: WorkflowStep;
-  latest?: StepRun;
+  step?: Step;
+  latest?: StepRunDetail;
   attempts: number;
   retries: number;
   gate?: { id: string; reference: string; title: string };
-  parkedReason?: string;
+  parkedReason?: ParkedReason;
   waiting: string;
   // The three groups an index sorts by: what needs a person, what is
   // moving, what is not moving and should be.
@@ -20,13 +22,33 @@ export interface Explanation {
 
 type GateLookup = (id: string) => { reference: string; title: string } | undefined;
 
+// A step's evidence kind, the way `mill explain` names it in the sentence.
+export const evidenceLabel: Record<EvidenceKind, string> = {
+  [EvidenceKind.UNSPECIFIED]: "unspecified",
+  [EvidenceKind.COMMIT]: "commit",
+  [EvidenceKind.EXIT]: "exit",
+  [EvidenceKind.VERDICT]: "verdict",
+  [EvidenceKind.STRUCTURED]: "structured",
+  [EvidenceKind.URL]: "url",
+  [EvidenceKind.STATUS]: "status",
+  [EvidenceKind.ARTIFACT]: "artifact",
+  [EvidenceKind.GATE]: "gate",
+};
+
+// A verdict's decision, the way the console names it in a sentence.
+export const decisionLabel: Record<VerdictDecision, string> = {
+  [VerdictDecision.UNSPECIFIED]: "unspecified",
+  [VerdictDecision.APPROVE]: "approve",
+  [VerdictDecision.REVISE]: "revise",
+};
+
 // The first step whose latest attempt is not closed, as mill derives
 // current_step: across every attempt, not only the live round.
-export function currentStep(run: Run): { step: WorkflowStep; latest?: StepRun; attempts: number } | undefined {
+export function currentStep(run: ConsoleRun): { step: Step; latest?: StepRunDetail; attempts: number } | undefined {
   for (const ws of run.workflow.steps) {
-    const all = run.step_runs.filter((s) => s.step_name === ws.name);
+    const all = stepRunsOf(run, ws.name);
     const latest = all.at(-1);
-    if (!latest || latest.status !== "closed") return { step: ws, latest, attempts: all.length };
+    if (!latest || latest.stepRun?.status !== StepRunStatus.CLOSED) return { step: ws, latest, attempts: all.length };
   }
   return undefined;
 }
@@ -34,42 +56,44 @@ export function currentStep(run: Run): { step: WorkflowStep; latest?: StepRun; a
 // `superseded` says a later generation of the node exists, so this run's
 // failure is answered and needs no one. Whether the node is still open is
 // dagger's fact (§Attention) and joins here when the node is read.
-export function explain(run: Run, gates: GateLookup, superseded = false): Explanation {
-  const cur = run.status === "selecting" ? undefined : currentStep(run);
-  const gate = run.gate_node_id ? { id: run.gate_node_id, ...(gates(run.gate_node_id) ?? { reference: run.gate_node_id, title: "" }) } : undefined;
+export function explain(run: ConsoleRun, gates: GateLookup, superseded = false): Explanation {
+  const status = run.run.status;
+  const cur = status === RunStatus.SELECTING ? undefined : currentStep(run);
+  const gateNodeId = run.run.gateNodeId;
+  const gate = gateNodeId ? { id: gateNodeId, ...(gates(gateNodeId) ?? { reference: gateNodeId, title: "" }) } : undefined;
   const e: Explanation = {
     step: cur?.step,
     latest: cur?.latest,
     attempts: cur?.attempts ?? 0,
     retries: cur?.step.retries ?? 0,
     gate,
-    parkedReason: run.parked_reason,
+    parkedReason: run.run.parkedReason,
     waiting: "",
     need: "moving",
   };
-  switch (run.status) {
-    case "waiting":
+  switch (status) {
+    case RunStatus.WAITING:
       e.waiting = `a person to answer gate ${gate?.reference ?? "?"}`;
       e.need = "person";
       break;
-    case "parked":
+    case RunStatus.PARKED:
       e.waiting = `a person to answer park gate ${gate?.reference ?? "?"}`;
       e.need = "person";
       break;
-    case "selecting":
+    case RunStatus.SELECTING:
       e.waiting = "a workflow to be selected";
       e.need = "moving";
       break;
-    case "running":
-      if (cur?.latest?.status === "running") {
-        e.waiting = `step ${cur.step.name} to produce ${cur.step.evidence} evidence`;
+    case RunStatus.RUNNING:
+      if (cur?.latest?.stepRun?.status === StepRunStatus.RUNNING) {
+        e.waiting = `step ${cur.step.name} to produce ${evidenceLabel[cur.step.evidence]} evidence`;
         e.need = "moving";
       } else {
         e.waiting = `a worker to claim the node and resume at step ${cur?.step.name ?? "?"}`;
         e.need = "stalled";
       }
       break;
-    case "failed":
+    case RunStatus.FAILED:
       if (superseded) {
         e.waiting = "";
         e.need = "ended";
@@ -93,3 +117,14 @@ export const needLabel: Record<Explanation["need"], string> = {
 };
 
 export const needOrder: Explanation["need"][] = ["person", "stalled", "moving", "ended"];
+
+// Display label for a park reason, since ParkedReason is a wire enum and
+// the sentence wants prose.
+export const parkedReasonLabel: Record<ParkedReason, string> = {
+  [ParkedReason.UNSPECIFIED]: "",
+  [ParkedReason.RETRIES]: "retries exhausted",
+  [ParkedReason.BUDGET]: "budget",
+  [ParkedReason.DENIED]: "a denied gate",
+  [ParkedReason.TIMEOUT]: "a timeout",
+  [ParkedReason.REFUSED]: "a refused invariant",
+};

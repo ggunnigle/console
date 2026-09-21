@@ -11,6 +11,8 @@
   "dependencies": {
     "@assistant-ui/react": "^0.15.21",
     "@assistant-ui/react-markdown": "latest",
+    "@bufbuild/protobuf": "^2.15.0",
+    "@connectrpc/connect": "^2.2.0",
     "@tanstack/react-router": "^1.130.0",
     "lucide-react": "latest",
     "react": "^19.1.0",
@@ -19,6 +21,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@bufbuild/protoc-gen-es": "^2.15.0",
     "@tailwindcss/vite": "^4.1.0",
     "@tanstack/router-plugin": "^1.130.0",
     "@types/react": "^19.1.0",
