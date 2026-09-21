@@ -5,6 +5,7 @@ priority: p1
 labels:
 - store
 - console
+number: 24
 ---
 
 ## Context

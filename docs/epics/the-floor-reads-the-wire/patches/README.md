@@ -1,6 +1,6 @@
 # The floor reads the wire, live
 
-The decomposition of [../../the-floor-reads-the-wire.md](../../the-floor-reads-the-wire.md). Thirteen nodes across two dagger projects, with edges into a third (`stead`): nine in `steading` (one a grouping node), four in `mill`. Frontmatter is the op, the body is the work order. **Nothing here has been applied.**
+The decomposition of [../../the-floor-reads-the-wire.md](../../the-floor-reads-the-wire.md). Thirteen nodes across two dagger projects, with edges into a third (`stead`): nine in `steading` (one a grouping node), four in `mill`. Frontmatter is the op, the body is the work order. **Applied 2026-09-21**: `steading#12`–`#20` and `mill#23`–`#26`, as two patches (one per project, since a patch names one project) with the mill numbers resolved into the steading files first; each file carries its `number`.
 
 Agents receive a node body and nothing else, so each body restates what its reader needs and cites files in the repositories — `docs/`, mill's `docs/ledger.md`, the protos — never the epic document.
 

@@ -1,7 +1,7 @@
 ---
 date: 2026-09-21
 type: epic
-status: draft
+status: filed
 project: "[[steading]]"
 tags: [steading, mill, runs-index, history, workflows, workers, live]
 ---
@@ -127,7 +127,7 @@ None. What was read: the prototype's seven views in the browser at desktop and p
 
 ## Work orders
 
-Decomposed as thirteen ops, nine in `steading` (one a grouping node) and four in `mill`, under `docs/epics/the-floor-reads-the-wire/patches/`, not yet applied. The README there has the shape and the sizing.
+Decomposed as thirteen ops, nine in `steading` (one a grouping node) and four in `mill`, under `docs/epics/the-floor-reads-the-wire/patches/`, applied 2026-09-21 as `steading#12`–`#20` and `mill#23`–`#26`. The README there has the shape and the sizing.
 
 ## Provenance
 

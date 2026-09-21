@@ -6,6 +6,7 @@ labels:
 - store
 - cost
 - console
+number: 25
 ---
 
 ## Context

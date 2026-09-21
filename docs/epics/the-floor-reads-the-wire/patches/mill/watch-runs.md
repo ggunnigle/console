@@ -6,6 +6,7 @@ labels:
 - store
 - stream
 - console
+number: 26
 ---
 
 ## Context
