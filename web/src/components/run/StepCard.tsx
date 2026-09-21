@@ -49,10 +49,10 @@ export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) 
     }
     case "gate": {
       const gate = gateOf(e.value.value);
-      const [slug, number] = (gate?.reference ?? "").split("#");
+      const [slug, number] = gate ? gate.reference.split("#") : [run.project.slug, ""];
       return (
-        <Link to="/projects/$slug/nodes/$number" params={{ slug: slug ?? run.project.slug, number: number ?? "" }} onClick={stop} className="flex items-center gap-1 text-muted hover:text-accent">
-          <Hand className="size-3" />gate
+        <Link to="/projects/$slug/nodes/$number" params={{ slug, number }} onClick={stop} className="flex items-center gap-1 text-muted hover:text-accent">
+          <Hand className="size-3" />{s.stepRun?.autoApproved ? "auto-approved" : "gate"}
         </Link>
       );
     }

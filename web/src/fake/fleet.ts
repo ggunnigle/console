@@ -26,6 +26,7 @@ export const gateNodes: Record<string, { reference: string; title: string }> = {
   "01M2Z6GATE0000000000000015": { reference: "steading#15", title: "Approve the plan for the runs index" },
   "01M2Z6GATE0000000000000019": { reference: "steading#19", title: "clean-tree failed 3 times on steading#9: keep going?" },
   "01M2Z6GATE0000000000000021": { reference: "steading#21", title: "Merge steading#11 (PR #44)" },
+  "01M2Z6NODE0000000000000013": { reference: "steading#13", title: "Approve the plan for steading#12?" },
 };
 
 const waitingOnPlan = mk({
