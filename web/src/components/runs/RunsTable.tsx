@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { Run } from "@/fake/types";
+import type { ConsoleRun } from "@/domain/run";
 import { fmtDuration } from "@/domain/rounds";
 import { useUnit } from "@/components/ui/unit";
 import { needLabel, needOrder } from "@/domain/explain";
@@ -9,7 +9,7 @@ import { cn } from "@/components/ui/cn";
 
 // A. The honest table: `mill status` with the fact behind each status.
 // One row per run; the row carries the strip, the step, and the sentence.
-export function RunsTable({ runs, grouped }: { runs: Run[]; grouped: boolean }) {
+export function RunsTable({ runs, grouped }: { runs: ConsoleRun[]; grouped: boolean }) {
   const u = useUnit();
   const rows = runs.map((run) => ({ run, e: explained(run) }));
   const groups = grouped
@@ -40,16 +40,16 @@ export function RunsTable({ runs, grouped }: { runs: Run[]; grouped: boolean }) 
               </tr>
             )}
             {g.rows.map(({ run, e }) => (
-              <tr key={run.id} className={cn("border-t border-border align-top hover:bg-surface-2", e.need === "ended" && "text-muted")}>
+              <tr key={run.run.id} className={cn("border-t border-border align-top hover:bg-surface-2", e.need === "ended" && "text-muted")}>
                 <td className="py-2 pr-3">
                   <div className="flex max-w-[65vw] items-center gap-2 sm:max-w-[28rem]">
                     <NodeRef run={run} className="shrink-0" />
-                    <span className="min-w-0 truncate">{run.node_title}</span>
+                    <span className="min-w-0 truncate">{run.node.title}</span>
                     <span className="sm:hidden"><StatusBadge run={run} /></span>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
                     <StepStrip run={run} />
-                    {run.generation > 1 && <span className="mono text-[10px] text-faint">gen {run.generation}</span>}
+                    {run.run.generation > 1n && <span className="mono text-[10px] text-faint">gen {run.run.generation}</span>}
                   </div>
                   <Waiting e={e} className="mt-1 block lg:hidden" />
                 </td>
@@ -57,8 +57,8 @@ export function RunsTable({ runs, grouped }: { runs: Run[]; grouped: boolean }) 
                 <td className="hidden py-2 pr-3 whitespace-nowrap sm:table-cell"><Where run={run} e={e} /></td>
                 <td className="hidden py-2 pr-3 lg:table-cell"><Waiting e={e} /></td>
                 <td className="mono py-2 pr-3 text-right whitespace-nowrap">{fmtDuration(elapsed(run))}</td>
-                <td className="mono hidden py-2 pr-3 text-right sm:table-cell">{u.of(run.step_runs)}</td>
-                <td className="mono hidden py-2 whitespace-nowrap md:table-cell">{run.worker_ref || <span className="text-faint">—</span>}</td>
+                <td className="mono hidden py-2 pr-3 text-right sm:table-cell">{u.of(run.stepRuns)}</td>
+                <td className="mono hidden py-2 whitespace-nowrap md:table-cell">{run.run.workerRef || <span className="text-faint">—</span>}</td>
                 <td className="hidden"><Meta run={run} /></td>
               </tr>
             ))}

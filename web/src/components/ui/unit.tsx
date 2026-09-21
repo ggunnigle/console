@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { Link } from "@tanstack/react-router";
-import type { StepRun } from "@/fake/types";
+import type { StepRunDetail } from "@/gen/mill/v1/mill_pb";
 import { fmtTokens, fmtUsd, sumTokens, sumUsd } from "@/domain/rounds";
 import { cn } from "./cn";
 
@@ -16,9 +16,9 @@ export function useUnit() {
   return {
     unit,
     // One figure for a set of step runs, in the chosen unit.
-    of: (steps: StepRun[]) => (unit === "usd" ? fmtUsd(sumUsd(steps)) : fmtTokens(sumTokens(steps))),
+    of: (steps: StepRunDetail[]) => (unit === "usd" ? fmtUsd(sumUsd(steps)) : fmtTokens(sumTokens(steps))),
     // A raw number for sizing bars.
-    num: (steps: StepRun[]) => (unit === "usd" ? (sumUsd(steps) ?? 0) : sumTokens(steps)),
+    num: (steps: StepRunDetail[]) => (unit === "usd" ? (sumUsd(steps) ?? 0) : sumTokens(steps)),
     // The word after a bare number.
     label: unit === "usd" ? "" : "tok",
     fmt: (n: number) => (unit === "usd" ? fmtUsd(n) : fmtTokens(n)),

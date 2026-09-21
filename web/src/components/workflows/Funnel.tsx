@@ -1,4 +1,4 @@
-import type { Run } from "@/fake/types";
+import type { ConsoleRun } from "@/domain/run";
 import { funnels, type Funnel as FunnelStat } from "@/domain/history";
 import { fmtDuration } from "@/domain/rounds";
 import { useUnit } from "@/components/ui/unit";
@@ -10,7 +10,7 @@ import { cn } from "@/components/ui/cn";
 // workflow version, not the run. How many runs reached it, how many it killed, how
 // many it made retry, how many rounds its verdicts opened, and what it
 // cost. `mill cost` by step, with the outcomes beside the tokens.
-export function Funnel({ runs }: { runs: Run[] }) {
+export function Funnel({ runs }: { runs: ConsoleRun[] }) {
   const fs = funnels(runs);
   if (!fs.length) return <p className="py-8 text-center text-sm text-faint">nothing ended in this window</p>;
   return (

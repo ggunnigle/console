@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { runs as everyRun } from "@/fake/fleet";
-import type { Run, RunStatus } from "@/fake/types";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
+import { toMs } from "@/domain/time";
 import { RunsHistory } from "@/components/runs/RunsHistory";
 import { Filters, type Filter } from "@/components/runs/Filters";
 import { NOW } from "@/fake/run";
@@ -9,7 +11,7 @@ import { UnitContext, UnitSwitch, type Unit } from "@/components/ui/unit";
 
 type Since = 7 | 14 | 30;
 const PAGE = 25;
-const ended: RunStatus[] = ["done", "failed", "abandoned"];
+const ended: RunStatus[] = [RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED];
 
 // Ended runs: a different source (ListRuns, filed against mill), a
 // different vocabulary (outcomes, not needs) and a window, so a different
@@ -23,7 +25,7 @@ export const Route = createFileRoute("/runs/history")({
     group: s.group === "node" ? "node" : undefined,
     limit: Number.isInteger(Number(s.limit)) && Number(s.limit) > PAGE ? Number(s.limit) : undefined,
     project: typeof s.project === "string" && s.project ? s.project : undefined,
-    status: ended.find((v) => v === s.status),
+    status: ended.find((v) => v === Number(s.status)),
     worker: typeof s.worker === "string" && s.worker ? s.worker : undefined,
     node: typeof s.node === "string" && s.node ? s.node : undefined,
     need: undefined,
@@ -32,16 +34,16 @@ export const Route = createFileRoute("/runs/history")({
   component: HistoryPage,
 });
 
-const keep = (f: Filter) => (r: Run) =>
-  (!f.project || r.project_slug === f.project) &&
-  (!f.status || r.status === f.status) &&
-  (!f.worker || r.worker_ref === f.worker) &&
-  (!f.node || r.node_ref === f.node);
+const keep = (f: Filter) => (r: ConsoleRun) =>
+  (!f.project || r.project.slug === f.project) &&
+  (!f.status || r.run.status === f.status) &&
+  (!f.worker || r.run.workerRef === f.worker) &&
+  (!f.node || r.node.reference === f.node);
 
 function HistoryPage() {
   const { since = 14, day, group, limit = PAGE, unit = "tokens", ...filter } = Route.useSearch();
   const window = NOW - since * 86_400_000;
-  const pool = Object.values(everyRun).filter((r) => r.ended_at && Date.parse(r.ended_at) >= window && ended.includes(r.status));
+  const pool = Object.values(everyRun).filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window && ended.includes(r.run.status));
   const shown = pool.filter(keep(filter));
 
   return (

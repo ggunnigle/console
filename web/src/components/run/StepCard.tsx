@@ -1,95 +1,111 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { GitCommit, ExternalLink, Hand, FileText, AlertTriangle } from "lucide-react";
-import type { Run, StepRun } from "@/fake/types";
+import { StepKind, StepRunStatus, VerdictDecision, FindingSeverity, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
+import { gateOf } from "@/components/runs/shared";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
-import { durationMs, fmtDuration, fmtTokens, sumTokens } from "@/domain/rounds";
+import { durationMs, fmtDuration, fmtTokens, statusLabel, sumTokens } from "@/domain/rounds";
+import { harnessChoice, exitReasonLabel } from "@/domain/step";
 import { NOW } from "@/fake/run";
 
-export function EvidenceChip({ s, run }: { s: StepRun; run: Run }) {
+export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) {
   const e = s.evidence;
-  if (!e) {
-    if (s.status === "failed" && s.exit) return <span className="text-bad">exit {s.exit.status}{s.exit.reason ? ` · ${s.exit.reason}` : ""}</span>;
+  const stop = (ev: React.MouseEvent) => ev.stopPropagation();
+  if (!e || e.value.case === undefined) {
+    const exit = s.stepRun?.exit;
+    if (s.stepRun?.status === StepRunStatus.FAILED && exit)
+      return <span className="text-bad">exit {exit.status}{exitReasonLabel[exit.reason] ? ` · ${exitReasonLabel[exit.reason]}` : ""}</span>;
     return null;
   }
-  const stop = (ev: React.MouseEvent) => ev.stopPropagation();
-  switch (e.kind) {
+  switch (e.value.case) {
     case "commit":
       return (
-        <a href={`${run.vcs_url}/commit/${e.commit}`} onClick={stop} target="_blank" rel="noreferrer" className="mono flex items-center gap-1 text-muted hover:text-accent">
-          <GitCommit className="size-3" />{e.commit}<ExternalLink className="size-2.5 text-faint" />
+        <a href={`${run.project.vcsUrl}/commit/${e.value.value}`} onClick={stop} target="_blank" rel="noreferrer" className="mono flex items-center gap-1 text-muted hover:text-accent">
+          <GitCommit className="size-3" />{e.value.value}<ExternalLink className="size-2.5 text-faint" />
         </a>
       );
     case "url":
       return (
-        <a href={e.url} onClick={stop} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-muted hover:text-accent">
-          PR #{e.url.split("/").pop()}<ExternalLink className="size-2.5 text-faint" />
+        <a href={e.value.value} onClick={stop} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-muted hover:text-accent">
+          PR #{e.value.value.split("/").pop()}<ExternalLink className="size-2.5 text-faint" />
         </a>
       );
     case "exit":
-      return <span className={cn("mono", e.status === 0 ? "text-muted" : "text-bad")}>exit {e.status}</span>;
+      return <span className={cn("mono", e.value.value.status === 0 ? "text-muted" : "text-bad")}>exit {e.value.value.status}</span>;
     case "artifact":
-      return <span className="flex items-center gap-1 text-muted"><FileText className="size-3" />{e.path ?? e.digest.slice(0, 14) + "…"}</span>;
-    case "verdict":
+      return <span className="flex items-center gap-1 text-muted"><FileText className="size-3" />{e.value.value.slice(0, 14)}…</span>;
+    case "verdict": {
+      const v = e.value.value;
+      const blocking = v.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).length;
       return (
-        <span className={cn("flex items-center gap-1", e.decision === "approve" ? "text-ok" : "text-bad")}>
-          {e.decision === "revise" && <AlertTriangle className="size-3" />}
-          {e.decision}
-          {e.findings.filter((f) => f.severity === "blocking").length > 0 && <span className="text-faint">· {e.findings.filter((f) => f.severity === "blocking").length} blocking</span>}
+        <span className={cn("flex items-center gap-1", v.decision === VerdictDecision.APPROVE ? "text-ok" : "text-bad")}>
+          {v.decision === VerdictDecision.REVISE && <AlertTriangle className="size-3" />}
+          {v.decision === VerdictDecision.APPROVE ? "approve" : "revise"}
+          {blocking > 0 && <span className="text-faint">· {blocking} blocking</span>}
         </span>
       );
-    case "gate":
+    }
+    case "gate": {
+      const gate = gateOf(e.value.value);
+      const [slug, number] = (gate?.reference ?? "").split("#");
       return (
-        <Link to="/projects/$slug/nodes/$number" params={{ slug: run.project_slug, number: "13" }} onClick={stop} className="flex items-center gap-1 text-muted hover:text-accent">
-          <Hand className="size-3" />{e.auto ? "auto-approved" : "gate"}
+        <Link to="/projects/$slug/nodes/$number" params={{ slug: slug ?? run.project.slug, number: number ?? "" }} onClick={stop} className="flex items-center gap-1 text-muted hover:text-accent">
+          <Hand className="size-3" />gate
         </Link>
       );
+    }
     case "status":
-      return <span className="text-muted">{e.status}</span>;
+      return <span className="text-muted">{e.value.value}</span>;
+    case "structured":
+      return <span className="text-muted">structured</span>;
   }
 }
 
 // compact: the grid's cell. "narrow": a setup column, name and status only.
-export function StepCard({ run, s, compact, dim }: { run: Run; s: StepRun; compact?: boolean | "narrow"; dim?: boolean }) {
-  const ws = run.workflow.steps.find((w) => w.name === s.step_name)!;
+export function StepCard({ run, s, compact, dim }: { run: ConsoleRun; s: StepRunDetail; compact?: boolean | "narrow"; dim?: boolean }) {
+  const ws = run.workflow.steps.find((w) => w.name === s.stepRun?.stepName)!;
+  const { model, effort } = harnessChoice(ws);
   const tokens = sumTokens([s]);
+  const status = s.stepRun?.status ?? StepRunStatus.UNSPECIFIED;
+  const label = statusLabel[status];
   const navigate = useNavigate();
   // A div, not a link: the evidence chip inside is itself a link out.
-  const go = () => navigate({ to: "/runs/$id/steps/$stepRunId", params: { id: run.id, stepRunId: s.id }, search: (prev) => prev });
+  const go = () => navigate({ to: "/runs/$id/steps/$stepRunId", params: { id: run.run.id, stepRunId: s.stepRun?.id ?? "" }, search: (prev) => prev });
   return (
     <div
       role="link"
       tabIndex={0}
       onClick={go}
       onKeyDown={(e) => { if (e.key === "Enter") go(); }}
-      data-testid={`step-card-${s.id}`}
+      data-testid={`step-card-${s.stepRun?.id}`}
       className={cn(
         "group block cursor-pointer rounded-md border bg-surface transition-colors", compact ? "px-2 py-1.5 text-xs" : "px-3 py-2",
         " hover:border-accent focus:outline-none focus:ring-1 focus:ring-accent",
-        s.status === "running" ? "border-live/50" : s.status === "failed" ? "border-bad/40" : "border-border",
+        status === StepRunStatus.RUNNING ? "border-live/50" : status === StepRunStatus.FAILED ? "border-bad/40" : "border-border",
         dim && "opacity-55 hover:opacity-100",
       )}
     >
       <div className="flex items-center gap-1.5">
-        <StepGlyph kind={s.kind} className="text-muted" />
-        <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.id, stepRunId: s.id }} search={(prev) => prev} onClick={(e) => e.stopPropagation()} className={cn("truncate font-medium hover:underline", s.status === "superseded" && "line-through decoration-superseded")}>{s.step_name}</Link>
-        <span className="mono text-[11px] text-faint">#{s.attempt}</span>
-        {!compact && <Badge tone={statusTone(s.status)} dot={s.status === "running"} className="ml-auto">{s.status}</Badge>}
+        <StepGlyph kind={ws.kind} className="text-muted" />
+        <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.run.id, stepRunId: s.stepRun?.id ?? "" }} search={(prev) => prev} onClick={(e) => e.stopPropagation()} className={cn("truncate font-medium hover:underline", status === StepRunStatus.SUPERSEDED && "line-through decoration-superseded")}>{s.stepRun?.stepName}</Link>
+        <span className="mono text-[11px] text-faint">#{Number(s.stepRun?.attempt ?? 0)}</span>
+        {!compact && <Badge tone={statusTone(label)} dot={status === StepRunStatus.RUNNING} className="ml-auto">{label}</Badge>}
       </div>
       {!compact && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-          {ws.skill && <span className="text-faint">skill <span className="mono text-muted">{ws.skill}</span></span>}
-          {s.session_name && <span className="hidden text-faint md:inline">session <span className="mono text-muted">{s.session_name}</span></span>}
-          {ws.harness && <span className="mono hidden text-faint md:inline">{ws.harness.model}/{ws.harness.effort}</span>}
+          {ws.skill && <span className="text-faint">skill <span className="mono text-muted">{ws.skill.name}</span></span>}
+          {s.session?.name && <span className="hidden text-faint md:inline">session <span className="mono text-muted">{s.session.name}</span></span>}
+          {model && <span className="mono hidden text-faint md:inline">{model}{effort && `/${effort}`}</span>}
           {/* A check, gate or preparatory step has no skill line; its evidence sits here instead. */}
-          {s.kind !== "skill" && <EvidenceChip s={s} run={run} />}
+          {ws.kind !== StepKind.SKILL && <EvidenceChip s={s} run={run} />}
           <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, NOW))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>
         </div>
       )}
-      {(compact || s.kind === "skill") && (
+      {(compact || ws.kind === StepKind.SKILL) && (
         <div className={cn("flex items-center gap-2 text-[11px]", compact ? "mt-1" : "mt-1.5")}>
-          {compact && <Badge tone={statusTone(s.status)} dot={s.status === "running"}>{s.status}</Badge>}
+          {compact && <Badge tone={statusTone(label)} dot={status === StepRunStatus.RUNNING}>{label}</Badge>}
           {compact !== "narrow" && <span className="min-w-0 truncate"><EvidenceChip s={s} run={run} /></span>}
         </div>
       )}

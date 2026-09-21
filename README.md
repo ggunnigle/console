@@ -55,3 +55,21 @@ Tailnet mode drops the proxy — `/mill/*` and `/dagger/*` are not routed — an
 ./steading --mode tailnet --hostname steading --tsnet-dir /var/lib/steading/tsnet \
   --mill-hostname mill.your-tailnet.ts.net --dagger-hostname dagger.your-tailnet.ts.net
 ```
+
+### Generated clients
+
+`web/src/gen` is generated from one pinned commit of each upstream's proto
+files — see [docs/adrs/003](docs/adrs/003-generated-clients-from-pinned-upstream-protos.md).
+Nothing in it is hand-edited; nothing outside it restates a wire message.
+
+```sh
+make gen-protos    # regenerate web/src/gen from buf.gen.yaml's pinned commits
+make bump-protos   # move both pins to their upstream's current default-branch
+                    # head, regenerate, and print what changed on the wire
+```
+
+Both need GitHub read access to `steading-ai/mill` and `steading-ai/dagger` —
+`buf.gen.yaml`'s inputs fetch over HTTPS, and `bump-protos` resolves each
+upstream's head with `git ls-remote`. `make check` runs `gen-protos` and
+fails if the result doesn't match the committed `web/src/gen`, so a bump
+that regenerated locally but was never committed fails the build.

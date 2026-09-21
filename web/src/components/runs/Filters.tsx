@@ -1,6 +1,8 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import type { Run, RunStatus } from "@/fake/types";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
+import { runStatusLabel } from "@/domain/rounds";
 import { cn } from "@/components/ui/cn";
 
 // The reserved filters of the runs address: project, status, worker, node,
@@ -15,11 +17,11 @@ export interface Filter {
   need?: "person";
 }
 
-export function Filters({ filter, runs, needs, statuses }: { filter: Filter; runs: Run[]; needs?: number; statuses: RunStatus[] }) {
+export function Filters({ filter, runs, needs, statuses }: { filter: Filter; runs: ConsoleRun[]; needs?: number; statuses: RunStatus[] }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const workers = [...new Set(runs.map((r) => r.worker_ref).filter(Boolean))].sort();
-  const projects = [...new Set(runs.map((r) => r.project_slug))].sort();
+  const workers = [...new Set(runs.map((r) => r.run.workerRef).filter(Boolean))].sort();
+  const projects = [...new Set(runs.map((r) => r.project.slug))].sort();
   const set = (patch: Partial<Filter>) => navigate({ to: pathname, search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }) });
   const chip = (on: boolean) => cn("rounded-full border px-2 py-0.5 text-xs", on ? "border-border-strong bg-surface-3 text-text" : "border-transparent text-muted hover:text-text");
 
@@ -33,11 +35,11 @@ export function Filters({ filter, runs, needs, statuses }: { filter: Filter; run
       <select
         aria-label="status"
         value={filter.status ?? ""}
-        onChange={(e) => set({ status: (e.target.value || undefined) as RunStatus | undefined })}
+        onChange={(e) => set({ status: e.target.value ? (Number(e.target.value) as RunStatus) : undefined })}
         className={cn("rounded-full border bg-transparent px-2 py-0.5 text-xs", filter.status ? "border-border-strong bg-surface-3 text-text" : "border-transparent text-muted")}
       >
         <option value="">any status</option>
-        {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+        {statuses.map((s) => <option key={s} value={s}>{runStatusLabel[s]}</option>)}
       </select>
       {(workers.length > 1 || filter.worker) && (
         <select

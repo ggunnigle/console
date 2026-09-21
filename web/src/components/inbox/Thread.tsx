@@ -22,10 +22,10 @@ export function useThread(item: Item) {
   const [busy, setBusy] = useState(false);
   const send = (text: string) => {
     if (!text.trim() || busy) return;
-    setTurns((t) => [...t, { role: "person", text, at: new Date().toISOString() }]);
+    setTurns((t) => [...t, { role: "person", text, at: Date.now() }]);
     setBusy(true);
     window.setTimeout(() => {
-      setTurns((t) => [...t, { role: "agent", at: new Date().toISOString(), text: `No thicket on the other end yet. Copy \`${item.reference}\` and say this to the agent in your terminal; the item leaves the inbox when the gate closes.` }]);
+      setTurns((t) => [...t, { role: "agent", at: Date.now(), text: `No thicket on the other end yet. Copy \`${item.reference}\` and say this to the agent in your terminal; the item leaves the inbox when the gate closes.` }]);
       setBusy(false);
     }, 900);
   };

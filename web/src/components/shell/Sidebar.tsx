@@ -1,15 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { Home, Inbox, FolderKanban, Play, Cpu, Settings, Workflow, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
 import { cn } from "@/components/ui/cn";
 import { fleet } from "@/fake/fleet";
 import { inbox } from "@/routes/inbox";
 import { count } from "@/domain/attention";
 
+const ended = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED]);
+
 const nav = [
   { to: "/", label: "Home", icon: Home },
   { to: "/inbox", label: "Inbox", icon: Inbox, count: count(inbox()) },
   { to: "/projects", label: "Projects", icon: FolderKanban },
-  { to: "/runs", label: "Runs", icon: Play, count: fleet.filter((r) => !["done", "failed", "abandoned"].includes(r.status)).length },
+  { to: "/runs", label: "Runs", icon: Play, count: fleet.filter((r) => !ended.has(r.run.status)).length },
   { to: "/workflows", label: "Workflows", icon: Workflow },
   { to: "/workers", label: "Workers", icon: Cpu },
   { to: "/settings", label: "Settings", icon: Settings },

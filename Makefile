@@ -7,7 +7,7 @@
 
 BINARY := steading
 
-.PHONY: all build web-dist lint typecheck-ts test check clean
+.PHONY: all build web-dist lint typecheck-ts test check clean gen-protos check-protos bump-protos
 
 all: build
 
@@ -21,9 +21,24 @@ web-dist:
 	pnpm --dir web install --frozen-lockfile --prefer-offline
 	pnpm --dir web run build
 
+# Regenerates web/src/gen from buf.gen.yaml's pinned git_repo inputs. Needs
+# GitHub read access to steading-ai/mill and steading-ai/dagger.
+gen-protos:
+	buf generate
+
+# Fails if the committed web/src/gen is not what the pinned inputs produce —
+# catches a pin bump that regenerated locally but was never committed.
+check-protos: gen-protos
+	git diff --exit-code web/src/gen
+
+# Moves buf.gen.yaml's two refs to each upstream's current default-branch
+# head, regenerates, and reports what moved. See hack/bump-protos.sh.
+bump-protos:
+	hack/bump-protos.sh
+
 # go vet catches what golangci-lint's analyzers do not overlap with; gofmt
 # and goimports are enforced through golangci-lint's formatters.
-lint: web-dist
+lint: web-dist check-protos
 	go vet ./...
 	golangci-lint run ./...
 	$(MAKE) --no-print-directory typecheck-ts

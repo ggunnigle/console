@@ -3,28 +3,109 @@
 // were rerun as a later generation, a workflow version that regressed, and
 // a step that eats most of the retries. This is what `ListRuns` will page
 // through once it lands.
-import type { Run, Workflow, StepRunStatus, StepRun, Finding } from "./types";
+import { create } from "@bufbuild/protobuf";
+import {
+  EvidenceKind,
+  RunStatus,
+  StepKind,
+  StepRunStatus,
+  Tier,
+  VerdictDecision,
+  FindingSeverity,
+  WorkflowSchema,
+  type Step,
+  type StepRunDetail,
+  type Workflow,
+} from "@/gen/mill/v1/mill_pb";
+import { ExitReason } from "@/gen/harness/v1/harness_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { feature, NOW } from "./run";
 import { build, mk, type Row } from "./synth";
+import {
+  type AttemptInput,
+  artifactEvidence,
+  commitEvidence,
+  exit,
+  exitEvidence,
+  finding,
+  gateEvidence,
+  statusEvidence,
+  step,
+  urlEvidence,
+  verdictEvidence,
+  workflow,
+} from "./build";
 
-export const quickfix: Workflow = {
+export const quickfix: Workflow = workflow({
   name: "quick-fix",
   version: "a91c33e0d2b7",
   steps: [
-    { name: "toolchain", kind: "preparatory", evidence: "exit", retries: 0 },
-    { name: "gather-context", kind: "skill", session: "implement", skill: "quick-fix/gather-context", evidence: "artifact", retries: 2, harness: { model: "sonnet", effort: "medium" } },
-    { name: "implement", kind: "skill", session: "implement", skill: "quick-fix/implement", evidence: "artifact", retries: 2, harness: { model: "sonnet", effort: "high" } },
-    { name: "commit", kind: "skill", session: "implement", skill: "quick-fix/commit", evidence: "commit", retries: 2, harness: { model: "sonnet", effort: "medium" } },
-    { name: "clean-tree", kind: "check", evidence: "exit", on_failure: "revise implement", retries: 3 },
-    { name: "pr", kind: "skill", session: "implement", skill: "quick-fix/pr", evidence: "url", retries: 2, harness: { model: "sonnet", effort: "medium" } },
-    { name: "review", kind: "skill", session: "review", skill: "review", evidence: "verdict", on_failure: "revise implement", retries: 2, harness: { model: "opus", effort: "high" } },
-    { name: "merge", kind: "gate", evidence: "status", retries: 1 },
+    step({ name: "toolchain", kind: StepKind.PREPARATORY, evidence: EvidenceKind.EXIT, retries: 0 }),
+    step({
+      name: "gather-context",
+      kind: StepKind.SKILL,
+      session: "implement",
+      skillName: "quick-fix/gather-context",
+      evidence: EvidenceKind.ARTIFACT,
+      retries: 2,
+      model: "sonnet",
+      effort: "medium",
+    }),
+    step({
+      name: "implement",
+      kind: StepKind.SKILL,
+      session: "implement",
+      skillName: "quick-fix/implement",
+      evidence: EvidenceKind.ARTIFACT,
+      retries: 2,
+      model: "sonnet",
+      effort: "high",
+    }),
+    step({
+      name: "commit",
+      kind: StepKind.SKILL,
+      session: "implement",
+      skillName: "quick-fix/commit",
+      evidence: EvidenceKind.COMMIT,
+      retries: 2,
+      model: "sonnet",
+      effort: "medium",
+    }),
+    step({
+      name: "clean-tree",
+      kind: StepKind.CHECK,
+      evidence: EvidenceKind.EXIT,
+      onFailureTarget: "implement",
+      retries: 3,
+    }),
+    step({
+      name: "pr",
+      kind: StepKind.SKILL,
+      session: "implement",
+      skillName: "quick-fix/pr",
+      evidence: EvidenceKind.URL,
+      retries: 2,
+      model: "sonnet",
+      effort: "medium",
+    }),
+    step({
+      name: "review",
+      kind: StepKind.SKILL,
+      session: "review",
+      skillName: "review",
+      evidence: EvidenceKind.VERDICT,
+      onFailureTarget: "implement",
+      retries: 2,
+      model: "opus",
+      effort: "high",
+    }),
+    step({ name: "merge", kind: StepKind.GATE, evidence: EvidenceKind.STATUS, retries: 1 }),
   ],
-};
+});
 
 // An older feature workflow version that shipped a worse review-plan skill
 // for two days, so the "by workflow version" comparison has a story.
-const featureOld: Workflow = { ...feature, version: "0c4d19e7b3a5" };
+const featureOld: Workflow = create(WorkflowSchema, { ...feature, version: "0c4d19e7b3a5" });
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -79,28 +160,36 @@ function lay(wf: Workflow, at: number, plan: Plan, r: () => number, pr: number):
   const rows: Row[] = [];
   let t = at;
   const attempts: Record<string, number> = {};
-  const dur = (s: Workflow["steps"][number]) => {
-    if (s.kind === "preparatory") return 1;
-    if (s.kind === "check") return 0.1;
-    if (s.kind === "gate") return s.name === "merge" ? 5 + r() * 35 : 0.2;
+  const dur = (s: Step) => {
+    if (s.kind === StepKind.PREPARATORY) return 1;
+    if (s.kind === StepKind.CHECK) return 0.1;
+    if (s.kind === StepKind.GATE) return s.name === "merge" ? 5 + r() * 35 : 0.2;
     if (s.name === "implement") return 12 + r() * 20;
     return 3 + r() * 8;
   };
   const idOf = (i: number) => `%%-${String(i + 1).padStart(2, "0")}`;
-  const closedEvidence = (s: Workflow["steps"][number]): Partial<StepRun> => {
+  const closedEvidence = (s: Step): Partial<AttemptInput> => {
     switch (s.evidence) {
-      case "exit": return { exit: { status: 0 }, evidence: { kind: "exit", status: 0 } };
-      case "artifact": return { exit: { status: 0 }, evidence: { kind: "artifact", digest: `sha256:${Math.floor(r() * 0xffff).toString(16).padStart(4, "0")}…` } };
-      case "commit": return { exit: { status: 0 }, evidence: { kind: "commit", commit: Math.floor(r() * 0xfffffff).toString(16).padStart(7, "0") } };
-      case "url": return { exit: { status: 0 }, evidence: { kind: "url", url: `https://github.com/steading-ai/steading/pull/${pr}` } };
-      case "verdict": return { exit: { status: 0 }, evidence: { kind: "verdict", decision: "approve", findings: [] } };
-      case "gate": return { auto_approved: true, evidence: { kind: "gate", gate: "auto", auto: true } };
-      case "status": return { evidence: { kind: "status", status: "merged" } };
-      default: return {};
+      case EvidenceKind.EXIT:
+        return { exit: exit(0), evidence: exitEvidence(0) };
+      case EvidenceKind.ARTIFACT:
+        return { exit: exit(0), evidence: artifactEvidence(`sha256:${Math.floor(r() * 0xffff).toString(16).padStart(4, "0")}…`) };
+      case EvidenceKind.COMMIT:
+        return { exit: exit(0), evidence: commitEvidence(Math.floor(r() * 0xfffffff).toString(16).padStart(7, "0")) };
+      case EvidenceKind.URL:
+        return { exit: exit(0), evidence: urlEvidence(`https://github.com/steading-ai/steading/pull/${pr}`) };
+      case EvidenceKind.VERDICT:
+        return { exit: exit(0), evidence: verdictEvidence(VerdictDecision.APPROVE, []) };
+      case EvidenceKind.GATE:
+        return { autoApproved: true, evidence: gateEvidence("auto") };
+      case EvidenceKind.STATUS:
+        return { evidence: statusEvidence("merged") };
+      default:
+        return {};
     }
   };
-  const findings = (crit: string, text: string): Finding[] => [{ severity: "blocking", criterion: crit, summary: text }];
-  const push = (s: Workflow["steps"][number], status: StepRunStatus, extra: Partial<StepRun> = {}) => {
+  const findings = (crit: string, text: string) => [finding(crit, FindingSeverity.BLOCKING, text)];
+  const push = (s: Step, status: StepRunStatus, extra: Partial<AttemptInput> = {}) => {
     attempts[s.name] = (attempts[s.name] ?? 0) + 1;
     const d = dur(s);
     rows.push([s.name, attempts[s.name], status, t, t - d, extra]);
@@ -110,51 +199,62 @@ function lay(wf: Workflow, at: number, plan: Plan, r: () => number, pr: number):
 
   let i = 0;
   const steps = wf.steps;
-  const step = (name: string) => steps.find((s) => s.name === name)!;
+  const stepByName = (name: string) => steps.find((s) => s.name === name)!;
   // Walk until the failing step, or the end.
   for (; i < steps.length; i++) {
     const s = steps[i];
     if (plan.outcome === "abandoned" && i === Math.floor(steps.length / 2)) {
-      push(s, "aborted", { exit: { status: 137, reason: "cancelled by operator" } });
+      // A human cancelled cleanly: harness.v1.ExitReason.CANCELLED.
+      push(s, StepRunStatus.ABORTED, { exit: exit(137, ExitReason.CANCELLED) });
       return { rows, ended: t };
     }
     if (plan.outcome === "failed" && s.name === plan.failAt) break;
     if (plan.revise && s.name === "review") {
       // One revise round: the verdict, then implement onward again.
-      const verdict = push(s, "closed", { exit: { status: 0 }, evidence: { kind: "verdict", decision: "revise", findings: findings("AC-3", "The empty state is not covered by a scenario.") } });
+      const verdict = push(s, StepRunStatus.CLOSED, {
+        exit: exit(0),
+        evidence: verdictEvidence(VerdictDecision.REVISE, findings("AC-3", "The empty state is not covered by a scenario.")),
+      });
       const from = steps.findIndex((x) => x.name === "implement");
       for (let j = from; j < i; j++) {
-        push(steps[j], "closed", { ...closedEvidence(steps[j]), ...(j === from ? { feedback_from: idOf(verdict) } : {}) });
+        push(steps[j], StepRunStatus.CLOSED, { ...closedEvidence(steps[j]), ...(j === from ? { feedbackFrom: idOf(verdict) } : {}) });
       }
-      push(s, "closed", closedEvidence(s));
+      push(s, StepRunStatus.CLOSED, closedEvidence(s));
       continue;
     }
-    push(s, "closed", closedEvidence(s));
+    push(s, StepRunStatus.CLOSED, closedEvidence(s));
   }
   if (plan.outcome === "failed" && plan.failAt) {
-    const s = step(plan.failAt);
+    const s = stepByName(plan.failAt);
     const n = s.retries + 1;
     for (let k = 0; k < n; k++) {
       const last = k === n - 1;
-      if (s.evidence === "verdict") {
-        const v = push(s, last ? "failed" : "closed", { exit: { status: 0 }, evidence: { kind: "verdict", decision: "revise", findings: findings("AC-1", k === 0 ? "The plan does not say where the fact comes from." : "Still unsourced; the derivation is asserted, not shown.") } });
+      if (s.evidence === EvidenceKind.VERDICT) {
+        const v = push(s, last ? StepRunStatus.FAILED : StepRunStatus.CLOSED, {
+          exit: exit(0),
+          evidence: verdictEvidence(
+            VerdictDecision.REVISE,
+            findings("AC-1", k === 0 ? "The plan does not say where the fact comes from." : "Still unsourced; the derivation is asserted, not shown."),
+          ),
+        });
         if (!last) {
           const revised = s.name === "review-plan" ? "plan" : "implement";
-          push(step(revised), "closed", { ...closedEvidence(step(revised)), feedback_from: idOf(v) });
+          push(stepByName(revised), StepRunStatus.CLOSED, { ...closedEvidence(stepByName(revised)), feedbackFrom: idOf(v) });
         }
-      } else if (s.evidence === "exit") {
-        push(s, "failed", { exit: { status: 1 }, evidence: { kind: "exit", status: 1, output: " M web/src/routeTree.gen.ts" } });
+      } else if (s.evidence === EvidenceKind.EXIT) {
+        push(s, StepRunStatus.FAILED, { exit: exit(1), evidence: exitEvidence(1, " M web/src/routeTree.gen.ts") });
       } else {
-        push(s, "failed", { exit: { status: 1, reason: "harness exited 1" } });
+        // The status alone is the whole story: harness.v1.ExitReason.UNSPECIFIED.
+        push(s, StepRunStatus.FAILED, { exit: exit(1) });
       }
     }
   }
   return { rows, ended: t };
 }
 
-function generate(): Run[] {
+function generate(): ConsoleRun[] {
   const r = rng(20260920);
-  const out: Run[] = [];
+  const out: ConsoleRun[] = [];
   const lastOutcome: Record<number, { gen: number; failed: boolean }> = {};
   let pr = 20;
   let seq = 0;
@@ -187,23 +287,30 @@ function generate(): Run[] {
       const { rows, ended } = lay(wf, at, plan, r, pr);
       seq += 1;
       const id = `01M2Z7RUN0HIST00000000${String(seq).padStart(4, "0")}`;
-      const stepRuns = build(id, rows.map((row) => [row[0], row[1], row[2], row[3], row[4], row[5] ? JSON.parse(JSON.stringify(row[5]).replaceAll("%%", id.slice(-4))) : undefined]), wf, 0.6 + r() * 0.8);
+      const stepRuns: StepRunDetail[] = build(
+        id,
+        rows.map((row) => [row[0], row[1], row[2], row[3], row[4], row[5] ? JSON.parse(JSON.stringify(row[5]).replaceAll("%%", id.slice(-4))) : undefined]),
+        wf,
+        0.6 + r() * 0.8,
+      );
       lastOutcome[num] = { gen, failed: outcome !== "done" };
+      const status = outcome === "done" ? RunStatus.DONE : outcome === "failed" ? RunStatus.FAILED : RunStatus.ABANDONED;
+      const startedAtMs = stepRuns[0]?.stepRun?.startedAt ? Number(stepRuns[0].stepRun.startedAt.seconds) * 1000 : NOW - at * MIN;
       out.push(
         mk({
           id,
-          node_ref: `steading#${num}`,
-          node_title: titles[(num - 20) % titles.length],
-          node_number: num,
+          nodeRef: `steading#${num}`,
+          nodeTitle: titles[(num - 20) % titles.length],
+          nodeNumber: num,
           generation: gen,
-          status: outcome,
-          worker_ref: workers[Math.floor(r() * workers.length)],
+          status,
+          workerRef: workers[Math.floor(r() * workers.length)],
           branch: `mill/steading-${num}`,
-          tier: quick ? "quick-fix" : "feature",
+          tier: quick ? Tier.QUICK_FIX : Tier.FEATURE,
           workflow: wf,
-          created_at: stepRuns[0]?.started_at ?? new Date(NOW - at * MIN).toISOString(),
-          ended_at: new Date(NOW - ended * MIN).toISOString(),
-          step_runs: stepRuns,
+          createdAtMs: startedAtMs,
+          endedAtMs: NOW - ended * MIN,
+          stepRuns,
         }),
       );
     }
@@ -211,4 +318,4 @@ function generate(): Run[] {
   return out;
 }
 
-export const history: Run[] = generate();
+export const history: ConsoleRun[] = generate();

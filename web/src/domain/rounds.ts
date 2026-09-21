@@ -1,24 +1,27 @@
 // docs/domain-model.md §Round, §Workflow position, §Waterfall. Pure
 // functions over the run; the paper test's derive.py in TypeScript.
-import type { Run, StepRun, StepRunStatus } from "@/fake/types";
+import { RunStatus, StepKind, StepRunStatus, type ModelTotals, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "./run";
+import { toMs } from "./time";
+import { sumUsd as sumUsdOfTotals } from "./pricing";
 
 export interface Round {
   index: number; // 1-based
-  cause?: StepRun; // the step run whose verdict opened this round
-  steps: StepRun[];
+  cause?: StepRunDetail; // the step run whose verdict opened this round
+  steps: StepRunDetail[];
   live: boolean;
 }
 
-export function rounds(run: Run): Round[] {
-  const ordered = [...run.step_runs].sort((a, b) => a.started_at.localeCompare(b.started_at));
+export function rounds(run: ConsoleRun): Round[] {
+  const ordered = [...run.stepRuns].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt));
   const out: Round[] = [];
-  let cur: StepRun[] = [];
-  let cause: StepRun | undefined;
+  let cur: StepRunDetail[] = [];
+  let cause: StepRunDetail | undefined;
   for (const s of ordered) {
-    if (s.feedback_from) {
+    if (s.stepRun?.feedbackFrom) {
       out.push({ index: out.length + 1, cause, steps: cur, live: false });
       cur = [];
-      cause = run.step_runs.find((x) => x.id === s.feedback_from);
+      cause = run.stepRuns.find((x) => x.stepRun?.id === s.stepRun?.feedbackFrom);
     }
     cur.push(s);
   }
@@ -31,57 +34,50 @@ export type PositionStatus = "not_started" | "running" | "closed" | "failed" | "
 export interface Position {
   step: string;
   status: PositionStatus;
-  latest?: StepRun;
+  latest?: StepRunDetail;
   attempts: number;
 }
 
 // The stepper: each workflow step marked by its latest attempt in the live round.
-export function position(run: Run): Position[] {
+export function position(run: ConsoleRun): Position[] {
   const live = rounds(run).at(-1)!;
   return run.workflow.steps.map((ws) => {
-    const all = run.step_runs.filter((s) => s.step_name === ws.name);
-    const inLive = live.steps.filter((s) => s.step_name === ws.name);
+    const all = run.stepRuns.filter((s) => s.stepRun?.stepName === ws.name);
+    const inLive = live.steps.filter((s) => s.stepRun?.stepName === ws.name);
     const latest = (inLive.length ? inLive : all).at(-1);
     let status: PositionStatus = "not_started";
     if (latest) {
       if (!inLive.length) status = "superseded";
-      else if (latest.status === "running") status = latest.kind === "gate" ? "waiting" : "running";
-      else if (latest.status === "closed") status = "closed";
-      else if (latest.status === "failed" || latest.status === "aborted") status = "failed";
+      else if (latest.stepRun?.status === StepRunStatus.RUNNING) status = ws.kind === StepKind.GATE ? "waiting" : "running";
+      else if (latest.stepRun?.status === StepRunStatus.CLOSED) status = "closed";
+      else if (latest.stepRun?.status === StepRunStatus.FAILED || latest.stepRun?.status === StepRunStatus.ABORTED) status = "failed";
       else status = "superseded";
     }
     return { step: ws.name, status, latest, attempts: all.length };
   });
 }
 
-export function tokens(steps: StepRun[]): Record<string, { in: number; out: number; cache: number }> {
+export function tokens(steps: StepRunDetail[]): Record<string, { in: number; out: number; cache: number }> {
   const t: Record<string, { in: number; out: number; cache: number }> = {};
   for (const s of steps)
     for (const m of s.totals) {
       const e = (t[m.model] ??= { in: 0, out: 0, cache: 0 });
-      e.in += m.input_tokens;
-      e.out += m.output_tokens;
-      e.cache += m.cache_read_tokens;
+      e.in += Number(m.inputTokens);
+      e.out += Number(m.outputTokens);
+      e.cache += Number(m.cacheReadTokens);
     }
   return t;
 }
 
-export function sumTokens(steps: StepRun[]): number {
+export function sumTokens(steps: StepRunDetail[]): number {
   return Object.values(tokens(steps)).reduce((a, b) => a + b.in + b.out, 0);
 }
 
 // Dollars as the service reported them, summed; undefined when no row
 // carried a figure, so the screen can say "tokens" instead of "$0".
-export function sumUsd(steps: StepRun[]): number | undefined {
-  let n = 0;
-  let any = false;
-  for (const s of steps)
-    for (const m of s.totals)
-      if (m.usd !== undefined) {
-        n += m.usd;
-        any = true;
-      }
-  return any ? n : undefined;
+export function sumUsd(steps: StepRunDetail[]): number | undefined {
+  const totals: ModelTotals[] = steps.flatMap((s) => s.totals);
+  return sumUsdOfTotals(totals);
 }
 
 export function fmtUsd(n: number | undefined): string {
@@ -91,8 +87,8 @@ export function fmtUsd(n: number | undefined): string {
   return `$${n.toFixed(2)}`;
 }
 
-export function durationMs(s: StepRun, now: number): number {
-  return (s.ended_at ? Date.parse(s.ended_at) : now) - Date.parse(s.started_at);
+export function durationMs(s: StepRunDetail, now: number): number {
+  return (s.stepRun?.endedAt ? toMs(s.stepRun.endedAt) : now) - toMs(s.stepRun?.startedAt);
 }
 
 export function fmtDuration(ms: number): string {
@@ -111,9 +107,21 @@ export function fmtTokens(n: number): string {
 }
 
 export const statusLabel: Record<StepRunStatus, string> = {
-  running: "running",
-  closed: "closed",
-  failed: "failed",
-  aborted: "aborted",
-  superseded: "superseded",
+  [StepRunStatus.UNSPECIFIED]: "unspecified",
+  [StepRunStatus.RUNNING]: "running",
+  [StepRunStatus.CLOSED]: "closed",
+  [StepRunStatus.FAILED]: "failed",
+  [StepRunStatus.ABORTED]: "aborted",
+  [StepRunStatus.SUPERSEDED]: "superseded",
+};
+
+export const runStatusLabel: Record<RunStatus, string> = {
+  [RunStatus.UNSPECIFIED]: "unspecified",
+  [RunStatus.SELECTING]: "selecting",
+  [RunStatus.RUNNING]: "running",
+  [RunStatus.WAITING]: "waiting",
+  [RunStatus.PARKED]: "parked",
+  [RunStatus.DONE]: "done",
+  [RunStatus.FAILED]: "failed",
+  [RunStatus.ABANDONED]: "abandoned",
 };
