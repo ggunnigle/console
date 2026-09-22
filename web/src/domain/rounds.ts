@@ -1,8 +1,8 @@
 // docs/domain-model.md §Round, §Workflow position, §Waterfall. Pure
 // functions over generated messages; the paper test's derive.py in TypeScript.
-import { RunStatus, StepKind, StepRunStatus, type ModelTotals, type Run, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
+import { RunStatus, StepKind, StepRunStatus, type Run, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
 import { toMs } from "./time";
-import { sumUsd as sumUsdOfTotals } from "./pricing";
+import { sumTokens as sumTokensOfTotals, sumUsd as sumUsdOfTotals, fmtUsd } from "./cost";
 
 export interface Round {
   index: number; // 1-based
@@ -98,22 +98,16 @@ export function tokens(steps: StepRunDetail[]): Record<string, { in: number; out
 }
 
 export function sumTokens(steps: StepRunDetail[]): number {
-  return Object.values(tokens(steps)).reduce((a, b) => a + b.in + b.out, 0);
+  return sumTokensOfTotals(steps.flatMap((s) => s.totals));
 }
 
 // Dollars as the service reported them, summed; undefined when no row
 // carried a figure, so the screen can say "tokens" instead of "$0".
 export function sumUsd(steps: StepRunDetail[]): number | undefined {
-  const totals: ModelTotals[] = steps.flatMap((s) => s.totals);
-  return sumUsdOfTotals(totals);
+  return sumUsdOfTotals(steps.flatMap((s) => s.totals));
 }
 
-export function fmtUsd(n: number | undefined): string {
-  if (n === undefined) return "—";
-  if (n >= 100) return `$${Math.round(n)}`;
-  if (n >= 10) return `$${n.toFixed(1)}`;
-  return `$${n.toFixed(2)}`;
-}
+export { fmtUsd };
 
 export function durationMs(s: StepRunDetail, now: number): number {
   return (s.stepRun?.endedAt ? toMs(s.stepRun.endedAt) : now) - toMs(s.stepRun?.startedAt);

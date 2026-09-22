@@ -16,7 +16,7 @@ import { ProcessExitSchema } from "@/gen/harness/v1/harness_pb";
 import { fromMs } from "./time";
 import { fold } from "./folds";
 
-// Fixtures built the way web/src/fake/build.ts/activity.ts build Activity
+// Fixtures built the way web/src/fake's build.ts/activity.ts build Activity
 // records: create(ActivitySchema, {...}) with one real body message per
 // case, never a hand-rolled shape.
 let seq = 0;

@@ -16,7 +16,7 @@ import type { UndecodableWorkflow } from "@/gen/mill/v1/store_pb";
 import type { ConsoleRun } from "./run";
 import type { GateBundle } from "./gate";
 import { toMs } from "./time";
-import { explain, parkedReasonLabel, type Explanation } from "./explain";
+import { explain, parkedReasonLabel, toRunSummary, type Explanation } from "./explain";
 
 // docs/domain-model.md §Attention, over the generated messages alone: no
 // screen shape, no explain(). This is the paper test's attention() in
@@ -175,7 +175,8 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
   const runByGateNodeId = new Map(runs.filter((r) => r.run.gateNodeId).map((r) => [r.run.gateNodeId, r]));
   const findingByWorkflowId = new Map(findings.map((f) => [f.finding.workflowId, f]));
   const superseded = (run: ConsoleRun) => runs.some((r) => r.node.reference === run.node.reference && r.run.generation > run.run.generation);
-  const gateLookup = (id: string) => { const g = gateOf(id); return g ? { reference: g.node.reference, title: g.node.title } : undefined; };
+  const gateNodeOf = (run: ConsoleRun) => (run.run.gateNodeId ? gateOf(run.run.gateNodeId)?.node : undefined);
+  const explainOf = (run: ConsoleRun) => explain(toRunSummary(run.run, run.workflow, run.stepRuns), run.workflow, run.stepRuns, gateNodeOf(run), superseded(run));
 
   const seenNodes = new Map<string, Node>();
   for (const g of gates) seenNodes.set(g.node.id, g.node);
@@ -191,7 +192,7 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
       const gate = gateOf(m.id);
       if (!gate) continue;
       const run = runByGateNodeId.get(gate.node.id);
-      const e = run ? explain(run, gateLookup, superseded(run)) : undefined;
+      const e = run ? explainOf(run) : undefined;
       const step = e?.step?.name ?? "?";
       items.push({
         id: gate.node.reference, kind: "gate", since: m.since, reference: gate.node.reference, title: gate.node.title, ask: gate.node.body,
@@ -211,7 +212,7 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
       const run = runById.get(m.id);
       if (!run) continue;
       const gate = run.run.gateNodeId ? gateOf(run.run.gateNodeId) : undefined;
-      const e = explain(run, gateLookup, superseded(run));
+      const e = explainOf(run);
       const step = e.step?.name ?? "?";
       items.push({
         id: gate ? gate.node.reference : run.run.id, kind: "parked", since: m.since, reference: gate ? gate.node.reference : run.node.reference, title: gate ? gate.node.title : run.node.title,
@@ -226,7 +227,7 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
     } else if (m.kind === "failed") {
       const run = runById.get(m.id);
       if (!run) continue;
-      const e = explain(run, gateLookup, superseded(run));
+      const e = explainOf(run);
       const step = e.step?.name ?? "?";
       const hold = holds[run.node.reference];
       const exit = e.latest?.stepRun?.exit;
@@ -257,7 +258,7 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
   // it is computed straight from explain() rather than through attention().
   for (const run of runs) {
     if (run.run.status !== RunStatus.RUNNING) continue;
-    const e = explain(run, gateLookup, superseded(run));
+    const e = explainOf(run);
     if (e.need !== "stalled") continue;
     const step = e.step?.name ?? "?";
     const exit = e.latest?.stepRun?.exit;

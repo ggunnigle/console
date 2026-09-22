@@ -10,7 +10,12 @@
     {"id": "n-5", "number": 5, "reference": "widgets#5", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Receipt email", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": true, "claimed": false, "held": false},
     {"id": "n-6", "number": 6, "reference": "widgets#6", "project_id": "p-widgets", "parent_id": "n-1", "kind": "spike", "title": "Dead spike", "status": "dropped", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
     {"id": "n-7", "number": 7, "reference": "widgets#7", "project_id": "p-widgets", "parent_id": "", "kind": "chore", "title": "Docs sweep", "status": "open", "assignee_kind": "agent", "ready": true, "blocked": false, "claimed": false, "held": false},
-    {"id": "n-8", "number": 8, "reference": "widgets#8", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Stripe webhook", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": true, "claimed": false, "held": false}
+    {"id": "n-8", "number": 8, "reference": "widgets#8", "project_id": "p-widgets", "parent_id": "n-1", "kind": "task", "title": "Stripe webhook", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": true, "claimed": false, "held": false},
+    {"id": "n-9", "number": 9, "reference": "widgets#9", "project_id": "p-widgets", "parent_id": "", "kind": "task", "title": "Notify customers", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-10", "number": 10, "reference": "widgets#10", "project_id": "p-widgets", "parent_id": "", "kind": "task", "title": "Refund reconciliation", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": true, "held": false},
+    {"id": "n-11", "number": 11, "reference": "widgets#11", "project_id": "p-widgets", "parent_id": "", "kind": "task", "title": "Deploy canary", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false},
+    {"id": "n-12", "number": 12, "reference": "widgets#12", "project_id": "p-widgets", "parent_id": "", "kind": "gate", "title": "Resolve stalled refund run", "status": "open", "assignee_kind": "user", "ready": true, "blocked": false, "claimed": false, "held": false, "created_at": "2026-09-12T10:30:00Z"},
+    {"id": "n-13", "number": 13, "reference": "widgets#13", "project_id": "p-widgets", "parent_id": "", "kind": "task", "title": "Bulk refund run", "status": "open", "assignee_kind": "agent", "ready": false, "blocked": false, "claimed": false, "held": false}
   ],
   "edges": [
     {"from": "n-4", "to": "n-5", "kind": "blocks"},
@@ -21,7 +26,11 @@
     {"id": "r-101", "node_id": "n-3", "node_ref": "widgets#3", "generation": 1, "workflow_id": "wf-code", "status": "failed", "worker_ref": "core/mill-1", "created_at": "2026-09-12T08:00:00Z", "ended_at": "2026-09-12T08:20:00Z"},
     {"id": "r-102", "node_id": "n-3", "node_ref": "widgets#3", "generation": 2, "workflow_id": "wf-code", "status": "running", "worker_ref": "core/mill-2", "created_at": "2026-09-12T10:00:00Z", "ended_at": null},
     {"id": "r-103", "node_id": "n-7", "node_ref": "widgets#7", "generation": 1, "workflow_id": "wf-docs", "status": "parked", "parked_reason": "retries", "worker_ref": "core/mill-1", "created_at": "2026-09-12T11:00:00Z", "ended_at": null},
-    {"id": "r-104", "node_id": "n-8", "node_ref": "widgets#8", "generation": 1, "workflow_id": "wf-code", "status": "waiting", "gate_node_id": "n-4", "worker_ref": "core/mill-2", "created_at": "2026-09-12T09:00:00Z", "ended_at": null}
+    {"id": "r-104", "node_id": "n-8", "node_ref": "widgets#8", "generation": 1, "workflow_id": "wf-code", "status": "waiting", "gate_node_id": "n-4", "worker_ref": "core/mill-2", "created_at": "2026-09-12T09:00:00Z", "ended_at": null},
+    {"id": "r-105", "node_id": "n-9", "node_ref": "widgets#9", "generation": 1, "workflow_id": "wf-code", "status": "selecting", "worker_ref": "", "created_at": "2026-09-12T11:30:00Z", "ended_at": null},
+    {"id": "r-106", "node_id": "n-10", "node_ref": "widgets#10", "generation": 1, "workflow_id": "wf-code", "status": "running", "worker_ref": "core/mill-2", "created_at": "2026-09-12T10:45:00Z", "ended_at": null},
+    {"id": "r-107", "node_id": "n-11", "node_ref": "widgets#11", "generation": 1, "workflow_id": "wf-code", "status": "failed", "worker_ref": "core/mill-1", "created_at": "2026-09-12T07:00:00Z", "ended_at": "2026-09-12T07:25:00Z"},
+    {"id": "r-108", "node_id": "n-13", "node_ref": "widgets#13", "generation": 1, "workflow_id": "wf-docs", "status": "parked", "parked_reason": "timeout", "gate_node_id": "n-12", "worker_ref": "core/mill-1", "created_at": "2026-09-12T10:30:00Z", "ended_at": null}
   ],
   "workflows": [
     {"id": "wf-code", "name": "code", "steps": ["plan", "implement", "review", "check", "merge"]},
@@ -47,7 +56,15 @@
     {"id": "s-32", "run_id": "r-103", "step_name": "implement", "attempt": 3, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T11:10:00Z", "ended_at": "2026-09-12T11:14:00Z", "totals": [{"model": "claude-haiku-4-5-20251001", "input_tokens": 5200, "output_tokens": 310}], "exit": {"status": 1}},
 
     {"id": "s-40", "run_id": "r-104", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T09:00:00Z", "ended_at": "2026-09-12T09:09:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 11000, "output_tokens": 2400}]},
-    {"id": "s-41", "run_id": "r-104", "step_name": "credentials", "attempt": 1, "kind": "gate", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T09:09:00Z", "ended_at": "2026-09-12T09:10:00Z", "totals": [], "evidence": {"kind": "gate", "gate": "n-4"}}
+    {"id": "s-41", "run_id": "r-104", "step_name": "credentials", "attempt": 1, "kind": "gate", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T09:09:00Z", "ended_at": "2026-09-12T09:10:00Z", "totals": [], "evidence": {"kind": "gate", "gate": "n-4"}},
+
+    {"id": "s-50", "run_id": "r-106", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T10:45:00Z", "ended_at": "2026-09-12T10:52:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 9800, "output_tokens": 1900}]},
+    {"id": "s-51", "run_id": "r-106", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T10:52:00Z", "ended_at": "2026-09-12T10:58:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 22000, "output_tokens": 1800}], "exit": {"status": -1, "reason": "timeout"}},
+
+    {"id": "s-60", "run_id": "r-107", "step_name": "plan", "attempt": 1, "kind": "skill", "status": "closed", "feedback_from": "", "started_at": "2026-09-12T07:00:00Z", "ended_at": "2026-09-12T07:06:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 8600, "output_tokens": 1700}]},
+    {"id": "s-61", "run_id": "r-107", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T07:06:00Z", "ended_at": "2026-09-12T07:25:00Z", "totals": [{"model": "claude-opus-5", "input_tokens": 35000, "output_tokens": 2200}], "exit": {"status": -1, "reason": "sidecar_died"}},
+
+    {"id": "s-70", "run_id": "r-108", "step_name": "implement", "attempt": 1, "kind": "skill", "status": "failed", "feedback_from": "", "started_at": "2026-09-12T10:30:00Z", "ended_at": "2026-09-12T10:36:00Z", "totals": [{"model": "claude-haiku-4-5-20251001", "input_tokens": 4800, "output_tokens": 260}], "exit": {"status": 1}}
   ],
   "status_findings": [],
   "now": "2026-09-12T12:00:00Z"

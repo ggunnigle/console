@@ -1,11 +1,11 @@
-// Derivations over ended runs: what a run came to, the day it ended on,
-// the generations of one node, and where a workflow's runs die. Pure
-// functions over the run; nothing here is stored.
-import { RunStatus, StepKind, StepRunStatus, type Step } from "@/gen/mill/v1/mill_pb";
+// Derivations over ended runs: what a run came to, the day it ended on, and
+// the generations of one node. Pure functions over the run; nothing here is
+// stored.
+import { RunStatus, type Run, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
 import { Status, type Node } from "@/gen/dagger/v1/dagger_pb";
 import type { ConsoleRun } from "./run";
 import { toMs } from "./time";
-import { rounds, sumTokens, sumUsd } from "./rounds";
+import { rounds, sumTokens } from "./rounds";
 
 export interface Outcome {
   status: RunStatus;
@@ -17,18 +17,18 @@ export interface Outcome {
   commit?: string;
 }
 
-export function outcome(run: ConsoleRun): Outcome {
-  const rs = rounds(run.stepRuns);
-  const o: Outcome = { status: run.run.status, rounds: rs.length };
-  for (const s of run.stepRuns) {
+export function outcome(run: Run, steps: StepRunDetail[]): Outcome {
+  const rs = rounds(steps);
+  const o: Outcome = { status: run.status, rounds: rs.length };
+  for (const s of steps) {
     if (s.evidence?.value.case === "url") o.pr = s.evidence.value.value;
     if (s.evidence?.value.case === "commit") o.commit = s.evidence.value.value;
   }
-  if (run.run.status === RunStatus.FAILED || run.run.status === RunStatus.ABANDONED) {
-    const last = [...run.stepRuns].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt)).at(-1);
+  if (run.status === RunStatus.FAILED || run.status === RunStatus.ABANDONED) {
+    const last = [...steps].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt)).at(-1);
     if (last) {
       o.step = last.stepRun?.stepName;
-      o.attempts = stepRunsOf(run, last.stepRun?.stepName ?? "").length;
+      o.attempts = stepRunsByName(steps, last.stepRun?.stepName ?? "").length;
     }
   }
   return o;
@@ -101,81 +101,8 @@ export function byNode(runs: ConsoleRun[]): Lineage[] {
     .sort((a, b) => toMs(b.latest.run.endedAt) - toMs(a.latest.run.endedAt));
 }
 
-export interface StepStat {
-  name: string;
-  kind: StepKind;
-  reached: number; // runs that started the step
-  passed: number; // runs that closed it at least once
-  diedHere: number; // runs whose last step run was this step, and that failed or were abandoned
-  retried: number; // runs that needed more than one attempt
-  attempts: number; // total attempts
-  revises: number; // rounds opened by this step's verdict
-  tokens: number;
-  usd: number;
-  cost: (unit: "usd" | "tokens") => number;
-}
-
-export interface Funnel {
-  workflow: string;
-  version: string;
-  runs: number;
-  done: number;
-  steps: StepStat[];
-  tokens: number;
-  usd: number;
-  cost: (unit: "usd" | "tokens") => number;
-  medianMs: number;
-}
-
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? s[Math.floor(s.length / 2)] : 0;
-};
-
-// Where runs die, per workflow version: each step as a funnel stage.
-export function funnels(runs: ConsoleRun[]): Funnel[] {
-  const m = new Map<string, ConsoleRun[]>();
-  for (const r of runs) {
-    const k = `${r.workflow.name}@${r.workflow.version}`;
-    m.set(k, [...(m.get(k) ?? []), r]);
-  }
-  return [...m.values()]
-    .map((rs) => {
-      const wf = rs[0].workflow;
-      const steps = wf.steps.map((ws: Step): StepStat => {
-        const st: StepStat = { name: ws.name, kind: ws.kind, reached: 0, passed: 0, diedHere: 0, retried: 0, attempts: 0, revises: 0, tokens: 0, usd: 0, cost: (unit) => (unit === "usd" ? st.usd : st.tokens) };
-        for (const r of rs) {
-          const mine = stepRunsOf(r, ws.name);
-          if (!mine.length) continue;
-          st.reached += 1;
-          st.attempts += mine.length;
-          if (mine.length > 1) st.retried += 1;
-          if (mine.some((s) => s.stepRun?.status === StepRunStatus.CLOSED)) st.passed += 1;
-          st.tokens += sumTokens(mine);
-          st.usd += sumUsd(mine) ?? 0;
-          st.revises += r.stepRuns.filter((s) => s.stepRun?.feedbackFrom && mine.some((v) => v.stepRun?.id === s.stepRun?.feedbackFrom)).length;
-          const o = outcome(r);
-          if (o.step === ws.name && (r.run.status === RunStatus.FAILED || r.run.status === RunStatus.ABANDONED)) st.diedHere += 1;
-        }
-        return st;
-      });
-      const f: Funnel = {
-        workflow: wf.name,
-        version: wf.version,
-        runs: rs.length,
-        done: rs.filter((r) => r.run.status === RunStatus.DONE).length,
-        steps,
-        tokens: rs.reduce((n, r) => n + sumTokens(r.stepRuns), 0),
-        usd: rs.reduce((n, r) => n + (sumUsd(r.stepRuns) ?? 0), 0),
-        cost: (unit) => (unit === "usd" ? f.usd : f.tokens),
-        medianMs: median(rs.map(durationMs)),
-      };
-      return f;
-    })
-    .sort((a, b) => b.runs - a.runs);
-}
-
-export const stepRunsOf = (run: ConsoleRun, name: string) => run.stepRuns.filter((s) => s.stepRun?.stepName === name);
+export const stepRunsByName = (steps: StepRunDetail[], name: string) => steps.filter((s) => s.stepRun?.stepName === name);
+export const stepRunsOf = (run: ConsoleRun, name: string) => stepRunsByName(run.stepRuns, name);
 
 export interface Progress {
   done: number;

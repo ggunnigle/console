@@ -1,9 +1,86 @@
+import { RunStatus, StepKind, StepRunStatus, type Step } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { funnels, type Funnel as FunnelStat } from "@/domain/history";
-import { fmtDuration } from "@/domain/rounds";
+import { durationMs, outcome, stepRunsOf } from "@/domain/history";
+import { fmtDuration, sumTokens, sumUsd } from "@/domain/rounds";
 import { useUnit } from "@/components/ui/unit";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
+
+interface StepStat {
+  name: string;
+  kind: StepKind;
+  reached: number; // runs that started the step
+  passed: number; // runs that closed it at least once
+  diedHere: number; // runs whose last step run was this step, and that failed or were abandoned
+  retried: number; // runs that needed more than one attempt
+  attempts: number; // total attempts
+  revises: number; // rounds opened by this step's verdict
+  tokens: number;
+  usd: number;
+  cost: (unit: "usd" | "tokens") => number;
+}
+
+interface FunnelStat {
+  workflow: string;
+  version: string;
+  runs: number;
+  done: number;
+  steps: StepStat[];
+  tokens: number;
+  usd: number;
+  cost: (unit: "usd" | "tokens") => number;
+  medianMs: number;
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : 0;
+};
+
+// Where runs die, per workflow version: each step as a funnel stage.
+// Computed here from step runs; mill's `Cost` RPC is filed and not yet on
+// the wire — this becomes a fetch once it lands (runs.history.tsx:55).
+function funnels(runs: ConsoleRun[]): FunnelStat[] {
+  const m = new Map<string, ConsoleRun[]>();
+  for (const r of runs) {
+    const k = `${r.workflow.name}@${r.workflow.version}`;
+    m.set(k, [...(m.get(k) ?? []), r]);
+  }
+  return [...m.values()]
+    .map((rs) => {
+      const wf = rs[0].workflow;
+      const steps = wf.steps.map((ws: Step): StepStat => {
+        const st: StepStat = { name: ws.name, kind: ws.kind, reached: 0, passed: 0, diedHere: 0, retried: 0, attempts: 0, revises: 0, tokens: 0, usd: 0, cost: (unit) => (unit === "usd" ? st.usd : st.tokens) };
+        for (const r of rs) {
+          const mine = stepRunsOf(r, ws.name);
+          if (!mine.length) continue;
+          st.reached += 1;
+          st.attempts += mine.length;
+          if (mine.length > 1) st.retried += 1;
+          if (mine.some((s) => s.stepRun?.status === StepRunStatus.CLOSED)) st.passed += 1;
+          st.tokens += sumTokens(mine);
+          st.usd += sumUsd(mine) ?? 0;
+          st.revises += r.stepRuns.filter((s) => s.stepRun?.feedbackFrom && mine.some((v) => v.stepRun?.id === s.stepRun?.feedbackFrom)).length;
+          const o = outcome(r.run, r.stepRuns);
+          if (o.step === ws.name && (r.run.status === RunStatus.FAILED || r.run.status === RunStatus.ABANDONED)) st.diedHere += 1;
+        }
+        return st;
+      });
+      const f: FunnelStat = {
+        workflow: wf.name,
+        version: wf.version,
+        runs: rs.length,
+        done: rs.filter((r) => r.run.status === RunStatus.DONE).length,
+        steps,
+        tokens: rs.reduce((n, r) => n + sumTokens(r.stepRuns), 0),
+        usd: rs.reduce((n, r) => n + (sumUsd(r.stepRuns) ?? 0), 0),
+        cost: (unit) => (unit === "usd" ? f.usd : f.tokens),
+        medianMs: median(rs.map(durationMs)),
+      };
+      return f;
+    })
+    .sort((a, b) => b.runs - a.runs);
+}
 
 // Where runs die: for each workflow version in the window, every step as a
 // stage of a funnel. Lives on the workflows page, because the unit is the
