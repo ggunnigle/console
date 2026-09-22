@@ -5,6 +5,7 @@
 /web/node_modules
 /node_modules
 /web/tsconfig.tsbuildinfo
+/.e2e-bin
 
 # Generated clients are committed; the buf cache is not
 /.buf-cache/
@@ -12,6 +13,8 @@
 # Test output
 /playwright-report
 /test-results
+/web/playwright-report
+/web/test-results
 *.test
 *.out
 

@@ -30,7 +30,25 @@ python3 docs/paper-test/derive.py docs/paper-test/workload.json
 ```sh
 mise install
 make build   # builds web/dist, then ./steading, which embeds it
-make check   # build, lint, and test everything: go and web
+make check   # build, lint, test, and the browser suite: go, web, and e2e
+```
+
+`make check` and `make e2e` also assume `podman` on `PATH` — not a mise-pinned
+tool. `dg` and `mill` are PATH-first too, at the versions pinned in
+[web/e2e/versions.json](web/e2e/versions.json): if a matching pair isn't
+already on `PATH`, `make services` builds them from sibling `../dagger` and
+`../mill` checkouts (`DAGGER_DIR`/`MILL_DIR` to point elsewhere), and CI pulls
+the same pinned versions from GHCR instead. The browser suite
+([docs/adrs/006-real-services-under-every-test.md](docs/adrs/006-real-services-under-every-test.md))
+starts a real PostgreSQL container, `dg serve`, and `mill serve`, drives one
+node of a scripted workflow to `done` at zero model cost, and only then
+starts `./steading` and runs Playwright against it — every run is isolated,
+so parallel `make e2e` invocations never share a database or a socket.
+Playwright needs its browser downloaded once:
+
+```sh
+pnpm --dir web exec playwright install chromium
+make e2e     # the browser suite alone
 ```
 
 To run it in local mode, point it at a running [dagger](https://github.com/ivy/dagger) and [mill](https://github.com/ivy/mill), each listening on its own unix socket:

@@ -1,0 +1,204 @@
+// Starts and stops the real dagger and mill services a Playwright run
+// drives, one PostgreSQL container and one pair of unix sockets per run
+// (docs/adrs/006-real-services-under-every-test.md). Nothing here is
+// shared between checkouts: every name is randomised so two `make e2e`
+// invocations on one machine never collide.
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+
+function randomSuffix(): string {
+  return randomBytes(4).toString("hex");
+}
+
+// waitForSocket polls until path exists, so a caller never dials a unix
+// socket before the process behind it has bound it.
+async function waitForSocket(path: string, timeoutMs: number): Promise<void> {
+  const start = Date.now();
+  while (!existsSync(path)) {
+    if (Date.now() - start > timeoutMs) {
+      throw new Error(`services: ${path} did not appear within ${timeoutMs}ms`);
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+// stopByPid sends SIGTERM and waits, escalating to SIGKILL if the process
+// outlives the grace window — the same shape mill's own worker gives a step
+// (mill work --help's SIGTERM/SIGKILL description). It takes a bare pid, not
+// a ChildProcess handle, so global-teardown.ts can use it too: Playwright
+// loads global-setup and global-teardown as separate modules, so teardown
+// only ever has the pid setup wrote to process.env, never the handle.
+export function stopByPid(pid: number, graceMs = 5000): Promise<void> {
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = setInterval(() => {
+      try {
+        process.kill(pid, 0);
+      } catch {
+        clearInterval(check);
+        resolve();
+        return;
+      }
+      if (Date.now() - start > graceMs) {
+        clearInterval(check);
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          // already gone
+        }
+        resolve();
+      }
+    }, 200);
+  });
+}
+
+async function stopProcess(child: ChildProcess | undefined, graceMs = 5000): Promise<void> {
+  if (!child || child.exitCode !== null || child.signalCode !== null || !child.pid) return;
+  await stopByPid(child.pid, graceMs);
+}
+
+// removeContainer is the teardown startServices' own error path and
+// stopServices share: force-remove the podman container and the run's
+// temp directory.
+function removeContainer(containerName: string, dir: string): void {
+  execFileSync("podman", ["rm", "-f", containerName], { stdio: "ignore" });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+export interface Services {
+  dir: string;
+  daggerSocket: string;
+  millSocket: string;
+  // dg admin bootstrap talks to the database directly rather than through
+  // dg serve's socket, so global-setup.ts needs the URL dg migrate and
+  // dg serve were themselves given.
+  daggerDatabaseURL: string;
+  containerName: string;
+  dagger: ChildProcess;
+  mill: ChildProcess;
+}
+
+// startServices brings up one PostgreSQL container (two databases, one
+// each for dagger and mill), then `dg serve` and `mill serve` on unix
+// sockets under a fresh temp directory. Every name it mints carries a
+// random suffix so parallel checkouts never share a container, a
+// database, or a socket path (Principle 7's "not once for the whole
+// machine").
+export async function startServices(): Promise<Services> {
+  const suffix = randomSuffix();
+  const dir = mkdtempSync(join(tmpdir(), `steading-e2e-${suffix}-`));
+  const containerName = `steading-e2e-${suffix}`;
+  const daggerSocket = join(dir, "dagger.sock");
+  const millSocket = join(dir, "mill.sock");
+
+  execFileSync("podman", [
+    "run",
+    "-d",
+    "--name",
+    containerName,
+    "-e",
+    "POSTGRES_PASSWORD=postgres",
+    "-e",
+    "POSTGRES_USER=postgres",
+    "-P",
+    "docker.io/library/postgres",
+  ]);
+
+  try {
+    await waitForPostgres(containerName, 30000);
+
+    const daggerDB = `dagger_${suffix}`;
+    const millDB = `mill_${suffix}`;
+    execFileSync("podman", ["exec", containerName, "psql", "-U", "postgres", "-c", `CREATE DATABASE ${daggerDB};`]);
+    execFileSync("podman", ["exec", containerName, "psql", "-U", "postgres", "-c", `CREATE DATABASE ${millDB};`]);
+
+    const port = hostPort(containerName);
+    const daggerURL = `postgres://postgres:postgres@127.0.0.1:${port}/${daggerDB}?sslmode=disable`;
+    const millURL = `postgres://postgres:postgres@127.0.0.1:${port}/${millDB}?sslmode=disable`;
+
+    execFileSync("dg", ["migrate", "--database-url", daggerURL]);
+
+    const dagger = spawn("dg", ["serve", "--socket", daggerSocket, "--database-url", daggerURL], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    await waitForSocket(daggerSocket, 15000);
+
+    // mill migrates itself at start (mill serve --help), so no separate
+    // migrate step is needed the way dagger's is.
+    const mill = spawn(
+      "mill",
+      [
+        "serve",
+        // An explicit --config keeps this process from reading whatever
+        // system config.yaml the host running the suite has (this sandbox's
+        // own mill deployment, for one, turns on the credential gateway
+        // there) — the suite needs neither a gateway nor any other
+        // deployment default.
+        "--config",
+        "/dev/null",
+        "--socket",
+        millSocket,
+        "--dagger-socket",
+        daggerSocket,
+        "--database-url",
+        millURL,
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    await waitForSocket(millSocket, 15000);
+
+    return { dir, daggerSocket, millSocket, daggerDatabaseURL: daggerURL, containerName, dagger, mill };
+  } catch (err) {
+    removeContainer(containerName, dir);
+    throw err;
+  }
+}
+
+// stopServices stops both services, then the container and the temp
+// directory — the reverse of startServices, and what makes AC1's "leaves
+// no process, container or temp directory behind" true.
+export async function stopServices(services: Services): Promise<void> {
+  await Promise.all([stopProcess(services.dagger), stopProcess(services.mill)]);
+  removeContainer(services.containerName, services.dir);
+}
+
+// waitForPostgres requires two consecutive ready checks, a beat apart. The
+// official postgres image answers pg_isready once during initdb's own
+// temporary standalone instance, then shuts that down and restarts as the
+// real server — a single ready check can land in that window and hand back
+// a connection that drops mid-query moments later.
+async function waitForPostgres(containerName: string, timeoutMs: number): Promise<void> {
+  const start = Date.now();
+  let consecutive = 0;
+  for (;;) {
+    try {
+      execFileSync("podman", ["exec", containerName, "pg_isready", "-U", "postgres"], { stdio: "ignore" });
+      consecutive++;
+      if (consecutive >= 2) return;
+      await new Promise((r) => setTimeout(r, 500));
+      continue;
+    } catch {
+      consecutive = 0;
+      if (Date.now() - start > timeoutMs) {
+        throw new Error(`services: postgres in ${containerName} did not become ready within ${timeoutMs}ms`);
+      }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
+
+// hostPort reads the random host port podman -P bound container 5432 to.
+function hostPort(containerName: string): string {
+  const out = execFileSync("podman", ["port", containerName, "5432/tcp"]).toString().trim();
+  const port = out.split(":").pop();
+  if (!port) throw new Error(`services: could not parse podman port output: ${out}`);
+  return port;
+}
