@@ -65,8 +65,8 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </nav>
       {!collapsed && (
         <div className="mt-auto border-t border-border p-3 text-[11px] text-faint">
-          <div className="flex items-center justify-between"><span>dagger</span><span className={dagger.isError ? "text-danger" : "text-ok"}>●</span></div>
-          <div className="flex items-center justify-between"><span>mill</span><span className={millStale ? "text-danger" : "text-ok"}>●</span></div>
+          <div className="flex items-center justify-between"><span>dagger</span><span className={dagger.isError ? "text-bad" : "text-ok"}>●</span></div>
+          <div className="flex items-center justify-between"><span>mill</span><span className={millStale ? "text-bad" : "text-ok"}>●</span></div>
           <div className="mt-2 truncate mono">ivy@sunbeam · tailnet</div>
         </div>
       )}
