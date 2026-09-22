@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { rounds } from "./rounds";
 import { attention } from "./attention";
+import { explain } from "./explain";
 import { workload } from "./testdata/workload";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../../");
@@ -13,6 +14,7 @@ const repoRoot = path.resolve(import.meta.dirname, "../../../");
 interface Derived {
   inbox: { kind: string; key: string }[];
   runs: Record<string, { rounds: number; cause?: { step: string; attempt: number } }>;
+  explain: Record<string, { need: string; waiting: string }>;
 }
 
 function parseDerive(output: string): Derived {
@@ -24,9 +26,15 @@ function parseDerive(output: string): Derived {
     if (m) inbox.push({ kind: m[1], key: m[2] });
   }
   const runs: Derived["runs"] = {};
+  const explain: Derived["explain"] = {};
   let current: string | null = null;
   for (; i < lines.length; i++) {
     const line = lines[i];
+    const explained = line.match(/^EXPLAIN (\S+) need=(\S+) waiting=(.*)$/);
+    if (explained) {
+      explain[explained[1]] = { need: explained[2], waiting: explained[3] };
+      continue;
+    }
     const header = line.match(/^(r-\d+)\s+/);
     if (header) {
       current = header[1];
@@ -41,7 +49,7 @@ function parseDerive(output: string): Derived {
       if (cause) runs[current].cause = { step: cause[1], attempt: Number(cause[2]) };
     }
   }
-  return { inbox, runs };
+  return { inbox, runs, explain };
 }
 
 // derive.py's own known-good output for docs/paper-test/workload.json,
@@ -49,7 +57,10 @@ function parseDerive(output: string): Derived {
 const fallback: Derived = {
   inbox: [
     { kind: "gate", key: "widgets#4" },
+    { kind: "gate", key: "widgets#12" },
+    { kind: "parked", key: "r-108" },
     { kind: "parked", key: "r-103" },
+    { kind: "failed", key: "r-107" },
   ],
   runs: {
     "r-100": { rounds: 2, cause: { step: "review", attempt: 1 } },
@@ -57,6 +68,21 @@ const fallback: Derived = {
     "r-102": { rounds: 1 },
     "r-103": { rounds: 1 },
     "r-104": { rounds: 1 },
+    "r-105": { rounds: 1 },
+    "r-106": { rounds: 1 },
+    "r-107": { rounds: 1 },
+    "r-108": { rounds: 1 },
+  },
+  explain: {
+    "r-100": { need: "ended", waiting: "" },
+    "r-101": { need: "ended", waiting: "a later generation of widgets#3 answered it" },
+    "r-102": { need: "moving", waiting: "step implement to produce unspecified evidence" },
+    "r-103": { need: "person", waiting: "a human to resume or restart it" },
+    "r-104": { need: "person", waiting: "a human to answer gate widgets#4" },
+    "r-105": { need: "moving", waiting: "a workflow to be selected" },
+    "r-106": { need: "stalled", waiting: "a worker to claim the node and resume at step implement" },
+    "r-107": { need: "person", waiting: "a person to rerun or abandon it" },
+    "r-108": { need: "person", waiting: "a human to answer park gate widgets#12" },
   },
 };
 
@@ -92,6 +118,21 @@ describe("paper test cross-check", () => {
       } else {
         expect(rs.at(-1)?.cause).toBeUndefined();
       }
+    }
+  });
+
+  // AC3: mill's sentence, over the same workload, in the console's own explain().
+  it("every run's explanation sentence and need agree with derive.py's", () => {
+    for (const summary of workload.runs) {
+      const run = summary.run!;
+      const workflow = workload.workflows[run.workflowId];
+      const steps = workload.stepRunsByRun[run.id] ?? [];
+      const gate = run.gateNodeId ? nodesById.get(run.gateNodeId) : undefined;
+      const superseded = workload.runs.some((o) => o.run?.nodeRef === run.nodeRef && (o.run?.generation ?? 0n) > run.generation);
+      const e = explain(summary, workflow, steps, gate, superseded);
+      const expected = derived.explain[run.id];
+      expect(e.need).toBe(expected.need);
+      expect(e.waiting).toBe(expected.waiting);
     }
   });
 });

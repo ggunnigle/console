@@ -1,6 +1,6 @@
 // Loads docs/paper-test/workload.json and maps its flattened field names to
 // real generated messages (create(XSchema, {...}), ADR-003), the same way
-// web/src/fake/build.ts does for the fake fixtures — but standalone, so
+// web/src/fake's build.ts does for the fake fixtures — but standalone, so
 // web/src/domain never imports from web/src/fake. Test-only: nothing outside
 // web/src/domain/*.test.ts imports this module.
 import { create } from "@bufbuild/protobuf";
@@ -48,6 +48,7 @@ import {
   Status,
 } from "@/gen/dagger/v1/dagger_pb";
 import { fromMs } from "@/domain/time";
+import { toRunSummary } from "@/domain/explain";
 import rawWorkload from "../../../../docs/paper-test/workload.json";
 
 // --- the raw JSON's own shape, in derive.py's field names --------------------
@@ -282,11 +283,15 @@ function buildRun(r: RawRun): Run {
   });
 }
 
-// RunSummary.current_step is mill's own derivation over the live round; the
-// new attention() core (docs/domain-model.md §Attention) never reads it, so
-// it is left blank here rather than re-implemented for a value nothing checks.
-function buildRunSummary(r: RawRun): RunSummary {
-  return create(RunSummarySchema, { run: buildRun(r), currentStep: "" });
+// RunSummary.current_step/current_attempt are mill's own derivation; explain()
+// trusts them rather than recomputing, so the fixture populates them the same
+// way mill would, via explain.ts's own toRunSummary shim, against the run's
+// resolved workflow and step runs.
+function buildRunSummary(r: RawRun, workflows: Record<string, Workflow>, stepRunsByRun: Record<string, StepRunDetail[]>): RunSummary {
+  const run = buildRun(r);
+  const workflow = workflows[r.workflow_id];
+  const steps = stepRunsByRun[r.id] ?? [];
+  return workflow ? toRunSummary(run, workflow, steps) : create(RunSummarySchema, { run, currentStep: "" });
 }
 
 // The workload names a workflow's steps but not each one's kind; inferred
@@ -306,15 +311,18 @@ function buildProject(p: RawProject): Project {
   return create(ProjectSchema, { id: p.id, slug: p.slug, title: p.title, priority: priorityOf[p.priority] ?? Priority.UNSPECIFIED, vcsUrl: p.vcs_url });
 }
 
+const workflows: Record<string, Workflow> = Object.fromEntries(raw.workflows.map((w) => [w.id, buildWorkflow(w, raw.step_runs)]));
+const stepRunsByRun: Record<string, StepRunDetail[]> = raw.step_runs.reduce<Record<string, StepRunDetail[]>>((m, s) => {
+  (m[s.run_id] ??= []).push(buildStepRun(s));
+  return m;
+}, {});
+
 export const workload = {
   project: buildProject(raw.projects[0]),
   nodes: raw.nodes.map(buildNode),
-  runs: raw.runs.map(buildRunSummary),
-  workflows: Object.fromEntries(raw.workflows.map((w) => [w.id, buildWorkflow(w, raw.step_runs)])) as Record<string, Workflow>,
-  stepRunsByRun: raw.step_runs.reduce<Record<string, StepRunDetail[]>>((m, s) => {
-    (m[s.run_id] ??= []).push(buildStepRun(s));
-    return m;
-  }, {}),
+  runs: raw.runs.map((r) => buildRunSummary(r, workflows, stepRunsByRun)),
+  workflows,
+  stepRunsByRun,
   findings: [] as UndecodableWorkflow[],
   now: Date.parse(raw.now),
 };

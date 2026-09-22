@@ -125,7 +125,7 @@ function ByDay({ days }: { days: Day[] }) {
 }
 
 function HistoryRow({ run }: { run: ConsoleRun }) {
-  const o = outcome(run);
+  const o = outcome(run.run, run.stepRuns);
   const u = useUnit();
   return (
     <tr className="border-b border-border/60 align-top hover:bg-surface-2">
@@ -160,7 +160,7 @@ function HistoryRow({ run }: { run: ConsoleRun }) {
 // What the run came to, in one line: the step it died at and how many
 // tries it took, or the rounds it needed to land.
 export function OutcomeLine({ run, className }: { run: ConsoleRun; className?: string }) {
-  const o = outcome(run);
+  const o = outcome(run.run, run.stepRuns);
   const ws = o.step ? run.workflow.steps.find((w) => w.name === o.step) : undefined;
   if (run.run.status === RunStatus.DONE)
     return <span className={cn("text-muted", className)}>{o.rounds === 1 ? "first round" : `${o.rounds} rounds`}{o.commit && <span className="mono text-faint"> · {o.commit}</span>}</span>;
@@ -213,7 +213,7 @@ function ByNode({ lineages }: { lineages: Lineage[] }) {
             <td className="py-2 pr-3">
               <ol className="flex flex-wrap items-center gap-1">
                 {l.generations.map((g, i) => {
-                  const o = outcome(g);
+                  const o = outcome(g.run, g.stepRuns);
                   return (
                     <li key={g.run.id} className="flex items-center gap-1">
                       {i > 0 && <span className="text-faint">→</span>}

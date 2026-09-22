@@ -1,23 +1,33 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Coins, Cpu, Hand } from "lucide-react";
+import { create } from "@bufbuild/protobuf";
 import { RunStatus, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { NodeSchema, type Node } from "@/gen/dagger/v1/dagger_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { fmtDuration, runStatusLabel, statusLabel } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { useUnit } from "@/components/ui/unit";
-import { explain, type Explanation } from "@/domain/explain";
+import { explain, toRunSummary, type Explanation } from "@/domain/explain";
 import { gateNodes, runs as everyRun } from "@/fake/fleet";
 import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
-export const gateOf = (id: string) => gateNodes[id];
+// gateNodes is the fake's flattened {reference, title}; dagger's real Node
+// carries far more, but nothing here or in explain() reads past those two.
+export const gateOf = (id: string): Node | undefined => {
+  const g = gateNodes[id];
+  return g ? create(NodeSchema, { id, reference: g.reference, title: g.title }) : undefined;
+};
 
 // A later generation of the same node answers this run's failure.
 const superseded = (run: ConsoleRun) => Object.values(everyRun).some((r) => r.node.reference === run.node.reference && r.run.generation > run.run.generation);
 
-export const explained = (run: ConsoleRun): Explanation => explain(run, gateOf, superseded(run));
+export const explained = (run: ConsoleRun): Explanation => {
+  const gate = run.run.gateNodeId ? gateOf(run.run.gateNodeId) : undefined;
+  return explain(toRunSummary(run.run, run.workflow, run.stepRuns), run.workflow, run.stepRuns, gate, superseded(run));
+};
 export const elapsed = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : NOW) - toMs(run.run.createdAt);
 export const idle = (run: ConsoleRun) => {
   const times = run.stepRuns.map((s) => toMs(s.stepRun?.endedAt ?? s.stepRun?.startedAt));
