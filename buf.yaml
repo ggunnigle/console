@@ -1,0 +1,5 @@
+# steading owns no protos of its own; it only generates clients for the two
+# upstream contracts it reads (see docs/adrs/003). Neither upstream publishes
+# to the Buf Schema Registry, so there is nothing to list as a `deps:` module
+# here — the pinned inputs live in buf.gen.yaml instead.
+version: v2

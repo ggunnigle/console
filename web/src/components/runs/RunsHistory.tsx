@@ -1,9 +1,11 @@
 import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, GitPullRequest } from "lucide-react";
-import type { Run } from "@/fake/types";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { byDay, byNode, outcome, durationMs, dayOf, type Day, type Lineage } from "@/domain/history";
 import { fmtDuration } from "@/domain/rounds";
+import { toMs } from "@/domain/time";
 import { useUnit } from "@/components/ui/unit";
 import { NOW } from "@/fake/run";
 import { StepStrip } from "./StepStrip";
@@ -15,23 +17,24 @@ const DAY = 86_400_000;
 
 const weekday = (day: string) => new Date(day + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" });
 const dayLabel = (day: string) => {
-  const today = dayOf(new Date(NOW).toISOString());
-  const yesterday = dayOf(new Date(NOW - DAY).toISOString());
+  const today = dayOf(NOW);
+  const yesterday = dayOf(NOW - DAY);
   if (day === today) return "Today";
   if (day === yesterday) return "Yesterday";
   return new Date(day + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 };
-const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+const endedAtMs = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : toMs(run.run.createdAt));
 
 // The history: a strip of days to scrub, then the runs of the window,
 // newest first, grouped by the day they ended or by the node they
 // delivered. `mill status --status done` with a clock and a story.
-export function RunsHistory({ runs, days, group, day, limit, pageSize }: { runs: Run[]; days: number; group: "day" | "node"; day?: string; limit: number; pageSize: number }) {
+export function RunsHistory({ runs, days, group, day, limit, pageSize }: { runs: ConsoleRun[]; days: number; group: "day" | "node"; day?: string; limit: number; pageSize: number }) {
   const all = byDay(runs);
-  const strip = Array.from({ length: days }, (_, i) => dayOf(new Date(NOW - (days - 1 - i) * DAY).toISOString())).map((d) => all.find((x) => x.day === d) ?? { day: d, runs: [], done: 0, failed: 0, abandoned: 0, tokens: 0, wallMs: 0 });
-  const inDay = day ? runs.filter((r) => dayOf(r.ended_at ?? r.created_at) === day) : runs;
+  const strip = Array.from({ length: days }, (_, i) => dayOf(NOW - (days - 1 - i) * DAY)).map((d) => all.find((x) => x.day === d) ?? { day: d, runs: [], done: 0, failed: 0, abandoned: 0, tokens: 0, wallMs: 0 });
+  const inDay = day ? runs.filter((r) => dayOf(endedAtMs(r)) === day) : runs;
   // One page at a time, newest first, as ListRuns will hand them over.
-  const ordered = [...inDay].sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""));
+  const ordered = [...inDay].sort((a, b) => endedAtMs(b) - endedAtMs(a));
   const page = ordered.slice(0, limit);
   const more = ordered.length - page.length;
   return (
@@ -59,7 +62,7 @@ function DayStrip({ days, selected }: { days: Day[]; selected?: string }) {
   const max = Math.max(1, ...days.map((d) => d.runs.length));
   const total = days.reduce((n, d) => n + d.runs.length, 0);
   const done = days.reduce((n, d) => n + d.done, 0);
-  const all = days.flatMap((d) => d.runs.flatMap((r) => r.step_runs));
+  const all = days.flatMap((d) => d.runs.flatMap((r) => r.stepRuns));
   return (
     <div className="rounded-md border border-border bg-surface p-3">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
@@ -78,7 +81,7 @@ function DayStrip({ days, selected }: { days: Day[]; selected?: string }) {
                 to="/runs/history"
                 search={(prev) => ({ ...prev, day: on ? undefined : d.day, limit: undefined })}
                 className={cn("block rounded-sm p-1 hover:bg-surface-2", on && "bg-surface-3 ring-1 ring-accent")}
-                title={`${dayLabel(d.day)}: ${d.runs.length} runs, ${d.done} done, ${d.failed} failed, ${d.abandoned} abandoned, ${u.of(d.runs.flatMap((r) => r.step_runs))}`}
+                title={`${dayLabel(d.day)}: ${d.runs.length} runs, ${d.done} done, ${d.failed} failed, ${d.abandoned} abandoned, ${u.of(d.runs.flatMap((r) => r.stepRuns))}`}
               >
                 <div className="flex h-14 flex-col-reverse gap-px">
                   <div className="w-full rounded-[1px] bg-ok/70" style={{ height: h(d.done) }} />
@@ -86,7 +89,7 @@ function DayStrip({ days, selected }: { days: Day[]; selected?: string }) {
                   <div className="w-full rounded-[1px] bg-superseded" style={{ height: h(d.abandoned) }} />
                 </div>
                 <div className="mono mt-1 truncate text-center text-[10px] text-faint"><span className="hidden sm:inline">{weekday(d.day)}</span><span className="sm:hidden">{Number(d.day.slice(-2))}</span></div>
-                <div className="mono hidden truncate text-center text-[10px] text-muted sm:block">{d.runs.length ? u.of(d.runs.flatMap((r) => r.step_runs)) : "·"}</div>
+                <div className="mono hidden truncate text-center text-[10px] text-muted sm:block">{d.runs.length ? u.of(d.runs.flatMap((r) => r.stepRuns)) : "·"}</div>
               </Link>
             </li>
           );
@@ -109,11 +112,11 @@ function ByDay({ days }: { days: Day[] }) {
                 <div className="flex flex-wrap items-baseline gap-x-3 border-b border-border pb-1">
                   <span className="text-sm font-medium">{dayLabel(d.day)}</span>
                   <span className="mono text-[11px] text-muted">{d.runs.length} runs · <span className="text-ok">{d.done}</span> done{d.failed > 0 && <> · <span className="text-bad">{d.failed}</span> failed</>}{d.abandoned > 0 && <> · {d.abandoned} abandoned</>}</span>
-                  <span className="mono ml-auto text-[11px] text-faint">{u.of(d.runs.flatMap((r) => r.step_runs))} {u.label && `${u.label} `}· {fmtDuration(d.wallMs)} wall</span>
+                  <span className="mono ml-auto text-[11px] text-faint">{u.of(d.runs.flatMap((r) => r.stepRuns))} {u.label && `${u.label} `}· {fmtDuration(d.wallMs)} wall</span>
                 </div>
               </td>
             </tr>
-            {d.runs.map((run) => <HistoryRow key={run.id} run={run} />)}
+            {d.runs.map((run) => <HistoryRow key={run.run.id} run={run} />)}
           </Fragment>
         ))}
       </tbody>
@@ -121,17 +124,17 @@ function ByDay({ days }: { days: Day[] }) {
   );
 }
 
-function HistoryRow({ run }: { run: Run }) {
-  const o = outcome(run);
+function HistoryRow({ run }: { run: ConsoleRun }) {
+  const o = outcome(run.run, run.stepRuns);
   const u = useUnit();
   return (
     <tr className="border-b border-border/60 align-top hover:bg-surface-2">
-      <td className="mono w-12 py-2 pr-3 text-faint">{run.ended_at ? clock(run.ended_at) : "—"}</td>
+      <td className="mono w-12 py-2 pr-3 text-faint">{run.run.endedAt ? clock(toMs(run.run.endedAt)) : "—"}</td>
       <td className="py-2 pr-3">
         <div className="flex max-w-[55vw] items-center gap-2 sm:max-w-[26rem]">
           <NodeRef run={run} className="shrink-0" />
-          {run.generation > 1 && <span className="mono shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-muted" title="generation: a rerun of the node">gen {run.generation}</span>}
-          <span className="min-w-0 truncate">{run.node_title}</span>
+          {run.run.generation > 1n && <span className="mono shrink-0 rounded-sm bg-surface-3 px-1 text-[10px] text-muted" title="generation: a rerun of the node">gen {Number(run.run.generation)}</span>}
+          <span className="min-w-0 truncate">{run.node.title}</span>
           <span className="shrink-0 sm:hidden"><StatusBadge run={run} /></span>
         </div>
         <div className="mt-1 flex items-center gap-2">
@@ -142,7 +145,7 @@ function HistoryRow({ run }: { run: Run }) {
       <td className="hidden py-2 pr-3 sm:table-cell"><StatusBadge run={run} /></td>
       <td className="hidden py-2 pr-3 md:table-cell"><OutcomeLine run={run} /></td>
       <td className="mono py-2 pr-3 text-right whitespace-nowrap">{fmtDuration(durationMs(run))}</td>
-      <td className="mono hidden py-2 text-right sm:table-cell">{u.of(run.step_runs)}</td>
+      <td className="mono hidden py-2 text-right sm:table-cell">{u.of(run.stepRuns)}</td>
       <td className="hidden py-2 pl-3 lg:table-cell">
         {o.pr && (
           <a href={o.pr} target="_blank" rel="noreferrer" className="mono flex items-center gap-1 text-[11px] text-muted hover:text-text">
@@ -156,12 +159,12 @@ function HistoryRow({ run }: { run: Run }) {
 
 // What the run came to, in one line: the step it died at and how many
 // tries it took, or the rounds it needed to land.
-export function OutcomeLine({ run, className }: { run: Run; className?: string }) {
-  const o = outcome(run);
+export function OutcomeLine({ run, className }: { run: ConsoleRun; className?: string }) {
+  const o = outcome(run.run, run.stepRuns);
   const ws = o.step ? run.workflow.steps.find((w) => w.name === o.step) : undefined;
-  if (run.status === "done")
+  if (run.run.status === RunStatus.DONE)
     return <span className={cn("text-muted", className)}>{o.rounds === 1 ? "first round" : `${o.rounds} rounds`}{o.commit && <span className="mono text-faint"> · {o.commit}</span>}</span>;
-  if (run.status === "failed")
+  if (run.run.status === RunStatus.FAILED)
     return (
       <span className={cn("flex items-center gap-1.5 text-bad", className)}>
         {ws && <StepGlyph kind={ws.kind} />}
@@ -196,11 +199,11 @@ function ByNode({ lineages }: { lineages: Lineage[] }) {
       </thead>
       <tbody>
         {lineages.map((l) => (
-          <tr key={l.node_ref} className="border-t border-border align-top hover:bg-surface-2">
+          <tr key={l.nodeRef} className="border-t border-border align-top hover:bg-surface-2">
             <td className="py-2 pr-3">
               <div className="flex max-w-[38vw] items-center gap-2 sm:max-w-[22rem]">
                 <NodeRef run={l.latest} className="shrink-0" />
-                <span className="min-w-0 truncate">{l.node_title}</span>
+                <span className="min-w-0 truncate">{l.nodeTitle}</span>
               </div>
               <div className="mt-1 text-[11px] text-muted">
                 {l.delivered ? <span className="text-ok">delivered</span> : <span className="text-bad">not delivered</span>}
@@ -210,29 +213,29 @@ function ByNode({ lineages }: { lineages: Lineage[] }) {
             <td className="py-2 pr-3">
               <ol className="flex flex-wrap items-center gap-1">
                 {l.generations.map((g, i) => {
-                  const o = outcome(g);
+                  const o = outcome(g.run, g.stepRuns);
                   return (
-                    <li key={g.id} className="flex items-center gap-1">
+                    <li key={g.run.id} className="flex items-center gap-1">
                       {i > 0 && <span className="text-faint">→</span>}
                       <Link
                         to="/runs/$id"
-                        params={{ id: g.id }}
-                        className={cn("flex items-center gap-1.5 rounded-full border px-2 py-0.5 hover:bg-surface-3", g.status === "done" ? "border-ok/40" : g.status === "failed" ? "border-bad/40" : "border-border")}
-                        title={`gen ${g.generation}: ${g.status}${o.step ? ` at ${o.step}` : ""} · ${fmtDuration(durationMs(g))} · ${u.of(g.step_runs)}`}
+                        params={{ id: g.run.id }}
+                        className={cn("flex items-center gap-1.5 rounded-full border px-2 py-0.5 hover:bg-surface-3", g.run.status === RunStatus.DONE ? "border-ok/40" : g.run.status === RunStatus.FAILED ? "border-bad/40" : "border-border")}
+                        title={`gen ${Number(g.run.generation)}: ${g.run.status}${o.step ? ` at ${o.step}` : ""} · ${fmtDuration(durationMs(g))} · ${u.of(g.stepRuns)}`}
                       >
-                        <span className="mono text-[10px] text-faint">g{g.generation}</span>
+                        <span className="mono text-[10px] text-faint">g{Number(g.run.generation)}</span>
                         <StatusBadge run={g} />
                         {o.step && <span className="hidden text-muted sm:inline">at {o.step}</span>}
-                        {g.status === "done" && o.rounds > 1 && <span className="text-faint">{o.rounds} rounds</span>}
+                        {g.run.status === RunStatus.DONE && o.rounds > 1 && <span className="text-faint">{o.rounds} rounds</span>}
                       </Link>
                     </li>
                   );
                 })}
               </ol>
             </td>
-            <td className="mono hidden py-2 pr-3 text-muted whitespace-nowrap md:table-cell">{l.latest.ended_at ? `${dayLabel(dayOf(l.latest.ended_at))} ${clock(l.latest.ended_at)}` : "—"}</td>
+            <td className="mono hidden py-2 pr-3 text-muted whitespace-nowrap md:table-cell">{l.latest.run.endedAt ? `${dayLabel(dayOf(toMs(l.latest.run.endedAt)))} ${clock(toMs(l.latest.run.endedAt))}` : "—"}</td>
             <td className="mono hidden py-2 pr-3 text-right whitespace-nowrap sm:table-cell">{fmtDuration(l.wallMs)}</td>
-            <td className="mono hidden py-2 text-right sm:table-cell">{u.of(l.generations.flatMap((g) => g.step_runs))}</td>
+            <td className="mono hidden py-2 text-right sm:table-cell">{u.of(l.generations.flatMap((g) => g.stepRuns))}</td>
           </tr>
         ))}
       </tbody>

@@ -1,0 +1,31 @@
+# Generates TypeScript types and Connect-ES v2 clients for the two upstream
+# contracts steading reads (see docs/adrs/003). protoc-gen-es alone is
+# enough: Connect-ES v2 emits services as GenService descriptors from the
+# same plugin, so there is no separate protoc-gen-connect-es step.
+#
+# `types:` on each input is load-bearing, not cosmetic: mill's single `proto`
+# buf module bundles mill/v1, harness/v1, contract, and a vendored (drifted)
+# copy of dagger/v1 together. Without the filter all four would land in
+# web/src/gen, including the vendored dagger/v1 copy ADR-003 says not to
+# repeat. harness.v1 stays in the mill filter because mill.v1 is not
+# self-contained without it (StepRun.exit, Evidence.exit, CheckResult.exit
+# are harness.v1.ProcessExit; Activity.usage/heartbeat are
+# harness.v1.Usage/Heartbeat) — excluding it would generate mill_pb.ts files
+# with unresolved imports.
+version: v2
+plugins:
+  - local: protoc-gen-es
+    out: web/src/gen
+    opt: target=ts
+inputs:
+  - git_repo: https://github.com/steading-ai/mill
+    ref: b2f314b0b6bdca9b08aa2a0281731cb258d207e3
+    subdir: proto
+    types:
+      - mill.v1
+      - harness.v1
+  - git_repo: https://github.com/steading-ai/dagger
+    ref: 3798917a514226cf7669e51188bff63024dc5818
+    subdir: proto
+    types:
+      - dagger.v1

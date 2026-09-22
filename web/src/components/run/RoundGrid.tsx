@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { MoveLeft } from "lucide-react";
-import type { Run } from "@/fake/types";
+import { FindingSeverity, OnFailureKind, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { rounds } from "@/domain/rounds";
+import { stepRunsOf } from "@/domain/history";
 import { StepCard } from "./StepCard";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
@@ -10,13 +12,13 @@ import { cn } from "@/components/ui/cn";
 // The grid view: columns are the workflow's steps, rows are rounds. A revise
 // is a row between them: an arrow from the failing step back to its target,
 // so the span that was thrown away is the empty cells to its right.
-export function RoundGrid({ run }: { run: Run }) {
-  const rs = rounds(run);
+export function RoundGrid({ run }: { run: ConsoleRun }) {
+  const rs = rounds(run.stepRuns);
   const steps = run.workflow.steps;
   const col = (name: string) => steps.findIndex((s) => s.name === name);
   // A step that only ever ran once, and once only in round 1, is setup: it
   // gets a narrow column so the loop is what fills the width.
-  const attemptsOf = (name: string) => run.step_runs.filter((s) => s.step_name === name).length;
+  const attemptsOf = (name: string) => stepRunsOf(run, name).length;
   const firstLoop = steps.findIndex((s) => attemptsOf(s.name) > 1);
   const narrow = (i: number) => firstLoop > 0 && i < firstLoop;
   const cols = `minmax(72px,auto) ${steps.map((_, i) => (narrow(i) ? "minmax(92px, 92px)" : "minmax(150px, 1fr)")).join(" ")}`;
@@ -39,7 +41,7 @@ export function RoundGrid({ run }: { run: Run }) {
           <div key={s.name} data-col={i} className="flex min-w-0 items-center gap-1.5 border-b border-border pb-1.5 text-[11px] text-muted">
             <StepGlyph kind={s.kind} className="text-faint" />
             <span className="truncate">{s.name}</span>
-            {s.on_failure && <span className="ml-auto truncate text-[10px] text-faint" title={`on_failure: ${s.on_failure}`}>↩ {s.on_failure.split(" ")[1]}</span>}
+            {s.onFailure?.kind === OnFailureKind.REVISE && <span className="ml-auto truncate text-[10px] text-faint" title={`on failure: revise ${s.onFailure.reviseTarget}`}>↩ {s.onFailure.reviseTarget}</span>}
           </div>
         ))}
 
@@ -52,18 +54,18 @@ export function RoundGrid({ run }: { run: Run }) {
                 <div
                   data-testid={`revise-${r.index}`}
                   className="flex items-center"
-                  style={{ gridRow: revise, gridColumn: `${col(target.step_name) + 2} / ${col(cause.step_name) + 3}` }}
+                  style={{ gridRow: revise, gridColumn: `${col(target.stepRun?.stepName ?? "") + 2} / ${col(cause.stepRun?.stepName ?? "") + 3}` }}
                 >
                   <Link
                     to="/runs/$id/steps/$stepRunId"
-                    params={{ id: run.id, stepRunId: cause.id }}
+                    params={{ id: run.run.id, stepRunId: cause.stepRun?.id ?? "" }}
                     search={(prev) => prev}
                     className="flex w-full items-center gap-2 rounded-md border border-dashed border-bad/50 bg-bad-soft/30 px-2 py-1 text-[11px] text-bad hover:border-bad"
                   >
                     <MoveLeft className="size-3.5 shrink-0" />
                     <span className="whitespace-nowrap">
-                      revise {target.step_name} ← {cause.step_name}/{cause.attempt}
-                      {cause.evidence?.kind === "verdict" && `: ${cause.evidence.findings.filter((f) => f.severity === "blocking").length} blocking`}
+                      revise {target.stepRun?.stepName} ← {cause.stepRun?.stepName}/{Number(cause.stepRun?.attempt ?? 0)}
+                      {cause.evidence?.value.case === "verdict" && `: ${cause.evidence.value.value.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).length} blocking`}
                     </span>
                     <span className="ml-auto h-px flex-1 border-t border-dashed border-bad/50" />
                   </Link>
@@ -74,11 +76,11 @@ export function RoundGrid({ run }: { run: Run }) {
                 {r.live && <span className="text-[10px]">live</span>}
               </div>
               {steps.map((ws, ci) => {
-                const attempts = r.steps.filter((s) => s.step_name === ws.name);
+                const attempts = r.steps.filter((s) => s.stepRun?.stepName === ws.name);
                 return (
                   <div key={ws.name} style={{ gridRow: at, gridColumn: ci + 2 }} className={cn("flex min-h-12 flex-col gap-1 rounded-md", !attempts.length && "border border-dashed border-border/60")}>
                     {attempts.map((s) => (
-                      <StepCard key={s.id} run={run} s={s} compact={narrow(ci) ? "narrow" : true} dim={s.status === "superseded"} />
+                      <StepCard key={s.stepRun?.id} run={run} s={s} compact={narrow(ci) ? "narrow" : true} dim={s.stepRun?.status === StepRunStatus.SUPERSEDED} />
                     ))}
                   </div>
                 );

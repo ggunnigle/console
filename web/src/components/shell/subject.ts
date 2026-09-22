@@ -1,6 +1,8 @@
 import { useMatches, useLocation } from "@tanstack/react-router";
 import { runs } from "@/fake/fleet";
-import { rounds } from "@/domain/rounds";
+import { findStepRun } from "@/fake/run";
+import { rounds, runStatusLabel, statusLabel } from "@/domain/rounds";
+import { decisionLabel, evidenceLabel } from "@/domain/explain";
 
 // What the operator is looking at, derived from the router on every screen.
 // This is the system message the assistant drawer sends with each turn
@@ -21,19 +23,23 @@ export function useSubject(): Subject {
 
   if (params.stepRunId && params.id && runs[params.id]) {
     const run = runs[params.id];
-    const s = run.step_runs.find((x) => x.id === params.stepRunId);
-    if (s) {
-      const round = rounds(run).find((r) => r.steps.includes(s));
-      const ws = run.workflow.steps.find((w) => w.name === s.step_name);
+    const sd = findStepRun(run, params.stepRunId);
+    const s = sd?.stepRun;
+    if (sd && s) {
+      const round = rounds(run.stepRuns).find((r) => r.steps.includes(sd));
+      const ws = run.workflow.steps.find((w) => w.name === s.stepName);
+      const evidenceKind = sd.evidence?.kind;
       return {
         screen: "step run",
         path,
         facts: [
-          `run ${run.id} for ${run.node_ref} (${run.node_title}), status ${run.status}`,
-          `step ${s.step_name} attempt ${s.attempt}, kind ${s.kind}, status ${s.status}, round ${round?.index}${round?.live ? " (live)" : ""}`,
-          ws?.skill ? `skill ${ws.skill}` : undefined,
-          s.session_name ? `session ${s.session_name} (${s.session_id})` : undefined,
-          s.evidence ? `evidence ${s.evidence.kind}${s.evidence.kind === "verdict" ? `: ${s.evidence.decision}` : ""}` : "no evidence yet",
+          `run ${run.run.id} for ${run.node.reference} (${run.node.title}), status ${runStatusLabel[run.run.status]}`,
+          `step ${s.stepName} attempt ${s.attempt}, kind ${s.kind}, status ${statusLabel[s.status]}, round ${round?.index}${round?.live ? " (live)" : ""}`,
+          ws?.skill ? `skill ${ws.skill.name}` : undefined,
+          sd.session?.name ? `session ${sd.session.name} (${sd.session.id})` : undefined,
+          sd.evidence
+            ? `evidence ${evidenceLabel[sd.evidence.kind]}${sd.evidence.value?.case === "verdict" ? `: ${decisionLabel[sd.evidence.value.value.decision]}` : ""}`
+            : "no evidence yet",
           `tab ${search.tab ?? "transcript"}`,
         ].filter((x): x is string => !!x),
       };
@@ -41,13 +47,14 @@ export function useSubject(): Subject {
   }
   if (params.id && runs[params.id]) {
     const run = runs[params.id];
-    const rs = rounds(run);
+    const rs = rounds(run.stepRuns);
+    const cause = rs.at(-1)!.cause?.stepRun;
     return {
       screen: "run",
       path,
       facts: [
-        `run ${run.id} for ${run.node_ref} (${run.node_title}), status ${run.status}, workflow ${run.workflow.name}@${run.workflow.version.slice(0, 7)}`,
-        `${rs.length} rounds; live round ${rs.at(-1)!.index} opened by ${rs.at(-1)!.cause ? `${rs.at(-1)!.cause!.step_name}/${rs.at(-1)!.cause!.attempt}` : "the start of the run"}`,
+        `run ${run.run.id} for ${run.node.reference} (${run.node.title}), status ${runStatusLabel[run.run.status]}, workflow ${run.workflow.name}@${run.workflow.version.slice(0, 7)}`,
+        `${rs.length} rounds; live round ${rs.at(-1)!.index} opened by ${cause ? `${cause.stepName}/${cause.attempt}` : "the start of the run"}`,
         `view ${search.view ?? "rounds"}`,
       ],
     };

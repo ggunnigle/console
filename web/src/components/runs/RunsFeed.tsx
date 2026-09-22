@@ -1,12 +1,14 @@
-import type { Run } from "@/fake/types";
-import { needLabel, needOrder, type Explanation } from "@/domain/explain";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
+import { needLabel, needOrder, parkedReasonLabel, type Explanation } from "@/domain/explain";
+import { runStatusLabel } from "@/domain/rounds";
 import { StepStrip } from "./StepStrip";
 import { NodeRef, Where, GateAsk, Meta, explained, elapsed } from "./shared";
 import { cn } from "@/components/ui/cn";
 
 // B. The explain feed: one card per run, headlined by the sentence, grouped
 // by what it needs. Oldest first within a group, as the inbox sorts.
-export function RunsFeed({ runs }: { runs: Run[] }) {
+export function RunsFeed({ runs }: { runs: ConsoleRun[] }) {
   const cards = runs.map((run) => ({ run, e: explained(run) })).sort((a, b) => elapsed(b.run) - elapsed(a.run));
   const groups = needOrder.map((need) => ({ need, cards: cards.filter((c) => c.e.need === need) })).filter((g) => g.cards.length);
   return (
@@ -18,7 +20,7 @@ export function RunsFeed({ runs }: { runs: Run[] }) {
             {needLabel[g.need]} <span className="mono">{g.cards.length}</span>
           </h2>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-2 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
-            {g.cards.map(({ run, e }) => <Card key={run.id} run={run} e={e} />)}
+            {g.cards.map(({ run, e }) => <Card key={run.run.id} run={run} e={e} />)}
           </div>
         </section>
       ))}
@@ -28,25 +30,25 @@ export function RunsFeed({ runs }: { runs: Run[] }) {
 
 // The sentence's lead: the status, then "waiting on" unless the status
 // already says so.
-function lead(status: Run["status"], parked?: string): string {
+function lead(status: RunStatus, parked?: string): string {
   switch (status) {
-    case "waiting": return "is waiting on";
-    case "parked": return `is parked on ${parked}, waiting on`;
-    case "selecting": return "is selecting, waiting on";
-    case "failed": return "failed, waiting on";
-    case "done": return "is done";
-    case "abandoned": return "was abandoned";
-    default: return `is ${status}, waiting on`;
+    case RunStatus.WAITING: return "is waiting on";
+    case RunStatus.PARKED: return `is parked on ${parked}, waiting on`;
+    case RunStatus.SELECTING: return "is selecting, waiting on";
+    case RunStatus.FAILED: return "failed, waiting on";
+    case RunStatus.DONE: return "is done";
+    case RunStatus.ABANDONED: return "was abandoned";
+    default: return `is ${runStatusLabel[status]}, waiting on`;
   }
 }
 
-function Card({ run, e }: { run: Run; e: Explanation }) {
+function Card({ run, e }: { run: ConsoleRun; e: Explanation }) {
   return (
     <article className={cn("rounded-md border border-border bg-surface p-3", e.need === "person" && "border-wait/40", e.need === "stalled" && "border-bad/40", e.need === "ended" && "opacity-70")}>
       <p className="text-sm leading-snug">
-        <NodeRef run={run} /> <span className="text-muted">{e.need === "ended" && run.status === "failed" ? "failed, rerun as a later generation" : lead(run.status, e.parkedReason)}</span> {e.waiting}
+        <NodeRef run={run} /> <span className="text-muted">{e.need === "ended" && run.run.status === RunStatus.FAILED ? "failed, rerun as a later generation" : lead(run.run.status, e.parkedReason !== undefined ? parkedReasonLabel[e.parkedReason] : undefined)}</span> {e.waiting}
       </p>
-      <p className="mt-0.5 truncate text-xs text-muted">{run.node_title}</p>
+      <p className="mt-0.5 truncate text-xs text-muted">{run.node.title}</p>
       {e.gate && <GateAsk e={e} className="mt-2" />}
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <StepStrip run={run} />

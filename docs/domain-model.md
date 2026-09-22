@@ -13,6 +13,8 @@ The record is split by design: dagger is the authority on nodes, leases, and gat
 
 Not everything named in this document is on the wire today. The console's design filed what it needs against each service, and this document is written for the contracts as they will be when those land: dagger's `WhoAmI`, `SpendSeries`, artifact bytes, rollup counts, and dollars on its totals; mill's tailnet transport, `WatchRuns`, `Logs`, `ListRuns`, cost buckets with dollars, and credential health. Until a given one lands, the screen that needs it shows what the wire has, tokens where dollars are named, and says so.
 
+Four of mill's filed facts feed the runs index, its history, the workflows page and the workers page: `WatchRuns` carries a cursor and a bounded replay window, the ledger's change stream. `ListRuns` carries filters, a window, and keyset paging, for ended runs. `Cost` carries a window bucketed by day, with per-step outcome counts. `ModelTotals.usd` carries a dollar figure beside the token counts it already has, from mill's own rate table.
+
 The console holds one principal per service, resolved by the transport (`docs/adrs/001-the-browser-talks-to-each-service.md`). What that principal may do is the service's policy: dagger's Rego, mill's role table. The console asks `WhoAmI` on each (mill has it; dagger's is filed) and shows or hides verbs accordingly; it never decides authorization itself. A verb the service refuses anyway is shown refused, with the service's message.
 
 ## Stored
@@ -71,6 +73,8 @@ Not an entity in either service. `worker_ref` is a string on every run, step run
 
 `human_touched` is shown on the node page and on board cards as a mark that a person has edited the node, because it is the one fact that separates a plan a human shaped from one agents wrote alone.
 
+A **lane** holds the runs whose `worker_ref` is this worker's and whose `status` is `running` or `selecting`. A waiting or parked run has released its lease and is in no lane. An idle worker cannot be shown until mill serves a worker fact: the console has no roster to fall back on.
+
 ### Health
 
 Mill's `HealthResponse`: `version`, `database`, `migration_version`, `migration_wanted`, `detail`. Dagger's is a GET at its health path. The console shows both on the home page. A credential-expiry field on mill's health is filed with the first epic and shown when it lands.
@@ -100,6 +104,16 @@ A retry is not a round. Three failed attempts of one step with no verdict betwee
 
 The **live round** is the last one. Every step run in an earlier round is expected to be `superseded`, `closed`, or `failed`; a `running` step run in a non-live round is a fact worth showing loudly, because the ledger does not expect it.
 
+### Explanation
+
+The sentence `mill explain` prints for a run, "waiting on …", reproduced so the console and the CLI agree. Mill's five cases, from `Run.status`, `RunSummary.current_step`, the workflow step's `evidence` and `retries`, and the latest attempt's `status`: waiting → a human to answer gate `<reference>`; parked → a human to answer park gate `<reference>`; selecting → a workflow to be selected; running, with the current step's latest attempt running → step `<name>` to produce `<evidence>` evidence; running, otherwise → a worker to claim the node and resume at step `<name>`. The gate's `reference` and `title` come from dagger's `GetNode`. The console adds two more, for the cases mill's own sentence leaves as "the run has ended": failed, at the highest generation on a node that is still open (§Attention's rule, not restated here) → a person to rerun or abandon it; ended otherwise → nothing.
+
+The **need** an index sorts a run by is the console's own bucket, not mill's sentence: person, stalled, moving, ended, in that order, oldest first within each.
+
+### Outcome
+
+For an ended run, what it came to: the step it stopped at and the attempts it used, for a run that `failed` or was `abandoned`; the rounds it took, for one that is `done`. From its step runs ordered by `started_at` and §Round.
+
 ### Waterfall
 
 For one run, each step run as a bar from `started_at` to `ended_at` (or now, while running), grouped by round, with its `totals` as tokens by model and its cost as the service reports it. The run's duration is `created_at` to `ended_at`. Gaps between bars are time the run spent outside any step: waiting on a gate, selecting, or between attempts.
@@ -122,6 +136,14 @@ For a project or epic, over a window:
 
 The burndown draws actual against time, with scoped and trend as the two forecasts of what is left. They differ when estimates are wrong, and the gap is the number a planner wants.
 
+### Lineage
+
+For a node, its runs by `generation` ascending: a rerun is a new run on the same node, and the ledger keeps every one. Delivered when the latest generation is `done`. Time and tokens are summed across every generation, because a rerun's cost is the node's, not the generation that finally closed it.
+
+### Funnel
+
+For a workflow version, over a window: per step, the runs that reached it, died at it (their last step run is this step, and the run `failed` or was `abandoned`), retried it (more than one attempt), and the rounds its verdicts opened. From `Cost`'s per-step counts (filed in mill), never computed from `Inspect` per run: reached, died, retried and revises need every step run in the window, which is what `Cost` by step already walks in one pass.
+
 ### Utilisation
 
 For the home page: live runs by worker, step runs started in the window, tokens in the window by model, and the same figures for the previous window. All from `Status`, `Cost`, and `ListRuns` (filed in mill).
@@ -137,12 +159,12 @@ Every subject has exactly one canonical path, and the path carries everything th
 | Projects | `/projects` |
 | Project | `/projects/{slug}` with `?view=epics\|board\|graph` |
 | Node | `/projects/{slug}/nodes/{number}` |
-| Runs | `/runs` with `?project=&status=&worker=&node=&need=` |
-| Run history | `/runs/history` with `?since=&day=&group=day\|node` and the same filters |
+| Runs | `/runs` with `?project=&status=&worker=&node=&need=&unit=usd\|tokens` |
+| Run history | `/runs/history` with `?since=&day=&group=day\|node&limit=&unit=usd\|tokens` and the same filters |
 | Run | `/runs/{id}` |
 | Step run | `/runs/{id}/steps/{step_run_id}` with `?tab=transcript\|evidence\|cost` |
-| Workers | `/workers` and `/workers/{worker_ref}` |
-| Workflows | `/workflows` with `?since=` |
+| Workers | `/workers` and `/workers/{worker_ref}` with `?unit=usd\|tokens` |
+| Workflows | `/workflows` with `?since=&unit=usd\|tokens` |
 | Settings | `/settings` |
 
 A key typed into the command palette resolves `slug#number` to the node's path. A run id resolves to the run's path.

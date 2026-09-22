@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import type { Run } from "@/fake/types";
+import type { ConsoleRun } from "@/domain/run";
 import { position, rounds, type PositionStatus } from "@/domain/rounds";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { Badge, statusTone } from "@/components/ui/Badge";
@@ -22,18 +22,18 @@ const ring: Record<PositionStatus, string> = {
 // attempt; the selected one (on a step page) is underlined. On a phone the
 // pills would take a third of the screen, so it collapses to the current
 // step as a status line and expands on a tap.
-export function Stepper({ run }: { run: Run }) {
+export function Stepper({ run }: { run: ConsoleRun }) {
   const params = useParams({ strict: false }) as { stepRunId?: string };
-  const pos = position(run);
+  const pos = position(run.workflow, run.stepRuns);
   const [expanded, setExpanded] = useState(false);
   const cur = pos.find((p) => p.status === "running" || p.status === "waiting" || p.status === "failed") ?? pos.findLast((p) => p.status === "closed");
-  const live = rounds(run).at(-1)!;
+  const live = rounds(run.stepRuns).at(-1)!;
 
   const pills = (
     <ol data-testid="stepper" className="flex flex-wrap items-center gap-y-1.5 px-4 py-2.5 md:px-5">
       {pos.map((p, i) => {
         const ws = run.workflow.steps[i];
-        const selected = p.latest && p.latest.id === params.stepRunId;
+        const selected = p.latest && p.latest.stepRun?.id === params.stepRunId;
         const inner = (
           <span
             className={cn(
@@ -53,7 +53,7 @@ export function Stepper({ run }: { run: Run }) {
           <li key={p.step} className="flex items-center">
             <HoverCard card={<StepPopover run={run} p={p} />} delay={350}>
               {p.latest ? (
-                <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.id, stepRunId: p.latest.id }} search={(prev) => prev}>
+                <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.run.id, stepRunId: p.latest.stepRun?.id ?? "" }} search={(prev) => prev}>
                   {inner}
                 </Link>
               ) : (
@@ -81,8 +81,8 @@ export function Stepper({ run }: { run: Run }) {
             <>
               <StepGlyph kind={run.workflow.steps.find((w) => w.name === cur.step)!.kind} className="text-muted" />
               <span className="font-medium">{cur.step}</span>
-              {cur.latest && <span className="mono text-faint">#{cur.latest.attempt}</span>}
-              <Badge tone={statusTone(cur.latest?.status ?? "")} dot={cur.status === "running"}>{cur.status === "not_started" ? "" : cur.status}</Badge>
+              {cur.latest && <span className="mono text-faint">#{Number(cur.latest.stepRun?.attempt ?? 0)}</span>}
+              <Badge tone={statusTone(cur.status)} dot={cur.status === "running"}>{cur.status === "not_started" ? "" : cur.status}</Badge>
               <span className="text-faint">step {pos.indexOf(cur) + 1} of {pos.length} · round {live.index}</span>
             </>
           )}

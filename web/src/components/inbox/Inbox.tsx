@@ -131,7 +131,7 @@ function Detail({ item, idx, total, go }: { item: Item; idx: number; total: numb
               <Subject item={item} className="text-base" />
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-faint">
                 <span>{age(item.since)} ago</span>
-                {item.filed_by && <span>· asked by <span className="mono">{item.filed_by}</span></span>}
+                {item.filedBy && <span>· asked by <span className="mono">{item.filedBy}</span></span>}
                 <HoldBadge item={item} />
                 <span className="basis-full text-faint/80">{kindRule[item.kind]}</span>
               </div>

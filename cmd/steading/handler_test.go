@@ -91,7 +91,7 @@ var _ = Describe("the mux", func() {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 			Expect(rec.Header().Get("Content-Security-Policy")).To(Equal(
-				"default-src 'self'; connect-src /mill /dagger; frame-ancestors 'none'",
+				"default-src 'self'; connect-src 'self'; frame-ancestors 'none'",
 			))
 		})
 	})

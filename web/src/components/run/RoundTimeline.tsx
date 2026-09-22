@@ -1,22 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { CornerLeftUp, RotateCcw } from "lucide-react";
-import type { Run } from "@/fake/types";
+import { FindingSeverity, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import type { ConsoleRun } from "@/domain/run";
 import { rounds, fmtDuration, fmtTokens, sumTokens } from "@/domain/rounds";
+import { toMs } from "@/domain/time";
 import { StepCard } from "./StepCard";
 import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
 // The rounds view: the run as a story. One section per round, headed by the
 // verdict that caused it; steps in the order they ran; earlier rounds dimmed.
-export function RoundTimeline({ run }: { run: Run }) {
-  const rs = rounds(run);
+export function RoundTimeline({ run }: { run: ConsoleRun }) {
+  const rs = rounds(run.stepRuns);
   return (
     <div data-testid="view-timeline" className="flex flex-col gap-6">
       {rs.map((r) => {
-        const start = Date.parse(r.steps[0].started_at);
-        const end = r.steps.at(-1)!.ended_at ? Date.parse(r.steps.at(-1)!.ended_at!) : NOW;
+        const start = toMs(r.steps[0].stepRun?.startedAt);
+        const end = r.steps.at(-1)!.stepRun?.endedAt ? toMs(r.steps.at(-1)!.stepRun?.endedAt) : NOW;
         const cause = r.cause;
-        const verdict = cause?.evidence?.kind === "verdict" ? cause.evidence : undefined;
+        const verdict = cause?.evidence?.value.case === "verdict" ? cause.evidence.value.value : undefined;
         return (
           <section key={r.index} data-testid={`round-${r.index}`} className={cn(!r.live && "opacity-90")}>
             <header className="mb-2 flex items-baseline gap-3">
@@ -31,20 +33,20 @@ export function RoundTimeline({ run }: { run: Run }) {
             {cause && (
               <Link
                 to="/runs/$id/steps/$stepRunId"
-                params={{ id: run.id, stepRunId: cause.id }}
+                params={{ id: run.run.id, stepRunId: cause.stepRun?.id ?? "" }}
                 search={(prev) => prev}
                 className="mb-3 flex gap-2 rounded-md border border-bad/30 bg-bad-soft/40 px-3 py-2 text-xs hover:border-bad"
               >
                 <CornerLeftUp className="mt-0.5 size-3.5 shrink-0 text-bad" />
                 <div>
                   <div>
-                    <span className="font-medium text-bad">caused by {cause.step_name}/{cause.attempt}</span>
-                    {verdict && <span className="text-muted"> · {verdict.decision}, {verdict.findings.filter((f) => f.severity === "blocking").length} blocking</span>}
+                    <span className="font-medium text-bad">caused by {cause.stepRun?.stepName}/{Number(cause.stepRun?.attempt ?? 0)}</span>
+                    {verdict && <span className="text-muted"> · {verdict.decision}, {verdict.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).length} blocking</span>}
                     <span className="text-faint"> · reopened implement → review</span>
                   </div>
                   {verdict && (
                     <ul className="mt-1 space-y-0.5 text-muted">
-                      {verdict.findings.filter((f) => f.severity === "blocking").map((f) => (
+                      {verdict.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).map((f) => (
                         <li key={f.criterion}><span className="mono text-faint">{f.criterion}</span> {f.summary}</li>
                       ))}
                     </ul>
@@ -55,14 +57,14 @@ export function RoundTimeline({ run }: { run: Run }) {
 
             <ol className="relative ml-1 flex flex-col gap-2 border-l border-border pl-3 md:ml-2 md:pl-4">
               {r.steps.map((s) => (
-                <li key={s.id} className="relative">
+                <li key={s.stepRun?.id} className="relative">
                   <span
                     className={cn(
                       "absolute top-3.5 -left-[17px] size-2.5 rounded-full border-2 border-bg md:-left-[21px]",
-                      s.status === "running" ? "bg-live live-dot" : s.status === "failed" ? "bg-bad" : s.status === "superseded" ? "bg-superseded" : "bg-ok",
+                      s.stepRun?.status === StepRunStatus.RUNNING ? "bg-live live-dot" : s.stepRun?.status === StepRunStatus.FAILED ? "bg-bad" : s.stepRun?.status === StepRunStatus.SUPERSEDED ? "bg-superseded" : "bg-ok",
                     )}
                   />
-                  <StepCard run={run} s={s} dim={!r.live && s.status === "superseded"} />
+                  <StepCard run={run} s={s} dim={!r.live && s.stepRun?.status === StepRunStatus.SUPERSEDED} />
                 </li>
               ))}
             </ol>
@@ -74,8 +76,8 @@ export function RoundTimeline({ run }: { run: Run }) {
   );
 }
 
-function NotYet({ run }: { run: Run }) {
-  const seen = new Set(run.step_runs.map((s) => s.step_name));
+function NotYet({ run }: { run: ConsoleRun }) {
+  const seen = new Set(run.stepRuns.map((s) => s.stepRun?.stepName));
   const rest = run.workflow.steps.filter((s) => !seen.has(s.name));
   if (!rest.length) return null;
   return (

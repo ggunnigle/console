@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The console's central query over a hand-written workload: what needs me, and what did each run do.
 
-Implements docs/domain-model.md §Derived, in the real field names. Throwaway; under a hundred lines.
+Implements docs/domain-model.md §Derived, in the real field names. Throwaway; kept short.
 """
 import json
 import sys
@@ -74,6 +74,43 @@ def waterfall(run_id):
             print(f"    {s['step_name']}/{s['attempt']:<2} {s['kind']:<11} {s['status']:<10} {str(start)[:-3]:>8}–{str(end)[:-3]:<8} {ev:<8} {totals([s])}{flag}")
 
 
+# --- Explanation (§Derived › Explanation) ----------------------------------------------------
+def current_step(run):
+    names = next(x["steps"] for x in w["workflows"] if x["id"] == run["workflow_id"])
+    by_name = {}
+    for s in sorted((s for s in w["step_runs"] if s["run_id"] == run["id"]), key=lambda s: s["started_at"]):
+        by_name.setdefault(s["step_name"], []).append(s)
+    for name in names:
+        attempts = by_name.get(name, [])
+        if not attempts or attempts[-1]["status"] != "closed":
+            return name, attempts[-1] if attempts else None
+    return None, None
+
+
+def explain(run_id):
+    r = runs[run_id]
+    need, waiting = "moving", ""
+    if r["status"] == "waiting":
+        need, waiting = "person", f"a human to answer gate {nodes[r['gate_node_id']]['reference']}"
+    elif r["status"] == "parked":
+        need = "person"
+        waiting = f"a human to answer park gate {nodes[r['gate_node_id']]['reference']}" if r.get("gate_node_id") else "a human to resume or restart it"
+    elif r["status"] == "selecting":
+        waiting = "a workflow to be selected"
+    elif r["status"] == "running":
+        step, latest = current_step(r)
+        if latest and latest["status"] == "running":
+            waiting = f"step {step} to produce unspecified evidence"
+        else:
+            need, waiting = "stalled", f"a worker to claim the node and resume at step {step}"
+    elif r["status"] == "failed":
+        superseded = any(o["node_ref"] == r["node_ref"] and o["generation"] > r["generation"] for o in w["runs"])
+        need, waiting = ("ended", f"a later generation of {r['node_ref']} answered it") if superseded else ("person", "a person to rerun or abandon it")
+    else:
+        need = "ended"
+    return need, waiting
+
+
 # --- Progress (§Derived › Progress) -----------------------------------------------------------
 def progress(epic_id):
     kids, frontier = [], [epic_id]
@@ -93,6 +130,8 @@ for _, age, kind, key, detail in attention():
 
 for rid in runs:
     waterfall(rid)
+    need, waiting = explain(rid)
+    print(f"EXPLAIN {rid} need={need} waiting={waiting}")
 
 d, t = progress("n-1")
 print(f"\nwidgets#1 progress: {d}/{t} done")

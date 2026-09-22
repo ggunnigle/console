@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { attention } from "@/domain/attention";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import { buildInbox } from "@/domain/attention";
 import { fleet } from "@/fake/fleet";
 import { gates, holds, findings, lostSandbox } from "@/fake/attention";
 import { Inbox } from "@/components/inbox/Inbox";
@@ -13,12 +14,12 @@ export const Route = createFileRoute("/inbox")({
   component: InboxPage,
 });
 
-export const inbox = () => attention({ runs: [...fleet, lostSandbox], gates, holds, findings });
+export const inbox = () => buildInbox({ runs: [...fleet, lostSandbox], gates, holds, findings });
 
 function InboxPage() {
   const { item } = Route.useSearch();
   const items = inbox();
-  const moving = fleet.filter((r) => r.status === "running" || r.status === "selecting").length;
+  const moving = fleet.filter((r) => r.run.status === RunStatus.RUNNING || r.run.status === RunStatus.SELECTING).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={item ? "hidden border-b border-border px-4 pt-3 pb-2 md:block md:px-5" : "border-b border-border px-4 pt-3 pb-2 md:px-5"}>
