@@ -69,11 +69,11 @@ The dependency direction is `routes → domain → gen` and `routes → services
 
 ```
 services/dagger   WatchEvents ──► event.op, node_id, project_id ──► invalidate: node, project lists, inbox
-services/mill     WatchRuns   ──► run_id, step_run_id, op       ──► invalidate: run, runs list, worker, inbox, home
+services/mill     WatchRuns   ──► run_id, step_run_id, op       ──► invalidate: run, runs list, history, worker, workflow, inbox, home
                   Logs(run, step, attempt, after) ──► the step page appends Activity records
 ```
 
-Each watch opens before the screen's first fetch and holds its cursor in memory. Reconnect resumes from the cursor; an expired cursor refetches everything visible and says so. `WatchRuns` polls `Status` on an interval until mill serves the stream, behind the same hook.
+Each watch opens before the screen's first fetch and holds its cursor in memory. Reconnect resumes from the cursor; an expired cursor refetches everything visible and says so. `WatchRuns` polls `Status` on an interval until mill serves the stream, behind the same hook. The runs index, its history, the workflows page and the workers page are all readers of `WatchRuns`: none of them fetches once and sits, and none owns a poll of its own.
 
 ## Security
 

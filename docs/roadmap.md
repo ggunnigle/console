@@ -16,7 +16,7 @@ None of this is steading's code. It is filed against dagger and mill and it is t
 
 One bundle, one binary in two modes, generated clients from pinned protos, the derivations tested against the paper test, the shell, and the browser suite against real services. Then the run page, the step page, and the inbox, in that order, because the run is the product and the gate is the demo.
 
-Home, projects with the readiness board, the node page, the runs index, and the workers list follow from the same clients and the same shell.
+Home, projects with the readiness board, the node page, the runs index, and the workers list follow from the same clients and the same shell. The runs index, its history, the workflows page and the workers page are live from the first poll, no reload and no refresh control (principle 10).
 
 **Done when** the operator opens the console on the tailnet, watches a run advance without a reload, reads a run as rounds with the reviewer's findings beside the attempt they caused, follows a running step, and completes a gate from a phone that restarts the run behind it.
 

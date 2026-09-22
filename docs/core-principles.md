@@ -55,3 +55,9 @@ The same bundle and the same binary serve the tailnet and the laptop. Which one 
 One organization, one operator, one tailnet today. The console shows no organization and asks for none, and every fact it renders is already scoped by the services it reads. A hosted offering is an installation per customer behind a router, and the console does not learn about billing, accounts, or tenancy on the way there.
 
 **Says no to**: An organization switcher. A user table. Billing in the console. Any feature two customers would want to differ on.
+
+## 10. Live first
+
+Every screen reflects the services' current state without a reload. A change in either service reaches every open page through the watch streams, or the poll behind the same hook until a stream exists. The moment a watch goes stale is shown, and a fact the console stopped watching is never shown as current.
+
+**Says no to**: A refresh button or a pull-to-refresh. A page that fetches once on mount. A chart or a count that is a snapshot of when the page opened. A stale indicator that is not shown. A poll owned by a screen rather than by the service module.
