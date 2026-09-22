@@ -12,6 +12,8 @@
 # Test output
 /playwright-report
 /test-results
+/web/playwright-report
+/web/test-results
 *.test
 *.out
 

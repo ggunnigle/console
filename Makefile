@@ -7,7 +7,7 @@
 
 BINARY := steading
 
-.PHONY: all build web-dist lint typecheck-ts test check clean
+.PHONY: all build web-dist lint typecheck-ts test e2e check clean
 
 all: build
 
@@ -38,8 +38,15 @@ test: web-dist
 	go test ./...
 	pnpm --dir web test
 
+# The browser suite: a real postgres, dagger and mill of its own, a
+# scripted run driven to done, and the built binary — against the binary
+# build, not web-dist, since it drives cmd/steading itself.
+# docs/adrs/006-real-services-under-every-test.md.
+e2e: build
+	pnpm --dir web exec playwright test
+
 # The gate before a commit, and what CI runs.
-check: build lint test
+check: build lint test e2e
 
 clean:
 	rm -f $(BINARY)

@@ -1,9 +1,9 @@
 # Tool versions for steading.
 #
 # The console is a Vite bundle served by a Go binary. Every tool below installs
-# through mise alone; the only system package the build assumes is podman,
-# which the browser suite uses to start PostgreSQL for the real dagger and mill
-# services it drives.
+# through mise alone; the browser suite additionally assumes podman (which it
+# uses to start PostgreSQL for the real dagger and mill services it drives) and
+# the dg and mill binaries themselves on PATH, none of which mise pins here.
 
 [tools]
 go = "1.25.7"

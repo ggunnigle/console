@@ -1,0 +1,214 @@
+// Brings up everything the smoke spec reads: postgres, dg serve, mill
+// serve, a bare git repo standing in for a forge (no MILL_ACCEPTANCE_FORGE_URL
+// here, so mill's own "Without a forge" runbook pattern applies — a
+// placeholder vcs_url plus `mill work --origin` pointed at the bare repo),
+// the vendored scripted-feature workflow, one worker that drives a node of
+// it to `done` at zero model cost, and the steading binary itself in local
+// mode. global-teardown.ts undoes all of it.
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { startRun, waitForDone } from "./lib/run";
+import { startServices, stopByPid, stopServices, type Services } from "./services";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(__dirname, "..", "..");
+const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
+const PROJECT = "steading-e2e";
+
+// seedBareRepo makes a bare repository with one commit on main, the
+// smallest thing `git clone` (what mill work --origin does) can check out.
+// The scripted fixture writes its own files via fs.write dispatches, so
+// the seed commit's content does not matter.
+function seedBareRepo(bareRepo: string, workDir: string): void {
+  execFileSync("git", ["init", "--bare", "-q", "-b", "main", bareRepo]);
+  const seed = mkdtempSync(join(workDir, "seed-"));
+  execFileSync("git", ["init", "-q", "-b", "main", seed]);
+  writeFileSync(join(seed, "README.md"), "# steading-e2e scratch\n");
+  execFileSync("git", ["-C", seed, "add", "README.md"]);
+  execFileSync("git", [
+    "-C",
+    seed,
+    "-c",
+    "user.email=e2e@steading.test",
+    "-c",
+    "user.name=steading e2e",
+    "commit",
+    "-q",
+    "-m",
+    "seed",
+  ]);
+  execFileSync("git", ["-C", seed, "remote", "add", "origin", bareRepo]);
+  execFileSync("git", ["-C", seed, "push", "-q", "origin", "main"]);
+  rmSync(seed, { recursive: true, force: true });
+}
+
+export interface State {
+  baseURL: string;
+  nodeRef: string;
+  servicesDir: string;
+  containerName: string;
+  daggerPid: number;
+  millPid: number;
+  steadingPid: number;
+}
+
+// waitForListenAddr reads steading's own startup log line ("steading
+// starting" ... addr=<addr>, cmd/steading/main.go) off stdout — the
+// binary's own onListen hook is a Go-test-only seam, not something a
+// spawned subprocess can reach into.
+function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let out = "";
+    const timer = setTimeout(
+      () => reject(new Error(`steading: no listen address within ${timeoutMs}ms: ${out}`)),
+      timeoutMs,
+    );
+    const onData = (c: Buffer) => {
+      out += c.toString();
+      const m = out.match(/msg="steading starting".*addr=(\S+)/);
+      if (m) {
+        clearTimeout(timer);
+        child.stdout?.off("data", onData);
+        resolve(m[1]);
+      }
+    };
+    child.stdout?.on("data", onData);
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`steading exited ${code} before logging its address: ${out}`));
+    });
+  });
+}
+
+export default async function globalSetup(): Promise<void> {
+  const services: Services = await startServices();
+  let worker: ChildProcess | undefined;
+  let steading: ChildProcess | undefined;
+
+  try {
+    execFileSync("dg", [
+      "admin",
+      "bootstrap",
+      String(process.getuid?.() ?? 0),
+      PROJECT,
+      "--database-url",
+      services.daggerDatabaseURL,
+    ]);
+
+    const bareRepo = join(services.dir, "repo.git");
+    seedBareRepo(bareRepo, services.dir);
+
+    execFileSync("dg", [
+      "project",
+      "create",
+      PROJECT,
+      "--slug",
+      PROJECT,
+      "--vcs-url",
+      "https://github.example.test/steading-e2e/scratch.git",
+      "--socket",
+      services.daggerSocket,
+    ]);
+
+    execFileSync("mill", ["workflow", "push", FIXTURE_DIR, "--socket", services.millSocket, "--scope", "org"], {
+      env: { ...process.env, MILL_ACCEPTANCE: "1" },
+    });
+
+    const created = JSON.parse(
+      execFileSync("dg", [
+        "create",
+        "scripted acceptance fixture",
+        "--body",
+        "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
+        "--socket",
+        services.daggerSocket,
+        "-p",
+        PROJECT,
+      ]).toString(),
+    ) as { nodes: { reference: string }[] };
+    const nodeRef = created.nodes[0].reference;
+
+    worker = spawn(
+      "mill",
+      [
+        "work",
+        "--config",
+        "/dev/null",
+        "--socket",
+        services.millSocket,
+        "--dagger-socket",
+        services.daggerSocket,
+        "--project",
+        PROJECT,
+        "--workflow",
+        "scripted-feature",
+        "--workflow-dir",
+        FIXTURE_DIR,
+        "--origin",
+        bareRepo,
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(services.dir, "workspaces"),
+        "--log-dir",
+        join(services.dir, "logs"),
+        "--concurrency",
+        "1",
+      ],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" }, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let workerOut = "";
+    worker.stdout?.on("data", (c) => (workerOut += c.toString()));
+    worker.stderr?.on("data", (c) => (workerOut += c.toString()));
+    const workerExited = new Promise<never>((_, reject) => {
+      worker!.once("exit", (code) => {
+        if (code !== null && code !== 0) reject(new Error(`mill work exited ${code}:\n${workerOut}`));
+      });
+    });
+
+    const runId = await Promise.race([startRun(services.millSocket, PROJECT, nodeRef, 10000), workerExited]);
+    await Promise.race([waitForDone(services.millSocket, runId as string, 120000), workerExited]);
+
+    // The worker has nothing left to do: the smoke spec only reads what is
+    // already in the ledger, through the steading binary's own proxy.
+    await stopByPid(worker.pid!);
+    worker = undefined;
+
+    steading = spawn(
+      join(REPO_ROOT, "steading"),
+      [
+        "--mode",
+        "local",
+        "--listen",
+        "127.0.0.1:0",
+        "--mill-socket",
+        services.millSocket,
+        "--dagger-socket",
+        services.daggerSocket,
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const addr = await waitForListenAddr(steading, 15000);
+
+    const state: State = {
+      baseURL: `http://${addr}`,
+      nodeRef,
+      servicesDir: services.dir,
+      containerName: services.containerName,
+      daggerPid: services.dagger.pid!,
+      millPid: services.mill.pid!,
+      steadingPid: steading.pid!,
+    };
+    process.env.STEADING_E2E_STATE = JSON.stringify(state);
+    process.env.STEADING_E2E_BASE_URL = state.baseURL;
+  } catch (err) {
+    await Promise.all([
+      worker?.pid ? stopByPid(worker.pid) : undefined,
+      steading?.pid ? stopByPid(steading.pid) : undefined,
+    ]);
+    await stopServices(services);
+    throw err;
+  }
+}
