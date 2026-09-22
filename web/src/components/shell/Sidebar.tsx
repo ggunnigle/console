@@ -1,24 +1,34 @@
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Home, Inbox, FolderKanban, Play, Cpu, Settings, Workflow, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { RunStatus } from "@/gen/mill/v1/mill_pb";
 import { cn } from "@/components/ui/cn";
 import { fleet } from "@/fake/fleet";
 import { inbox } from "@/routes/inbox";
 import { count } from "@/domain/attention";
-
-const ended = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED]);
+import { useTransports } from "@/routes/__root";
+import { useMillWatchState, TERMINAL } from "@/services/mill/watch";
+import { reachabilityOptions, DAGGER_POLL_INTERVAL_MS } from "@/services/dagger/queries";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
   { to: "/inbox", label: "Inbox", icon: Inbox, count: count(inbox()) },
   { to: "/projects", label: "Projects", icon: FolderKanban },
-  { to: "/runs", label: "Runs", icon: Play, count: fleet.filter((r) => !ended.has(r.run.status)).length },
+  { to: "/runs", label: "Runs", icon: Play, count: fleet.filter((r) => !TERMINAL.has(r.run.status)).length },
   { to: "/workflows", label: "Workflows", icon: Workflow },
   { to: "/workers", label: "Workers", icon: Cpu },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const transports = useTransports();
+  const { stale: millStale } = useMillWatchState();
+  const daggerOptions = useMemo(() => reachabilityOptions(transports.dagger), [transports.dagger]);
+  const dagger = useQuery({
+    ...daggerOptions,
+    refetchInterval: DAGGER_POLL_INTERVAL_MS,
+  });
+
   return (
     <aside
       data-testid="sidebar"
@@ -55,8 +65,8 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </nav>
       {!collapsed && (
         <div className="mt-auto border-t border-border p-3 text-[11px] text-faint">
-          <div className="flex items-center justify-between"><span>dagger</span><span className="text-ok">●</span></div>
-          <div className="flex items-center justify-between"><span>mill</span><span className="text-ok">●</span></div>
+          <div className="flex items-center justify-between"><span>dagger</span><span className={dagger.isError ? "text-danger" : "text-ok"}>●</span></div>
+          <div className="flex items-center justify-between"><span>mill</span><span className={millStale ? "text-danger" : "text-ok"}>●</span></div>
           <div className="mt-2 truncate mono">ivy@sunbeam · tailnet</div>
         </div>
       )}
