@@ -1,27 +1,33 @@
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from "react";
-import type { Client } from "@connectrpc/connect";
+import { Code, ConnectError, type Client } from "@connectrpc/connect";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { StoreService } from "@/gen/mill/v1/store_pb";
-import { RunStatus, type RunSummary } from "@/gen/mill/v1/mill_pb";
-import { runKey, runsKey, workerKey, inboxKey, homeKey } from "./queries";
+import { runKey, runsKey, inboxKey, homeKey, historyKey, workflowsKey } from "./queries";
 
-// docs/adrs/004: mill does not serve WatchRuns yet, so this polls Status on
-// MILL_POLL_INTERVAL_MS and diffs the result to decide what to invalidate.
-// When mill serves WatchRuns, only tick()'s body changes — consume the
-// stream's run_id/step_run_id/op instead of diffing two Status responses —
-// ready, stale, and the invalidation calls below stay the same, and so do
-// useMillWatch's and whenReady()'s callers.
+// docs/adrs/004: watch.ts reads mill's WatchRuns stream. It opens the
+// stream at the held cursor, takes the opening position from the stream's
+// first message, and invalidates by the rules below on each event. A
+// dropped stream reconnects from the last cursor with jittered backoff and
+// marks the position stale meanwhile; a cursor mill has expired invalidates
+// everything, resubscribes from now, and flags resynced for one render.
 
-export const MILL_POLL_INTERVAL_MS = 3000;
+const BACKOFF_BASE_MS = 500;
+const BACKOFF_CAP_MS = 15_000;
+const BACKOFF_JITTER = 0.3;
 
-// A run blocked on something a human or operator must act on.
-export const ATTENTION = new Set([RunStatus.WAITING, RunStatus.PARKED, RunStatus.FAILED]);
-// A run that will not change again.
-export const TERMINAL = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED]);
+const WORKER_PREFIX: QueryKey = ["worker"];
+
+// Ops that put a run into or take it out of needing operator attention.
+const ATTENTION_OPS = new Set(["mark_waiting", "park", "failed", "resume", "reopen", "rerun", "done", "abandoned", "cancel_requested"]);
+// Ops after which a run will not change again.
+const TERMINAL_OPS = new Set(["done", "failed", "abandoned"]);
+// Worker-lifecycle ops that carry no step_run_id but still concern a worker.
+const WORKER_OPS = new Set(["record_workspace", "finish_workspace"]);
 
 export interface WatchState {
   ready: boolean;
   stale: boolean;
+  resynced: boolean;
 }
 
 export interface MillWatchEngine {
@@ -33,19 +39,18 @@ export interface MillWatchEngine {
 }
 
 interface CreateMillWatchOptions {
-  client: Pick<Client<typeof StoreService>, "status">;
+  client: Pick<Client<typeof StoreService>, "watchRuns">;
   queryClient: Pick<QueryClient, "invalidateQueries">;
-  intervalMs?: number;
 }
 
-export function createMillWatch({
-  client,
-  queryClient,
-  intervalMs = MILL_POLL_INTERVAL_MS,
-}: CreateMillWatchOptions): MillWatchEngine {
-  let state: WatchState = { ready: false, stale: false };
-  let previous: RunSummary[] | undefined;
-  let timer: ReturnType<typeof setInterval> | undefined;
+export function createMillWatch({ client, queryClient }: CreateMillWatchOptions): MillWatchEngine {
+  let state: WatchState = { ready: false, stale: false, resynced: false };
+  let cursor = "";
+  let stopped = true;
+  let controller: AbortController | undefined;
+  let backoff = BACKOFF_BASE_MS;
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  let resyncTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   const waiters: (() => void)[] = [];
 
@@ -58,79 +63,100 @@ export function createMillWatch({
     void queryClient.invalidateQueries({ queryKey: key });
   }
 
-  function diffAndInvalidate(prev: RunSummary[] | undefined, curr: RunSummary[]) {
-    const prevById = new Map((prev ?? []).map((summary) => [summary.run!.id, summary]));
-    const currById = new Map(curr.map((summary) => [summary.run!.id, summary]));
-
-    let runsChanged = false;
-    let homeChanged = false;
-    let inboxChanged = false;
-    const workersChanged = new Set<string>();
-
-    for (const [id, now] of currById) {
-      const was = prevById.get(id);
-      if (!was) {
-        runsChanged = true;
-        homeChanged = true;
-        if (ATTENTION.has(now.run!.status)) inboxChanged = true;
-        continue;
-      }
-
-      const statusChanged = was.run!.status !== now.run!.status;
-      const stepChanged = was.currentStep !== now.currentStep;
-      const wasUpdatedAt = was.run!.updatedAt;
-      const nowUpdatedAt = now.run!.updatedAt;
-      const updatedAtChanged =
-        wasUpdatedAt?.seconds !== nowUpdatedAt?.seconds || wasUpdatedAt?.nanos !== nowUpdatedAt?.nanos;
-      if (!statusChanged && !stepChanged && !updatedAtChanged) continue;
-
-      invalidate(runKey(id));
-      runsChanged = true;
-      if (stepChanged) workersChanged.add(now.run!.workerRef);
-
-      const wasAttention = ATTENTION.has(was.run!.status);
-      const nowAttention = ATTENTION.has(now.run!.status);
-      if (wasAttention !== nowAttention) inboxChanged = true;
-
-      const wasTerminal = TERMINAL.has(was.run!.status);
-      const nowTerminal = TERMINAL.has(now.run!.status);
-      if (wasTerminal !== nowTerminal) homeChanged = true;
+  function invalidateForEvent(op: string, runId: string, stepRunId: string) {
+    invalidate(runKey(runId));
+    invalidate(runsKey());
+    if (stepRunId !== "" || WORKER_OPS.has(op)) invalidate(WORKER_PREFIX);
+    if (ATTENTION_OPS.has(op)) {
+      invalidate(inboxKey());
+      invalidate(homeKey());
     }
-
-    for (const id of prevById.keys()) {
-      if (!currById.has(id)) runsChanged = true;
+    if (TERMINAL_OPS.has(op)) {
+      invalidate(historyKey());
+      invalidate(workflowsKey());
     }
-
-    if (runsChanged) invalidate(runsKey());
-    if (homeChanged) invalidate(homeKey());
-    if (inboxChanged) invalidate(inboxKey());
-    for (const ref of workersChanged) invalidate(workerKey(ref));
   }
 
-  async function tick() {
-    try {
-      const response = await client.status({});
-      diffAndInvalidate(previous, response.runs);
-      previous = response.runs;
-      const wasReady = state.ready;
-      if (!state.ready || state.stale) setState({ ready: true, stale: false });
-      if (!wasReady) {
-        for (const resolve of waiters.splice(0)) resolve();
+  function markReady() {
+    const wasReady = state.ready;
+    if (!state.ready || state.stale) setState({ ...state, ready: true, stale: false });
+    if (!wasReady) {
+      for (const resolve of waiters.splice(0)) resolve();
+    }
+  }
+
+  function resync() {
+    void queryClient.invalidateQueries({});
+    cursor = "";
+    backoff = BACKOFF_BASE_MS;
+    setState({ ...state, stale: false, resynced: true });
+    resyncTimer = setTimeout(() => {
+      resyncTimer = undefined;
+      if (!stopped) setState({ ...state, resynced: false });
+    }, 0);
+  }
+
+  function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = undefined;
+        resolve();
+      }, ms);
+    });
+  }
+
+  async function handleDrop() {
+    if (!state.stale) setState({ ...state, stale: true });
+    const jitter = backoff * BACKOFF_JITTER * (Math.random() * 2 - 1);
+    const delay = Math.max(0, backoff + jitter);
+    backoff = Math.min(backoff * 2, BACKOFF_CAP_MS);
+    await sleep(delay);
+  }
+
+  async function run(signal: AbortSignal) {
+    while (!stopped) {
+      try {
+        let first = true;
+        for await (const response of client.watchRuns({ cursor }, { signal })) {
+          if (response.event) {
+            const { op, runId, stepRunId } = response.event;
+            invalidateForEvent(op, runId, stepRunId);
+          }
+          cursor = response.cursor;
+          if (first) {
+            first = false;
+            backoff = BACKOFF_BASE_MS;
+            markReady();
+          }
+        }
+        if (stopped) return;
+        await handleDrop();
+      } catch (err) {
+        if (stopped) return;
+        if (ConnectError.from(err).code === Code.FailedPrecondition) {
+          resync();
+        } else {
+          await handleDrop();
+        }
       }
-    } catch {
-      if (!state.stale) setState({ ...state, stale: true });
     }
   }
 
   return {
     start() {
-      if (timer !== undefined) return;
-      void tick();
-      timer = setInterval(() => void tick(), intervalMs);
+      if (!stopped) return;
+      stopped = false;
+      controller = new AbortController();
+      void run(controller.signal);
     },
     stop() {
-      clearInterval(timer);
-      timer = undefined;
+      stopped = true;
+      controller?.abort();
+      controller = undefined;
+      clearTimeout(reconnectTimer);
+      reconnectTimer = undefined;
+      clearTimeout(resyncTimer);
+      resyncTimer = undefined;
     },
     whenReady() {
       if (state.ready) return Promise.resolve();
@@ -149,9 +175,9 @@ export function createMillWatch({
 // The one place a MillWatchEngine is mounted: useMillWatch owns it, starts
 // it on mount and stops it on unmount. Every other consumer reads its state
 // through MillWatchContext/useMillWatchState instead of calling this again
-// — a second call would open a second poll of mill.
+// — a second call would open a second stream of mill.
 export function useMillWatch(
-  client: Pick<Client<typeof StoreService>, "status">,
+  client: Pick<Client<typeof StoreService>, "watchRuns">,
   queryClient: Pick<QueryClient, "invalidateQueries">,
 ): WatchState {
   const engineRef = useRef<MillWatchEngine | undefined>(undefined);
@@ -168,7 +194,7 @@ export function useMillWatch(
   return useSyncExternalStore(engine.subscribe, engine.getState);
 }
 
-export const MillWatchContext = createContext<WatchState>({ ready: false, stale: false });
+export const MillWatchContext = createContext<WatchState>({ ready: false, stale: false, resynced: false });
 
 export function useMillWatchState(): WatchState {
   return useContext(MillWatchContext);

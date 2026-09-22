@@ -7,7 +7,8 @@ import { fleet } from "@/fake/fleet";
 import { inbox } from "@/routes/inbox";
 import { count } from "@/domain/attention";
 import { useTransports } from "@/routes/__root";
-import { useMillWatchState, TERMINAL } from "@/services/mill/watch";
+import { useMillWatchState } from "@/services/mill/watch";
+import { TERMINAL } from "@/services/mill/queries";
 import { reachabilityOptions, DAGGER_POLL_INTERVAL_MS } from "@/services/dagger/queries";
 
 const nav = [
@@ -22,7 +23,8 @@ const nav = [
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const transports = useTransports();
-  const { stale: millStale } = useMillWatchState();
+  const { stale: millStale, resynced: millResynced } = useMillWatchState();
+  const millStatus = millResynced ? "resynced" : millStale ? "stale" : "ok";
   const daggerOptions = useMemo(() => reachabilityOptions(transports.dagger), [transports.dagger]);
   const dagger = useQuery({
     ...daggerOptions,
@@ -66,7 +68,13 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       {!collapsed && (
         <div className="mt-auto border-t border-border p-3 text-[11px] text-faint">
           <div className="flex items-center justify-between"><span>dagger</span><span className={dagger.isError ? "text-bad" : "text-ok"}>●</span></div>
-          <div className="flex items-center justify-between"><span>mill</span><span className={millStale ? "text-bad" : "text-ok"}>●</span></div>
+          <div className="flex items-center justify-between">
+            <span>mill</span>
+            <span className="flex items-center gap-1">
+              {millStatus !== "ok" && <span>{millStatus}</span>}
+              <span className={millStatus === "stale" ? "text-bad" : "text-ok"}>●</span>
+            </span>
+          </div>
           <div className="mt-2 truncate mono">ivy@sunbeam · tailnet</div>
         </div>
       )}
