@@ -3,6 +3,10 @@ import { createConnectQueryKey, createQueryOptions } from "@connectrpc/connect-q
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { QueryKey } from "@tanstack/react-query";
 import { StoreService, type GetWorkflowRequestSchema } from "@/gen/mill/v1/store_pb";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+
+// A run that will not change again.
+export const TERMINAL = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED]);
 
 // Key builders never carry a transport: createConnectQueryKey only adds a
 // transport component when one is passed in, and these are used as
@@ -28,17 +32,20 @@ export function runsKey(): QueryKey {
   return RUNS_KEY;
 }
 
-// workerKey, inboxKey, and homeKey are a forward contract: no RPC in this
-// node backs a worker, inbox, or home query yet, so these are plain literal
-// keys rather than connect-query keys. Whichever node builds those screens'
-// queries must start their query keys with these same literals, or the
-// invalidation watch.ts issues for them becomes a silent no-op.
+// workerKey, inboxKey, homeKey, historyKey, and workflowsKey are a forward
+// contract: no RPC in this node backs a worker, inbox, home, history, or
+// workflows query yet, so these are plain literal keys rather than
+// connect-query keys. Whichever node builds those screens' queries must
+// start their query keys with these same literals, or the invalidation
+// watch.ts issues for them becomes a silent no-op.
 export function workerKey(ref: string): QueryKey {
   return ["worker", ref];
 }
 
 const INBOX_KEY: QueryKey = ["inbox"];
 const HOME_KEY: QueryKey = ["home"];
+const HISTORY_KEY: QueryKey = ["history"];
+const WORKFLOWS_KEY: QueryKey = ["workflows"];
 
 export function inboxKey(): QueryKey {
   return INBOX_KEY;
@@ -46,6 +53,14 @@ export function inboxKey(): QueryKey {
 
 export function homeKey(): QueryKey {
   return HOME_KEY;
+}
+
+export function historyKey(): QueryKey {
+  return HISTORY_KEY;
+}
+
+export function workflowsKey(): QueryKey {
+  return WORKFLOWS_KEY;
 }
 
 export function statusOptions(transport: Transport) {

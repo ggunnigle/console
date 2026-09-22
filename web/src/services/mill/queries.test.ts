@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { runKey, runsKey, workerKey, inboxKey, homeKey } from "./queries";
+import { RunStatus } from "@/gen/mill/v1/mill_pb";
+import { runKey, runsKey, workerKey, inboxKey, homeKey, historyKey, workflowsKey, TERMINAL } from "./queries";
 
 describe("mill query keys", () => {
   it("runKey is deterministic for the same id", () => {
@@ -20,5 +21,18 @@ describe("mill query keys", () => {
     expect(inboxKey()).toEqual(inboxKey());
     expect(homeKey()).toEqual(homeKey());
     expect(inboxKey()).not.toEqual(homeKey());
+  });
+
+  it("historyKey and workflowsKey are stable and distinct", () => {
+    expect(historyKey()).toEqual(historyKey());
+    expect(workflowsKey()).toEqual(workflowsKey());
+    expect(historyKey()).not.toEqual(workflowsKey());
+  });
+
+  it("TERMINAL holds exactly the statuses a run will not leave", () => {
+    expect(TERMINAL.has(RunStatus.DONE)).toBe(true);
+    expect(TERMINAL.has(RunStatus.FAILED)).toBe(true);
+    expect(TERMINAL.has(RunStatus.ABANDONED)).toBe(true);
+    expect(TERMINAL.has(RunStatus.RUNNING)).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mill/v1/worker.proto.
  */
 export const file_mill_v1_worker: GenFile = /*@__PURE__*/
-  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggEKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0IikKC1Byb2JlUmVzdWx0EgoKAm9rGAEgASgIEg4KBnJlYXNvbhgCIAEoCTJHCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2VCKFomZ2l0aHViLmNvbS9pdnkvbWlsbC9nZW4vbWlsbC92MTttaWxsdjFiBnByb3RvMw");
+  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggEKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0IikKC1Byb2JlUmVzdWx0EgoKAm9rGAEgASgIEg4KBnJlYXNvbhgCIAEoCSIPCg1DbGFpbXNSZXF1ZXN0IkAKDkNsYWltc1Jlc3BvbnNlEgwKBGhvc3QYASABKAkSEAoIcHJvamVjdHMYAiADKAkSDgoGbGFiZWxzGAMgAygJMoIBCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2USOQoGQ2xhaW1zEhYubWlsbC52MS5DbGFpbXNSZXF1ZXN0GhcubWlsbC52MS5DbGFpbXNSZXNwb25zZUIoWiZnaXRodWIuY29tL2l2eS9taWxsL2dlbi9taWxsL3YxO21pbGx2MWIGcHJvdG8z");
 
 /**
  * ProbeRequest asks the worker to run its own local-only probes. It takes
@@ -102,15 +102,75 @@ export const ProbeResultSchema: GenMessage<ProbeResult> = /*@__PURE__*/
   messageDesc(file_mill_v1_worker, 2);
 
 /**
+ * ClaimsRequest asks the worker what it claims from. It takes nothing: the
+ * worker answers for its own configuration, not one the caller names.
+ *
+ * Reserved: the worker answers for itself, not a configuration the caller
+ * names.
+ *
+ * @generated from message mill.v1.ClaimsRequest
+ */
+export type ClaimsRequest = Message<"mill.v1.ClaimsRequest"> & {
+};
+
+/**
+ * Describes the message mill.v1.ClaimsRequest.
+ * Use `create(ClaimsRequestSchema)` to create a new message.
+ */
+export const ClaimsRequestSchema: GenMessage<ClaimsRequest> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 3);
+
+/**
+ * ClaimsResponse carries the worker's already-resolved claim filter and the
+ * host it runs on — the fields `mill status` and `mill doctor` print a
+ * "claims from" line from, and `mill run` compares its own host against.
+ *
+ * @generated from message mill.v1.ClaimsResponse
+ */
+export type ClaimsResponse = Message<"mill.v1.ClaimsResponse"> & {
+  /**
+   * The worker's OS hostname.
+   *
+   * @generated from field: string host = 1;
+   */
+  host: string;
+
+  /**
+   * The dagger projects the worker claims from; empty means every project
+   * its principal may read.
+   *
+   * @generated from field: repeated string projects = 2;
+   */
+  projects: string[];
+
+  /**
+   * The labels every claimed node must carry.
+   *
+   * @generated from field: repeated string labels = 3;
+   */
+  labels: string[];
+};
+
+/**
+ * Describes the message mill.v1.ClaimsResponse.
+ * Use `create(ClaimsResponseSchema)` to create a new message.
+ */
+export const ClaimsResponseSchema: GenMessage<ClaimsResponse> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 4);
+
+/**
  * WorkerService is the worker's own door, mounted only in a process
  * actually running one (`mill serve --work`; docs/architecture.md §"One
- * binary, two faces"). `mill doctor` calls it first for the three probes
+ * binary, two faces"). `mill doctor` calls Probe first for the three probes
  * only the worker's own process can answer honestly — the sidecar it would
  * spawn, the signing key it would sign with, the forge credential it would
  * deliver with — so a client reaching a worker over a forwarded socket gets
- * the worker's state rather than its own. A `mill serve` with no worker in
- * it does not mount this service at all, which answers CodeUnimplemented;
- * that is the client's cue to fall back to probing locally.
+ * the worker's state rather than its own. `mill status`, `mill doctor` and
+ * `mill run` call Claims for the cheap fields the same client needs on every
+ * invocation: what the worker claims from, and which host it runs on. A
+ * `mill serve` with no worker in it does not mount this service at all,
+ * which answers CodeUnimplemented; that is the client's cue to fall back to
+ * probing locally.
  *
  * @generated from service mill.v1.WorkerService
  */
@@ -125,6 +185,18 @@ export const WorkerService: GenService<{
     methodKind: "unary";
     input: typeof ProbeRequestSchema;
     output: typeof ProbeResponseSchema;
+  },
+  /**
+   * Claims answers what the worker claims from and which host it runs on,
+   * from its own already-resolved configuration: no probe, no side effect,
+   * safe to call on every `status`, `doctor` or `run` invocation.
+   *
+   * @generated from rpc mill.v1.WorkerService.Claims
+   */
+  claims: {
+    methodKind: "unary";
+    input: typeof ClaimsRequestSchema;
+    output: typeof ClaimsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mill_v1_worker, 0);

@@ -1,32 +1,47 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "@bufbuild/protobuf";
-import { RunSchema, RunSummarySchema, RunStatus, type RunSummary } from "@/gen/mill/v1/mill_pb";
-import { StatusResponseSchema, type StatusResponse } from "@/gen/mill/v1/store_pb";
-import { createMillWatch, MILL_POLL_INTERVAL_MS } from "./watch";
-import { runKey, runsKey } from "./queries";
+import { Code, ConnectError } from "@connectrpc/connect";
+import type { QueryKey } from "@tanstack/react-query";
+import { RunEventSchema, WatchRunsResponseSchema, type WatchRunsResponse } from "@/gen/mill/v1/store_pb";
+import { createMillWatch, type WatchState } from "./watch";
+import { runKey, runsKey, inboxKey, homeKey, historyKey, workflowsKey } from "./queries";
 
 // The one mocked mill wire in the repo (see AGENTS.md): createMillWatch
 // takes a client and a queryClient as plain arguments, so the state
 // machine is exercised directly, with no real transport in the loop.
 
-function summary(id: string, status: RunStatus, currentStep = "plan"): RunSummary {
-  return create(RunSummarySchema, {
-    run: create(RunSchema, { id, status, workerRef: "core/mill-1" }),
-    currentStep,
+function response(cursor: string, event?: { runId: string; op: string; stepRunId?: string }): WatchRunsResponse {
+  return create(WatchRunsResponseSchema, {
+    cursor,
+    event: event
+      ? create(RunEventSchema, { runId: event.runId, op: event.op, stepRunId: event.stepRunId ?? "" })
+      : undefined,
   });
 }
 
-function statusResponse(runs: RunSummary[]): StatusResponse {
-  return create(StatusResponseSchema, { runs });
+interface Attempt {
+  items: WatchRunsResponse[];
+  // What the stream does once items runs out: stays open (the default,
+  // like a real connection with nothing left to say), ends cleanly, or
+  // throws. "then" rather than a plain union keeps call sites readable.
+  then?: "end" | ConnectError;
 }
 
-function makeClient(responses: (StatusResponse | Error)[]) {
-  const status = vi.fn();
-  for (const response of responses) {
-    if (response instanceof Error) status.mockRejectedValueOnce(response);
-    else status.mockResolvedValueOnce(response);
+function scriptedClient(attempts: Attempt[]) {
+  const watchRuns = vi.fn();
+  for (const attempt of attempts) {
+    watchRuns.mockImplementationOnce((_req: unknown, options?: { signal?: AbortSignal }) => {
+      return (async function* () {
+        for (const item of attempt.items) yield item;
+        if (attempt.then instanceof ConnectError) throw attempt.then;
+        if (attempt.then === "end") return;
+        await new Promise<never>((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new ConnectError("aborted", Code.Canceled)));
+        });
+      })();
+    });
   }
-  return { status };
+  return { watchRuns };
 }
 
 describe("createMillWatch", () => {
@@ -38,8 +53,8 @@ describe("createMillWatch", () => {
     vi.useRealTimers();
   });
 
-  it("holds a request behind whenReady until the first tick resolves", async () => {
-    const client = makeClient([statusResponse([])]);
+  it("holds whenReady until the stream's first message", async () => {
+    const client = scriptedClient([{ items: [response("c1")] }]);
     const queryClient = { invalidateQueries: vi.fn() };
     const engine = createMillWatch({ client, queryClient });
     const inspect = vi.fn();
@@ -54,56 +69,86 @@ describe("createMillWatch", () => {
     engine.stop();
   });
 
-  it("invalidates exactly runKey(id) and runsKey() for a status change outside attention/terminal with no step change", async () => {
-    const client = makeClient([
-      statusResponse([summary("run-1", RunStatus.SELECTING)]),
-      statusResponse([summary("run-1", RunStatus.RUNNING)]),
+  it("invalidates exactly the keys the event names, one call per case", async () => {
+    const cases: Array<[op: string, stepRunId: string, extra: QueryKey[]]> = [
+      ["set_lease", "", []],
+      ["start_step_run", "step-1", [["worker"]]],
+      ["record_workspace", "", [["worker"]]],
+      ["mark_waiting", "", [inboxKey(), homeKey()]],
+      ["done", "", [inboxKey(), homeKey(), historyKey(), workflowsKey()]],
+    ];
+
+    for (const [op, stepRunId, extra] of cases) {
+      const client = scriptedClient([{ items: [response(""), response("c1", { runId: "run-1", op, stepRunId })] }]);
+      const queryClient = { invalidateQueries: vi.fn() };
+      const engine = createMillWatch({ client, queryClient });
+
+      engine.start();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
+
+      const invalidated = queryClient.invalidateQueries.mock.calls.map(([arg]) => arg.queryKey);
+      expect(invalidated).toEqual([runKey("run-1"), runsKey(), ...extra]);
+      engine.stop();
+    }
+  });
+
+  it("reconnects from the last cursor after a drop, staying stale until it succeeds", async () => {
+    const client = scriptedClient([
+      { items: [response("c1")], then: "end" },
+      { items: [response("c1")] },
     ]);
     const queryClient = { invalidateQueries: vi.fn() };
     const engine = createMillWatch({ client, queryClient });
+    const states: WatchState[] = [];
+    engine.subscribe(() => states.push(engine.getState()));
 
     engine.start();
-    await vi.advanceTimersByTimeAsync(0);
-    queryClient.invalidateQueries.mockClear();
+    await vi.advanceTimersByTimeAsync(1000);
 
-    await vi.advanceTimersByTimeAsync(MILL_POLL_INTERVAL_MS);
-
-    const invalidated = queryClient.invalidateQueries.mock.calls.map(([arg]) => arg.queryKey);
-    expect(invalidated).toEqual([runKey("run-1"), runsKey()]);
+    expect(states).toContainEqual({ ready: true, stale: true, resynced: false });
+    expect(client.watchRuns).toHaveBeenCalledTimes(2);
+    expect(client.watchRuns.mock.calls[1][0]).toEqual({ cursor: "c1" });
+    expect(engine.getState()).toEqual({ ready: true, stale: false, resynced: false });
     engine.stop();
   });
 
-  it("marks stale on a failed tick without throwing, and clears it on the next success", async () => {
-    const client = makeClient([statusResponse([]), new Error("mill unreachable"), statusResponse([])]);
+  it("refetches everything and shows resynced once when the cursor has expired", async () => {
+    const client = scriptedClient([
+      { items: [response("c1")], then: new ConnectError("cursor expired", Code.FailedPrecondition) },
+      { items: [response("c2")] },
+    ]);
+    const queryClient = { invalidateQueries: vi.fn() };
+    const engine = createMillWatch({ client, queryClient });
+    const states: WatchState[] = [];
+    engine.subscribe(() => states.push(engine.getState()));
+
+    engine.start();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(states).toContainEqual({ ready: true, stale: false, resynced: true });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({});
+    expect(client.watchRuns).toHaveBeenCalledTimes(2);
+    expect(client.watchRuns.mock.calls[1][0]).toEqual({ cursor: "" });
+    expect(engine.getState()).toEqual({ ready: true, stale: false, resynced: false });
+    engine.stop();
+  });
+
+  it("stop() aborts the stream and makes no further calls", async () => {
+    const client = scriptedClient([{ items: [response("c1")] }]);
     const queryClient = { invalidateQueries: vi.fn() };
     const engine = createMillWatch({ client, queryClient });
 
     engine.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(engine.getState()).toEqual({ ready: true, stale: false });
 
-    await vi.advanceTimersByTimeAsync(MILL_POLL_INTERVAL_MS);
-    expect(engine.getState()).toEqual({ ready: true, stale: true });
+    const [, options] = client.watchRuns.mock.calls[0] as [unknown, { signal?: AbortSignal }];
+    expect(options.signal?.aborted).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(MILL_POLL_INTERVAL_MS);
-    expect(engine.getState()).toEqual({ ready: true, stale: false });
-
-    expect(client.status).toHaveBeenCalledTimes(3);
     engine.stop();
-  });
+    expect(options.signal?.aborted).toBe(true);
 
-  it("stop() clears the timer so no further Status calls fire", async () => {
-    const client = makeClient([statusResponse([]), statusResponse([])]);
-    const queryClient = { invalidateQueries: vi.fn() };
-    const engine = createMillWatch({ client, queryClient });
-
-    engine.start();
-    await vi.advanceTimersByTimeAsync(0);
-    engine.stop();
-    const callsAtStop = client.status.mock.calls.length;
-
-    await vi.advanceTimersByTimeAsync(MILL_POLL_INTERVAL_MS * 2);
-
-    expect(client.status).toHaveBeenCalledTimes(callsAtStop);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(client.watchRuns).toHaveBeenCalledTimes(1);
   });
 });
