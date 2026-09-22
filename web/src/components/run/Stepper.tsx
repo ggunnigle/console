@@ -24,10 +24,10 @@ const ring: Record<PositionStatus, string> = {
 // step as a status line and expands on a tap.
 export function Stepper({ run }: { run: ConsoleRun }) {
   const params = useParams({ strict: false }) as { stepRunId?: string };
-  const pos = position(run);
+  const pos = position(run.workflow, run.stepRuns);
   const [expanded, setExpanded] = useState(false);
   const cur = pos.find((p) => p.status === "running" || p.status === "waiting" || p.status === "failed") ?? pos.findLast((p) => p.status === "closed");
-  const live = rounds(run).at(-1)!;
+  const live = rounds(run.stepRuns).at(-1)!;
 
   const pills = (
     <ol data-testid="stepper" className="flex flex-wrap items-center gap-y-1.5 px-4 py-2.5 md:px-5">

@@ -19,7 +19,7 @@ const fill: Record<PositionStatus, string> = {
 // It says how far along a run is without naming a step; hovering a cell
 // names it and tells its story, and clicking one opens its latest attempt.
 export function StepStrip({ run, className }: { run: ConsoleRun; className?: string }) {
-  const pos = position(run);
+  const pos = position(run.workflow, run.stepRuns);
   return (
     <ol className={cn("flex h-2 items-stretch gap-px", className)} aria-label="workflow position">
       {pos.map((p) => (

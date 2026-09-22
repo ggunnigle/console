@@ -13,7 +13,7 @@ import { cn } from "@/components/ui/cn";
 // is a row between them: an arrow from the failing step back to its target,
 // so the span that was thrown away is the empty cells to its right.
 export function RoundGrid({ run }: { run: ConsoleRun }) {
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   const steps = run.workflow.steps;
   const col = (name: string) => steps.findIndex((s) => s.name === name);
   // A step that only ever ran once, and once only in round 1, is setup: it

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
-import { attention } from "@/domain/attention";
+import { buildInbox } from "@/domain/attention";
 import { fleet } from "@/fake/fleet";
 import { gates, holds, findings, lostSandbox } from "@/fake/attention";
 import { Inbox } from "@/components/inbox/Inbox";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/inbox")({
   component: InboxPage,
 });
 
-export const inbox = () => attention({ runs: [...fleet, lostSandbox], gates, holds, findings });
+export const inbox = () => buildInbox({ runs: [...fleet, lostSandbox], gates, holds, findings });
 
 function InboxPage() {
   const { item } = Route.useSearch();
