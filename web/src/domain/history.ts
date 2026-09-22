@@ -2,6 +2,7 @@
 // the generations of one node, and where a workflow's runs die. Pure
 // functions over the run; nothing here is stored.
 import { RunStatus, StepKind, StepRunStatus, type Step } from "@/gen/mill/v1/mill_pb";
+import { Status, type Node } from "@/gen/dagger/v1/dagger_pb";
 import type { ConsoleRun } from "./run";
 import { toMs } from "./time";
 import { rounds, sumTokens, sumUsd } from "./rounds";
@@ -17,7 +18,7 @@ export interface Outcome {
 }
 
 export function outcome(run: ConsoleRun): Outcome {
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   const o: Outcome = { status: run.run.status, rounds: rs.length };
   for (const s of run.stepRuns) {
     if (s.evidence?.value.case === "url") o.pr = s.evidence.value.value;
@@ -175,3 +176,41 @@ export function funnels(runs: ConsoleRun[]): Funnel[] {
 }
 
 export const stepRunsOf = (run: ConsoleRun, name: string) => run.stepRuns.filter((s) => s.stepRun?.stepName === name);
+
+export interface Progress {
+  done: number;
+  total: number;
+  partial: boolean;
+}
+
+// docs/domain-model.md §Progress: done/total over an epic's descendants,
+// excluding dropped ones. `nodes` is every node the caller already fetched
+// (typically one ListNodes page); `cap` is that page's ceiling, and `partial`
+// marks a fraction that may be missing further descendants past it.
+export function progress(nodes: Node[], rootRef: string, cap?: number): Progress {
+  const root = nodes.find((n) => n.reference === rootRef);
+  const byParent = new Map<string, Node[]>();
+  for (const n of nodes) {
+    if (!n.parentId) continue;
+    const siblings = byParent.get(n.parentId);
+    if (siblings) siblings.push(n);
+    else byParent.set(n.parentId, [n]);
+  }
+  const descendants: Node[] = [];
+  const seen = new Set<string>();
+  const stack = root ? [root.id] : [];
+  while (stack.length) {
+    const id = stack.pop()!;
+    for (const child of byParent.get(id) ?? []) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      descendants.push(child);
+      stack.push(child.id);
+    }
+  }
+  return {
+    done: descendants.filter((n) => n.status === Status.DONE).length,
+    total: descendants.filter((n) => n.status !== Status.DROPPED).length,
+    partial: cap !== undefined && nodes.length >= cap,
+  };
+}

@@ -14,7 +14,7 @@ export function Waterfall({ run }: { run: ConsoleRun }) {
   const t1 = run.run.endedAt ? toMs(run.run.endedAt) : NOW;
   const total = t1 - t0;
   const pct = (t: number) => `${((t - t0) / total) * 100}%`;
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   return (
     <div data-testid="view-waterfall" className="rounded-md border border-border bg-surface">

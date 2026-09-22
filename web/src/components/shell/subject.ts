@@ -26,7 +26,7 @@ export function useSubject(): Subject {
     const sd = findStepRun(run, params.stepRunId);
     const s = sd?.stepRun;
     if (sd && s) {
-      const round = rounds(run).find((r) => r.steps.includes(sd));
+      const round = rounds(run.stepRuns).find((r) => r.steps.includes(sd));
       const ws = run.workflow.steps.find((w) => w.name === s.stepName);
       const evidenceKind = sd.evidence?.kind;
       return {
@@ -47,7 +47,7 @@ export function useSubject(): Subject {
   }
   if (params.id && runs[params.id]) {
     const run = runs[params.id];
-    const rs = rounds(run);
+    const rs = rounds(run.stepRuns);
     const cause = rs.at(-1)!.cause?.stepRun;
     return {
       screen: "run",

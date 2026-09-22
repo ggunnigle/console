@@ -17,7 +17,7 @@ const tierLabel: Record<Tier, string> = {
 
 export function RunHeader({ run }: { run: ConsoleRun }) {
   const dur = (run.run.endedAt ? toMs(run.run.endedAt) : NOW) - toMs(run.run.createdAt);
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   const cache = Object.values(tokens(run.stepRuns)).reduce((a, b) => a + b.cache, 0);
   const label = runStatusLabel[run.run.status];
   return (
