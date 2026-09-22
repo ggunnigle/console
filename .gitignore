@@ -5,6 +5,7 @@
 /web/node_modules
 /node_modules
 /web/tsconfig.tsbuildinfo
+/.e2e-bin
 
 # Generated clients are committed; the buf cache is not
 /.buf-cache/

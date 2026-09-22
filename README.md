@@ -33,9 +33,12 @@ make build   # builds web/dist, then ./steading, which embeds it
 make check   # build, lint, test, and the browser suite: go, web, and e2e
 ```
 
-`make check` and `make e2e` also assume `podman`, and the `dg` and `mill`
-binaries themselves, on `PATH` — none of these are mise-pinned tools, the same
-way `podman` already wasn't. The browser suite
+`make check` and `make e2e` also assume `podman` on `PATH` — not a mise-pinned
+tool. `dg` and `mill` are PATH-first too, at the versions pinned in
+[web/e2e/versions.json](web/e2e/versions.json): if a matching pair isn't
+already on `PATH`, `make services` builds them from sibling `../dagger` and
+`../mill` checkouts (`DAGGER_DIR`/`MILL_DIR` to point elsewhere), and CI pulls
+the same pinned versions from GHCR instead. The browser suite
 ([docs/adrs/006-real-services-under-every-test.md](docs/adrs/006-real-services-under-every-test.md))
 starts a real PostgreSQL container, `dg serve`, and `mill serve`, drives one
 node of a scripted workflow to `done` at zero model cost, and only then

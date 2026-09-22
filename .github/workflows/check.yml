@@ -13,6 +13,28 @@ jobs:
 
       - uses: jdx/mise-action@v2
 
+      # dg and mill, at the versions pinned in web/e2e/versions.json
+      # (steading#6's provisioning decision: CI pulls prebuilt GHCR images
+      # with the ambient GITHUB_TOKEN, rather than PATH-first or the
+      # sibling-checkout build `make services` uses locally — see
+      # Makefile). Appending to GITHUB_PATH puts them ahead of anything
+      # else on PATH for every step after this one, including make check.
+      - name: dg and mill
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .e2e-bin
+          echo "$GITHUB_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          read -r DAGGER_VERSION MILL_VERSION <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['dagger'], d['mill'])")"
+          extract() {
+            podman create --name "$1-extract" "$2"
+            podman cp "$1-extract:/usr/local/bin/$1" ".e2e-bin/$1"
+            podman rm "$1-extract"
+          }
+          extract dg "ghcr.io/ivy/dagger:$DAGGER_VERSION"
+          extract mill "ghcr.io/ivy/mill:$MILL_VERSION"
+          echo "$PWD/.e2e-bin" >> "$GITHUB_PATH"
+
       - name: Playwright browsers
         run: |
           pnpm --dir web install --frozen-lockfile
