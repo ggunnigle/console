@@ -105,7 +105,7 @@ interface InspectResponse {
 const RUNNING = "STEP_RUN_STATUS_RUNNING";
 const CLOSED = "STEP_RUN_STATUS_CLOSED";
 const RUN_DONE = "RUN_STATUS_DONE";
-const RUN_TERMINAL = new Set(["RUN_STATUS_DONE", "RUN_STATUS_FAILED"]);
+const RUN_FAILED = "RUN_STATUS_FAILED";
 
 // advanceTo polls mill's Inspect until step's latest attempt is running
 // or closed, and returns. It never looks at the screen: this is the same
@@ -134,7 +134,7 @@ export async function waitForDone(millSocket: string, runId: string, timeoutMs =
     const res = await callMill<InspectResponse>(millSocket, "Inspect", { id: runId });
     const status = res.summary.run.status;
     if (status === RUN_DONE) return;
-    if (RUN_TERMINAL.has(status)) {
+    if (status === RUN_FAILED) {
       throw new Error(`waitForDone: run ${runId} ended in ${status}, not ${RUN_DONE}`);
     }
     if (Date.now() - start > timeoutMs) {

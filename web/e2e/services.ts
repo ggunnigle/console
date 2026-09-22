@@ -65,6 +65,14 @@ async function stopProcess(child: ChildProcess | undefined, graceMs = 5000): Pro
   await stopByPid(child.pid, graceMs);
 }
 
+// removeContainer is the teardown startServices' own error path and
+// stopServices share: force-remove the podman container and the run's
+// temp directory.
+function removeContainer(containerName: string, dir: string): void {
+  execFileSync("podman", ["rm", "-f", containerName], { stdio: "ignore" });
+  rmSync(dir, { recursive: true, force: true });
+}
+
 export interface Services {
   dir: string;
   daggerSocket: string;
@@ -149,8 +157,7 @@ export async function startServices(): Promise<Services> {
 
     return { dir, daggerSocket, millSocket, daggerDatabaseURL: daggerURL, containerName, dagger, mill };
   } catch (err) {
-    execFileSync("podman", ["rm", "-f", containerName], { stdio: "ignore" });
-    rmSync(dir, { recursive: true, force: true });
+    removeContainer(containerName, dir);
     throw err;
   }
 }
@@ -160,8 +167,7 @@ export async function startServices(): Promise<Services> {
 // no process, container or temp directory behind" true.
 export async function stopServices(services: Services): Promise<void> {
   await Promise.all([stopProcess(services.dagger), stopProcess(services.mill)]);
-  execFileSync("podman", ["rm", "-f", services.containerName], { stdio: "ignore" });
-  rmSync(services.dir, { recursive: true, force: true });
+  removeContainer(services.containerName, services.dir);
 }
 
 // waitForPostgres requires two consecutive ready checks, a beat apart. The
