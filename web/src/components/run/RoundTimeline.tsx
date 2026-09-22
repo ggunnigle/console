@@ -11,7 +11,7 @@ import { cn } from "@/components/ui/cn";
 // The rounds view: the run as a story. One section per round, headed by the
 // verdict that caused it; steps in the order they ran; earlier rounds dimmed.
 export function RoundTimeline({ run }: { run: ConsoleRun }) {
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   return (
     <div data-testid="view-timeline" className="flex flex-col gap-6">
       {rs.map((r) => {

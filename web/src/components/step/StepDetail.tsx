@@ -22,7 +22,7 @@ export function StepDetail({ run, s, tab }: { run: ConsoleRun; s: StepRunDetail;
   const ws = run.workflow.steps.find((w) => w.name === s.stepRun?.stepName)!;
   const { model, effort } = harnessChoice(ws);
   const attempts = stepRunsOf(run, s.stepRun?.stepName ?? "");
-  const rs = rounds(run);
+  const rs = rounds(run.stepRuns);
   const round = rs.find((r) => r.steps.some((x) => x.stepRun?.id === s.stepRun?.id))!;
   const causedBy = s.stepRun?.feedbackFrom ? run.stepRuns.find((x) => x.stepRun?.id === s.stepRun?.feedbackFrom) : undefined;
   const caused = run.stepRuns.find((x) => x.stepRun?.feedbackFrom === s.stepRun?.id);

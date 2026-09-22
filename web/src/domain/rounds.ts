@@ -1,7 +1,6 @@
 // docs/domain-model.md §Round, §Workflow position, §Waterfall. Pure
-// functions over the run; the paper test's derive.py in TypeScript.
-import { RunStatus, StepKind, StepRunStatus, type ModelTotals, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
-import type { ConsoleRun } from "./run";
+// functions over generated messages; the paper test's derive.py in TypeScript.
+import { RunStatus, StepKind, StepRunStatus, type ModelTotals, type Run, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
 import { toMs } from "./time";
 import { sumUsd as sumUsdOfTotals } from "./pricing";
 
@@ -12,8 +11,8 @@ export interface Round {
   live: boolean;
 }
 
-export function rounds(run: ConsoleRun): Round[] {
-  const ordered = [...run.stepRuns].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt));
+export function rounds(steps: StepRunDetail[]): Round[] {
+  const ordered = [...steps].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt));
   const out: Round[] = [];
   let cur: StepRunDetail[] = [];
   let cause: StepRunDetail | undefined;
@@ -21,7 +20,7 @@ export function rounds(run: ConsoleRun): Round[] {
     if (s.stepRun?.feedbackFrom) {
       out.push({ index: out.length + 1, cause, steps: cur, live: false });
       cur = [];
-      cause = run.stepRuns.find((x) => x.stepRun?.id === s.stepRun?.feedbackFrom);
+      cause = steps.find((x) => x.stepRun?.id === s.stepRun?.feedbackFrom);
     }
     cur.push(s);
   }
@@ -39,10 +38,10 @@ export interface Position {
 }
 
 // The stepper: each workflow step marked by its latest attempt in the live round.
-export function position(run: ConsoleRun): Position[] {
-  const live = rounds(run).at(-1)!;
-  return run.workflow.steps.map((ws) => {
-    const all = run.stepRuns.filter((s) => s.stepRun?.stepName === ws.name);
+export function position(workflow: Workflow, steps: StepRunDetail[]): Position[] {
+  const live = rounds(steps).at(-1)!;
+  return workflow.steps.map((ws) => {
+    const all = steps.filter((s) => s.stepRun?.stepName === ws.name);
     const inLive = live.steps.filter((s) => s.stepRun?.stepName === ws.name);
     const latest = (inLive.length ? inLive : all).at(-1);
     let status: PositionStatus = "not_started";
@@ -55,6 +54,35 @@ export function position(run: ConsoleRun): Position[] {
     }
     return { step: ws.name, status, latest, attempts: all.length };
   });
+}
+
+export interface WaterfallBar {
+  step: StepRunDetail;
+  startMs: number;
+  endMs: number;
+  round: number; // 1-based
+}
+
+export interface Waterfall {
+  bars: WaterfallBar[];
+  startMs: number; // the run's created_at
+  endMs: number; // the run's ended_at, or `now` while it runs
+}
+
+// docs/domain-model.md §Waterfall: each step run as a bar from started_at to
+// ended_at (or now, while running), grouped by round; the run's own span is
+// created_at to ended_at (or now).
+export function waterfall(run: Run, steps: StepRunDetail[], now: number): Waterfall {
+  const rs = rounds(steps);
+  const bars: WaterfallBar[] = rs.flatMap((r) =>
+    r.steps.map((s) => ({
+      step: s,
+      startMs: toMs(s.stepRun?.startedAt),
+      endMs: s.stepRun?.endedAt ? toMs(s.stepRun.endedAt) : now,
+      round: r.index,
+    })),
+  );
+  return { bars, startMs: toMs(run.createdAt), endMs: run.endedAt ? toMs(run.endedAt) : now };
 }
 
 export function tokens(steps: StepRunDetail[]): Record<string, { in: number; out: number; cache: number }> {
