@@ -12,7 +12,6 @@ MILL_DIR ?= ../mill
 
 # skift's proto sources, from the module go.mod pins (see buf.gen.yaml).
 # Resolved lazily so that `make build` never touches the module cache.
-SKIFT_PROTO = $(shell go list -m -f '{{.Dir}}' github.com/steading-ai/skift)/proto
 
 .PHONY: all build web-dist lint typecheck-ts test services e2e check clean gen-protos check-protos bump-protos
 
@@ -30,7 +29,9 @@ web-dist:
 
 # Regenerates web/src/gen from the two pins: mill's git_repo input in
 # buf.gen.yaml, and skift's proto directory in the module go.mod pins (a
-# command-line input replaces buf.gen.yaml's inputs, hence two runs). Needs
+# command-line input replaces buf.gen.yaml's inputs, hence two runs; the
+# module directory is looked up in the same line, after the download, because
+# make expands a whole recipe before running its first line). Needs
 # GitHub read access to steading-ai/mill, and skift in the module cache
 # (`go mod download` fetches it; GOPRIVATE=github.com/steading-ai when the
 # pin moves, so the checksum lookup skips the public sumdb). protoc-gen-es
@@ -38,7 +39,7 @@ web-dist:
 gen-protos:
 	go mod download github.com/steading-ai/skift
 	PATH="$(CURDIR)/web/node_modules/.bin:$$PATH" buf generate
-	PATH="$(CURDIR)/web/node_modules/.bin:$$PATH" buf generate "$(SKIFT_PROTO)"
+	PATH="$(CURDIR)/web/node_modules/.bin:$$PATH" buf generate "$$(go list -m -f '{{.Dir}}' github.com/steading-ai/skift)/proto"
 
 # Fails if the committed web/src/gen is not what the pinned inputs produce —
 # catches a pin bump that regenerated locally but was never committed.
