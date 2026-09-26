@@ -24,3 +24,7 @@
 
 # Paper-test scratch
 /docs/paper-test/out/
+
+# The Playwright MCP server a session drives writes its screenshots and
+# traces here, relative to the cwd; session output, never source.
+.playwright-mcp/

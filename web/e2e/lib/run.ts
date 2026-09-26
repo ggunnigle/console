@@ -48,6 +48,8 @@ export function callMill<T>(socketPath: string, method: string, body: unknown): 
 
 interface Run {
   id: string;
+  workflowId: string;
+  status: string;
 }
 
 interface RunSummary {
@@ -141,6 +143,35 @@ export async function waitForDone(millSocket: string, runId: string, timeoutMs =
       throw new Error(`waitForDone: run ${runId} did not reach ${RUN_DONE} within ${timeoutMs}ms (last: ${status})`);
     }
     await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+const RUN_ABANDONED = "RUN_STATUS_ABANDONED";
+
+// waitForAbandoned polls ListRuns for nodeRef until the run mill restart
+// abandoned shows up there. ABANDONED is terminal, so ListRuns's own doc
+// ("empty statuses means every terminal state") is what makes the plain,
+// unfiltered call below eventually surface it — the same rule waitForDone
+// leans on for DONE. mill restart's own exit code is not usable as the
+// signal: closing the pull request it names in its restart comment fails
+// under a forge-less e2e setup and the CLI exits nonzero even once the
+// abandon has already landed, so global-setup.ts calls this afterward
+// regardless of that exit code.
+export async function waitForAbandoned(
+  millSocket: string,
+  project: string,
+  nodeRef: string,
+  timeoutMs = 10000,
+): Promise<{ runId: string; workflowId: string }> {
+  const start = Date.now();
+  for (;;) {
+    const res = await callMill<ListRunsResponse>(millSocket, "ListRuns", { project, nodeRef });
+    const run = (res.runs ?? [])[0]?.run;
+    if (run?.status === RUN_ABANDONED) return { runId: run.id, workflowId: run.workflowId };
+    if (Date.now() - start > timeoutMs) {
+      throw new Error(`waitForAbandoned: ${nodeRef} did not reach ${RUN_ABANDONED} within ${timeoutMs}ms`);
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
 }
 

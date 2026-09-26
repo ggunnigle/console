@@ -1,0 +1,110 @@
+# The `review` session's turns for the regressed fixture (steading#20's e2e
+# fixture for "a version regressed" — docs/plans/2026-09-26-steading-20.md
+# step 8): review-plan always revises, so its own retries exhaust and the
+# run parks before implement ever runs — `review` is never reached, so this
+# file has no turn for it. More entries than any real retry bound needs, so
+# mill's own limit is what stops the loop, not this script running out.
+
+- events:
+    - kind: text
+      request_id: review-plan-1
+      text: this round still has a blocking problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-2
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-3
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-4
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-5
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-6
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-7
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md
+
+- events:
+    - kind: text
+      request_id: review-plan-8
+      text: still blocked, same problem
+  terminal:
+    structured_output:
+      decision: revise
+      findings:
+        - criterion: correctness
+          severity: blocking
+          summary: the plan never accounts for the regression this fixture exists to prove
+          location: docs/plans/regressed.md

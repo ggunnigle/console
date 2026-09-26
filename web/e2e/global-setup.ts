@@ -9,12 +9,16 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { startRun, waitForDone } from "./lib/run";
+import { startRun, waitForAbandoned, waitForDone } from "./lib/run";
 import { startServices, stopByPid, stopServices, type Services } from "./services";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
+// scripted-feature-regressed is the same workflow name, a second version:
+// review-plan always revises, so its run parks and mill restart abandons
+// it — the workflows page's one real "died at review-plan" version.
+const REGRESSED_FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature-regressed");
 const PROJECT = "steading-e2e";
 
 // seedBareRepo makes a bare repository with one commit on main, the
@@ -54,6 +58,8 @@ export interface State {
   millSocket: string;
   skiftSocket: string;
   skiftDatabaseURL: string;
+  regressedNodeRef: string;
+  regressedWorkflowId: string;
   servicesDir: string;
   containerName: string;
   skiftPid: number;
@@ -197,6 +203,85 @@ export default async function globalSetup(): Promise<void> {
     await stopByPid(worker.pid!);
     worker = undefined;
 
+    // A second version of the same workflow name, whose plan review-plan
+    // never approves. Pushed after the first fixture's run reaches done,
+    // so ListWorkflows(allVersions=true) has both to sort newest-first.
+    execFileSync(
+      "mill",
+      ["workflow", "push", REGRESSED_FIXTURE_DIR, "--socket", services.millSocket, "--scope", "org"],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" } },
+    );
+
+    const createdRegressed = JSON.parse(
+      execFileSync("skift", [
+        "create",
+        "regressed acceptance fixture",
+        "--body",
+        "Prove a version that dies at review-plan; see docs/plans/2026-09-26-steading-20.md.",
+        "--socket",
+        services.skiftSocket,
+        "-p",
+        PROJECT,
+      ]).toString(),
+    ) as { nodes: { reference: string }[] };
+    const regressedNodeRef = createdRegressed.nodes[0].reference;
+
+    // One-shot and foreground, not the long-lived worker above: review-plan
+    // revises until its own retries exhaust, so this returns only once the
+    // run has parked on review-plan — there is nothing left for a worker
+    // to claim afterward.
+    execFileSync(
+      "mill",
+      [
+        "run",
+        regressedNodeRef,
+        "--workflow",
+        "scripted-feature",
+        "--workflow-dir",
+        REGRESSED_FIXTURE_DIR,
+        "--socket",
+        services.millSocket,
+        "--skift-socket",
+        services.skiftSocket,
+        "--project",
+        PROJECT,
+        "--origin",
+        bareRepo,
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(services.dir, "workspaces"),
+        "--log-dir",
+        join(services.dir, "logs"),
+        "--no-ask",
+      ],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" } },
+    );
+
+    // A parked run costs a human decision (mill restart --help); this is
+    // that decision, made once, so the fixture's version reads as died
+    // rather than stuck. See waitForAbandoned's own comment on why this
+    // call's exit code is ignored.
+    try {
+      execFileSync("mill", [
+        "restart",
+        regressedNodeRef,
+        "--socket",
+        services.millSocket,
+        "--skift-socket",
+        services.skiftSocket,
+        "--project",
+        PROJECT,
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(services.dir, "workspaces"),
+      ]);
+    } catch {
+      // waitForAbandoned below is the real check.
+    }
+    const regressed = await waitForAbandoned(services.millSocket, PROJECT, regressedNodeRef, 10000);
+
     steading = spawn(
       join(REPO_ROOT, "steading"),
       [
@@ -221,6 +306,8 @@ export default async function globalSetup(): Promise<void> {
       millSocket: services.millSocket,
       skiftSocket: services.skiftSocket,
       skiftDatabaseURL: services.skiftDatabaseURL,
+      regressedNodeRef,
+      regressedWorkflowId: regressed.workflowId,
       servicesDir: services.dir,
       containerName: services.containerName,
       skiftPid: services.skift.pid!,
