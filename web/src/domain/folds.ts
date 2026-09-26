@@ -13,7 +13,7 @@ export type Fold =
   | { type: "boundary"; a: Activity; body: Case<"attemptStarted" | "attemptEnded"> }
   | { type: "prompt"; a: Activity; text: string }
   | { type: "text"; a: Activity; text: string; streaming: boolean; thinking: boolean }
-  | { type: "tool"; a: Activity; call: Case<"toolCall">; result?: Case<"toolResult">; resultAt?: Activity["at"]; children: Fold[] }
+  | { type: "tool"; a: Activity; call: Case<"toolCall">; result?: Case<"toolResult">; resultAt?: Activity["at"]; resultRecord?: Activity; children: Fold[] }
   | { type: "usage"; a: Activity; body: Case<"usage"> }
   | { type: "heartbeat"; a: Activity; body: Case<"heartbeat"> }
   | { type: "verb"; a: Activity; started: Case<"verbStarted">; output: Chunk[]; ended?: Case<"verb">; endedAt?: Activity["at"] }
@@ -70,7 +70,7 @@ export function fold(records: Activity[]): Fold[] {
       }
       case "toolResult": {
         const t = tools.get(b.value.callId);
-        if (t) { t.result = b; t.resultAt = a.at; }
+        if (t) { t.result = b; t.resultAt = a.at; t.resultRecord = a; }
         else listFor(a).push({ type: "stderr", a, text: `orphan result for ${b.value.callId}` });
         break;
       }

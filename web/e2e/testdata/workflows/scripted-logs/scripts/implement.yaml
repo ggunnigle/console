@@ -1,0 +1,2029 @@
+# The `implement` session's two turns for the scripted-logs fixture: one
+# per skill step scripted-logs's implementer visits (implement, commit).
+# Generated once by a one-off script (not committed; see
+# docs/plans/2026-09-26-steading-10.md step 8) rather than hand-typed: it
+# carries 140 undispatched tool_call/tool_result pairs (each one its own
+# persisted Activity record — mill's activity writer holds text back until
+# a block's `final` arrives, which the scripted harness never sets, so a
+# run of `text` events would flush as one record, not many) plus one
+# tool_result body deliberately over mill's 64 KiB followed-stream cut
+# point. No turn here emits a `usage` event: a run of this workflow costs
+# no tokens.
+
+- events:
+  - kind: text
+    request_id: intro-1
+    text: starting the scripted-logs fixture's implement turn
+  - kind: tool_call
+    call_id: filler-0001
+    name: scratch.peek
+    arguments:
+      n: 1
+  - kind: tool_result
+    request_id: filler-0001
+    call_id: filler-0001
+    content: 'scratch record 0001: nothing to report'
+  - kind: tool_call
+    call_id: filler-0002
+    name: scratch.peek
+    arguments:
+      n: 2
+  - kind: tool_result
+    request_id: filler-0002
+    call_id: filler-0002
+    content: 'scratch record 0002: nothing to report'
+  - kind: tool_call
+    call_id: filler-0003
+    name: scratch.peek
+    arguments:
+      n: 3
+  - kind: tool_result
+    request_id: filler-0003
+    call_id: filler-0003
+    content: 'scratch record 0003: nothing to report'
+  - kind: tool_call
+    call_id: filler-0004
+    name: scratch.peek
+    arguments:
+      n: 4
+  - kind: tool_result
+    request_id: filler-0004
+    call_id: filler-0004
+    content: 'scratch record 0004: nothing to report'
+  - kind: tool_call
+    call_id: filler-0005
+    name: scratch.peek
+    arguments:
+      n: 5
+  - kind: tool_result
+    request_id: filler-0005
+    call_id: filler-0005
+    content: 'scratch record 0005: nothing to report'
+  - kind: tool_call
+    call_id: filler-0006
+    name: scratch.peek
+    arguments:
+      n: 6
+  - kind: tool_result
+    request_id: filler-0006
+    call_id: filler-0006
+    content: 'scratch record 0006: nothing to report'
+  - kind: tool_call
+    call_id: filler-0007
+    name: scratch.peek
+    arguments:
+      n: 7
+  - kind: tool_result
+    request_id: filler-0007
+    call_id: filler-0007
+    content: 'scratch record 0007: nothing to report'
+  - kind: tool_call
+    call_id: filler-0008
+    name: scratch.peek
+    arguments:
+      n: 8
+  - kind: tool_result
+    request_id: filler-0008
+    call_id: filler-0008
+    content: 'scratch record 0008: nothing to report'
+  - kind: tool_call
+    call_id: filler-0009
+    name: scratch.peek
+    arguments:
+      n: 9
+  - kind: tool_result
+    request_id: filler-0009
+    call_id: filler-0009
+    content: 'scratch record 0009: nothing to report'
+  - kind: tool_call
+    call_id: filler-0010
+    name: scratch.peek
+    arguments:
+      n: 10
+  - kind: tool_result
+    request_id: filler-0010
+    call_id: filler-0010
+    content: 'scratch record 0010: nothing to report'
+  - kind: tool_call
+    call_id: filler-0011
+    name: scratch.peek
+    arguments:
+      n: 11
+  - kind: tool_result
+    request_id: filler-0011
+    call_id: filler-0011
+    content: 'scratch record 0011: nothing to report'
+  - kind: tool_call
+    call_id: filler-0012
+    name: scratch.peek
+    arguments:
+      n: 12
+  - kind: tool_result
+    request_id: filler-0012
+    call_id: filler-0012
+    content: 'scratch record 0012: nothing to report'
+  - kind: tool_call
+    call_id: filler-0013
+    name: scratch.peek
+    arguments:
+      n: 13
+  - kind: tool_result
+    request_id: filler-0013
+    call_id: filler-0013
+    content: 'scratch record 0013: nothing to report'
+  - kind: tool_call
+    call_id: filler-0014
+    name: scratch.peek
+    arguments:
+      n: 14
+  - kind: tool_result
+    request_id: filler-0014
+    call_id: filler-0014
+    content: 'scratch record 0014: nothing to report'
+  - kind: tool_call
+    call_id: filler-0015
+    name: scratch.peek
+    arguments:
+      n: 15
+  - kind: tool_result
+    request_id: filler-0015
+    call_id: filler-0015
+    content: 'scratch record 0015: nothing to report'
+  - kind: tool_call
+    call_id: filler-0016
+    name: scratch.peek
+    arguments:
+      n: 16
+  - kind: tool_result
+    request_id: filler-0016
+    call_id: filler-0016
+    content: 'scratch record 0016: nothing to report'
+  - kind: tool_call
+    call_id: filler-0017
+    name: scratch.peek
+    arguments:
+      n: 17
+  - kind: tool_result
+    request_id: filler-0017
+    call_id: filler-0017
+    content: 'scratch record 0017: nothing to report'
+  - kind: tool_call
+    call_id: filler-0018
+    name: scratch.peek
+    arguments:
+      n: 18
+  - kind: tool_result
+    request_id: filler-0018
+    call_id: filler-0018
+    content: 'scratch record 0018: nothing to report'
+  - kind: tool_call
+    call_id: filler-0019
+    name: scratch.peek
+    arguments:
+      n: 19
+  - kind: tool_result
+    request_id: filler-0019
+    call_id: filler-0019
+    content: 'scratch record 0019: nothing to report'
+  - kind: tool_call
+    call_id: filler-0020
+    name: scratch.peek
+    arguments:
+      n: 20
+  - kind: tool_result
+    request_id: filler-0020
+    call_id: filler-0020
+    content: 'scratch record 0020: nothing to report'
+  - kind: tool_call
+    call_id: filler-0021
+    name: scratch.peek
+    arguments:
+      n: 21
+  - kind: tool_result
+    request_id: filler-0021
+    call_id: filler-0021
+    content: 'scratch record 0021: nothing to report'
+  - kind: tool_call
+    call_id: filler-0022
+    name: scratch.peek
+    arguments:
+      n: 22
+  - kind: tool_result
+    request_id: filler-0022
+    call_id: filler-0022
+    content: 'scratch record 0022: nothing to report'
+  - kind: tool_call
+    call_id: filler-0023
+    name: scratch.peek
+    arguments:
+      n: 23
+  - kind: tool_result
+    request_id: filler-0023
+    call_id: filler-0023
+    content: 'scratch record 0023: nothing to report'
+  - kind: tool_call
+    call_id: filler-0024
+    name: scratch.peek
+    arguments:
+      n: 24
+  - kind: tool_result
+    request_id: filler-0024
+    call_id: filler-0024
+    content: 'scratch record 0024: nothing to report'
+  - kind: tool_call
+    call_id: filler-0025
+    name: scratch.peek
+    arguments:
+      n: 25
+  - kind: tool_result
+    request_id: filler-0025
+    call_id: filler-0025
+    content: 'scratch record 0025: nothing to report'
+  - kind: tool_call
+    call_id: filler-0026
+    name: scratch.peek
+    arguments:
+      n: 26
+  - kind: tool_result
+    request_id: filler-0026
+    call_id: filler-0026
+    content: 'scratch record 0026: nothing to report'
+  - kind: tool_call
+    call_id: filler-0027
+    name: scratch.peek
+    arguments:
+      n: 27
+  - kind: tool_result
+    request_id: filler-0027
+    call_id: filler-0027
+    content: 'scratch record 0027: nothing to report'
+  - kind: tool_call
+    call_id: filler-0028
+    name: scratch.peek
+    arguments:
+      n: 28
+  - kind: tool_result
+    request_id: filler-0028
+    call_id: filler-0028
+    content: 'scratch record 0028: nothing to report'
+  - kind: tool_call
+    call_id: filler-0029
+    name: scratch.peek
+    arguments:
+      n: 29
+  - kind: tool_result
+    request_id: filler-0029
+    call_id: filler-0029
+    content: 'scratch record 0029: nothing to report'
+  - kind: tool_call
+    call_id: filler-0030
+    name: scratch.peek
+    arguments:
+      n: 30
+  - kind: tool_result
+    request_id: filler-0030
+    call_id: filler-0030
+    content: 'scratch record 0030: nothing to report'
+  - kind: tool_call
+    call_id: filler-0031
+    name: scratch.peek
+    arguments:
+      n: 31
+  - kind: tool_result
+    request_id: filler-0031
+    call_id: filler-0031
+    content: 'scratch record 0031: nothing to report'
+  - kind: tool_call
+    call_id: filler-0032
+    name: scratch.peek
+    arguments:
+      n: 32
+  - kind: tool_result
+    request_id: filler-0032
+    call_id: filler-0032
+    content: 'scratch record 0032: nothing to report'
+  - kind: tool_call
+    call_id: filler-0033
+    name: scratch.peek
+    arguments:
+      n: 33
+  - kind: tool_result
+    request_id: filler-0033
+    call_id: filler-0033
+    content: 'scratch record 0033: nothing to report'
+  - kind: tool_call
+    call_id: filler-0034
+    name: scratch.peek
+    arguments:
+      n: 34
+  - kind: tool_result
+    request_id: filler-0034
+    call_id: filler-0034
+    content: 'scratch record 0034: nothing to report'
+  - kind: tool_call
+    call_id: filler-0035
+    name: scratch.peek
+    arguments:
+      n: 35
+  - kind: tool_result
+    request_id: filler-0035
+    call_id: filler-0035
+    content: 'scratch record 0035: nothing to report'
+  - kind: tool_call
+    call_id: implement-write-1
+    name: fs.write
+    dispatch: fs.write
+    arguments:
+      path: notes/logs-fixture-1.md
+      content: |
+        # scripted-logs fixture, file 1
+
+        Written by the implement turn's first fs.write dispatch.
+  - kind: tool_call
+    call_id: filler-0036
+    name: scratch.peek
+    arguments:
+      n: 36
+  - kind: tool_result
+    request_id: filler-0036
+    call_id: filler-0036
+    content: 'scratch record 0036: nothing to report'
+  - kind: tool_call
+    call_id: filler-0037
+    name: scratch.peek
+    arguments:
+      n: 37
+  - kind: tool_result
+    request_id: filler-0037
+    call_id: filler-0037
+    content: 'scratch record 0037: nothing to report'
+  - kind: tool_call
+    call_id: filler-0038
+    name: scratch.peek
+    arguments:
+      n: 38
+  - kind: tool_result
+    request_id: filler-0038
+    call_id: filler-0038
+    content: 'scratch record 0038: nothing to report'
+  - kind: tool_call
+    call_id: filler-0039
+    name: scratch.peek
+    arguments:
+      n: 39
+  - kind: tool_result
+    request_id: filler-0039
+    call_id: filler-0039
+    content: 'scratch record 0039: nothing to report'
+  - kind: tool_call
+    call_id: filler-0040
+    name: scratch.peek
+    arguments:
+      n: 40
+  - kind: tool_result
+    request_id: filler-0040
+    call_id: filler-0040
+    content: 'scratch record 0040: nothing to report'
+  - kind: tool_call
+    call_id: filler-0041
+    name: scratch.peek
+    arguments:
+      n: 41
+  - kind: tool_result
+    request_id: filler-0041
+    call_id: filler-0041
+    content: 'scratch record 0041: nothing to report'
+  - kind: tool_call
+    call_id: filler-0042
+    name: scratch.peek
+    arguments:
+      n: 42
+  - kind: tool_result
+    request_id: filler-0042
+    call_id: filler-0042
+    content: 'scratch record 0042: nothing to report'
+  - kind: tool_call
+    call_id: filler-0043
+    name: scratch.peek
+    arguments:
+      n: 43
+  - kind: tool_result
+    request_id: filler-0043
+    call_id: filler-0043
+    content: 'scratch record 0043: nothing to report'
+  - kind: tool_call
+    call_id: filler-0044
+    name: scratch.peek
+    arguments:
+      n: 44
+  - kind: tool_result
+    request_id: filler-0044
+    call_id: filler-0044
+    content: 'scratch record 0044: nothing to report'
+  - kind: tool_call
+    call_id: filler-0045
+    name: scratch.peek
+    arguments:
+      n: 45
+  - kind: tool_result
+    request_id: filler-0045
+    call_id: filler-0045
+    content: 'scratch record 0045: nothing to report'
+  - kind: tool_call
+    call_id: filler-0046
+    name: scratch.peek
+    arguments:
+      n: 46
+  - kind: tool_result
+    request_id: filler-0046
+    call_id: filler-0046
+    content: 'scratch record 0046: nothing to report'
+  - kind: tool_call
+    call_id: filler-0047
+    name: scratch.peek
+    arguments:
+      n: 47
+  - kind: tool_result
+    request_id: filler-0047
+    call_id: filler-0047
+    content: 'scratch record 0047: nothing to report'
+  - kind: tool_call
+    call_id: filler-0048
+    name: scratch.peek
+    arguments:
+      n: 48
+  - kind: tool_result
+    request_id: filler-0048
+    call_id: filler-0048
+    content: 'scratch record 0048: nothing to report'
+  - kind: tool_call
+    call_id: filler-0049
+    name: scratch.peek
+    arguments:
+      n: 49
+  - kind: tool_result
+    request_id: filler-0049
+    call_id: filler-0049
+    content: 'scratch record 0049: nothing to report'
+  - kind: tool_call
+    call_id: filler-0050
+    name: scratch.peek
+    arguments:
+      n: 50
+  - kind: tool_result
+    request_id: filler-0050
+    call_id: filler-0050
+    content: 'scratch record 0050: nothing to report'
+  - kind: text
+    request_id: script-tag-1
+    text: a stray tag, <script>alert("xss")</script>, must render as text, never execute
+  - kind: tool_call
+    call_id: filler-0051
+    name: scratch.peek
+    arguments:
+      n: 51
+  - kind: tool_result
+    request_id: filler-0051
+    call_id: filler-0051
+    content: 'scratch record 0051: nothing to report'
+  - kind: tool_call
+    call_id: filler-0052
+    name: scratch.peek
+    arguments:
+      n: 52
+  - kind: tool_result
+    request_id: filler-0052
+    call_id: filler-0052
+    content: 'scratch record 0052: nothing to report'
+  - kind: tool_call
+    call_id: filler-0053
+    name: scratch.peek
+    arguments:
+      n: 53
+  - kind: tool_result
+    request_id: filler-0053
+    call_id: filler-0053
+    content: 'scratch record 0053: nothing to report'
+  - kind: tool_call
+    call_id: filler-0054
+    name: scratch.peek
+    arguments:
+      n: 54
+  - kind: tool_result
+    request_id: filler-0054
+    call_id: filler-0054
+    content: 'scratch record 0054: nothing to report'
+  - kind: tool_call
+    call_id: filler-0055
+    name: scratch.peek
+    arguments:
+      n: 55
+  - kind: tool_result
+    request_id: filler-0055
+    call_id: filler-0055
+    content: 'scratch record 0055: nothing to report'
+  - kind: tool_call
+    call_id: filler-0056
+    name: scratch.peek
+    arguments:
+      n: 56
+  - kind: tool_result
+    request_id: filler-0056
+    call_id: filler-0056
+    content: 'scratch record 0056: nothing to report'
+  - kind: tool_call
+    call_id: filler-0057
+    name: scratch.peek
+    arguments:
+      n: 57
+  - kind: tool_result
+    request_id: filler-0057
+    call_id: filler-0057
+    content: 'scratch record 0057: nothing to report'
+  - kind: tool_call
+    call_id: filler-0058
+    name: scratch.peek
+    arguments:
+      n: 58
+  - kind: tool_result
+    request_id: filler-0058
+    call_id: filler-0058
+    content: 'scratch record 0058: nothing to report'
+  - kind: tool_call
+    call_id: filler-0059
+    name: scratch.peek
+    arguments:
+      n: 59
+  - kind: tool_result
+    request_id: filler-0059
+    call_id: filler-0059
+    content: 'scratch record 0059: nothing to report'
+  - kind: tool_call
+    call_id: filler-0060
+    name: scratch.peek
+    arguments:
+      n: 60
+  - kind: tool_result
+    request_id: filler-0060
+    call_id: filler-0060
+    content: 'scratch record 0060: nothing to report'
+  - kind: tool_call
+    call_id: filler-0061
+    name: scratch.peek
+    arguments:
+      n: 61
+  - kind: tool_result
+    request_id: filler-0061
+    call_id: filler-0061
+    content: 'scratch record 0061: nothing to report'
+  - kind: tool_call
+    call_id: filler-0062
+    name: scratch.peek
+    arguments:
+      n: 62
+  - kind: tool_result
+    request_id: filler-0062
+    call_id: filler-0062
+    content: 'scratch record 0062: nothing to report'
+  - kind: tool_call
+    call_id: filler-0063
+    name: scratch.peek
+    arguments:
+      n: 63
+  - kind: tool_result
+    request_id: filler-0063
+    call_id: filler-0063
+    content: 'scratch record 0063: nothing to report'
+  - kind: tool_call
+    call_id: filler-0064
+    name: scratch.peek
+    arguments:
+      n: 64
+  - kind: tool_result
+    request_id: filler-0064
+    call_id: filler-0064
+    content: 'scratch record 0064: nothing to report'
+  - kind: tool_call
+    call_id: filler-0065
+    name: scratch.peek
+    arguments:
+      n: 65
+  - kind: tool_result
+    request_id: filler-0065
+    call_id: filler-0065
+    content: 'scratch record 0065: nothing to report'
+  - kind: tool_call
+    call_id: filler-0066
+    name: scratch.peek
+    arguments:
+      n: 66
+  - kind: tool_result
+    request_id: filler-0066
+    call_id: filler-0066
+    content: 'scratch record 0066: nothing to report'
+  - kind: tool_call
+    call_id: filler-0067
+    name: scratch.peek
+    arguments:
+      n: 67
+  - kind: tool_result
+    request_id: filler-0067
+    call_id: filler-0067
+    content: 'scratch record 0067: nothing to report'
+  - kind: tool_call
+    call_id: filler-0068
+    name: scratch.peek
+    arguments:
+      n: 68
+  - kind: tool_result
+    request_id: filler-0068
+    call_id: filler-0068
+    content: 'scratch record 0068: nothing to report'
+  - kind: tool_call
+    call_id: filler-0069
+    name: scratch.peek
+    arguments:
+      n: 69
+  - kind: tool_result
+    request_id: filler-0069
+    call_id: filler-0069
+    content: 'scratch record 0069: nothing to report'
+  - kind: tool_call
+    call_id: filler-0070
+    name: scratch.peek
+    arguments:
+      n: 70
+  - kind: tool_result
+    request_id: filler-0070
+    call_id: filler-0070
+    content: 'scratch record 0070: nothing to report'
+  - kind: tool_call
+    call_id: implement-write-2
+    name: fs.write
+    dispatch: fs.write
+    arguments:
+      path: notes/logs-fixture-2.md
+      content: |
+        # scripted-logs fixture, file 2
+
+        Written by the implement turn's second fs.write dispatch.
+  - kind: tool_call
+    call_id: filler-0071
+    name: scratch.peek
+    arguments:
+      n: 71
+  - kind: tool_result
+    request_id: filler-0071
+    call_id: filler-0071
+    content: 'scratch record 0071: nothing to report'
+  - kind: tool_call
+    call_id: filler-0072
+    name: scratch.peek
+    arguments:
+      n: 72
+  - kind: tool_result
+    request_id: filler-0072
+    call_id: filler-0072
+    content: 'scratch record 0072: nothing to report'
+  - kind: tool_call
+    call_id: filler-0073
+    name: scratch.peek
+    arguments:
+      n: 73
+  - kind: tool_result
+    request_id: filler-0073
+    call_id: filler-0073
+    content: 'scratch record 0073: nothing to report'
+  - kind: tool_call
+    call_id: filler-0074
+    name: scratch.peek
+    arguments:
+      n: 74
+  - kind: tool_result
+    request_id: filler-0074
+    call_id: filler-0074
+    content: 'scratch record 0074: nothing to report'
+  - kind: tool_call
+    call_id: filler-0075
+    name: scratch.peek
+    arguments:
+      n: 75
+  - kind: tool_result
+    request_id: filler-0075
+    call_id: filler-0075
+    content: 'scratch record 0075: nothing to report'
+  - kind: tool_call
+    call_id: filler-0076
+    name: scratch.peek
+    arguments:
+      n: 76
+  - kind: tool_result
+    request_id: filler-0076
+    call_id: filler-0076
+    content: 'scratch record 0076: nothing to report'
+  - kind: tool_call
+    call_id: filler-0077
+    name: scratch.peek
+    arguments:
+      n: 77
+  - kind: tool_result
+    request_id: filler-0077
+    call_id: filler-0077
+    content: 'scratch record 0077: nothing to report'
+  - kind: tool_call
+    call_id: filler-0078
+    name: scratch.peek
+    arguments:
+      n: 78
+  - kind: tool_result
+    request_id: filler-0078
+    call_id: filler-0078
+    content: 'scratch record 0078: nothing to report'
+  - kind: tool_call
+    call_id: filler-0079
+    name: scratch.peek
+    arguments:
+      n: 79
+  - kind: tool_result
+    request_id: filler-0079
+    call_id: filler-0079
+    content: 'scratch record 0079: nothing to report'
+  - kind: tool_call
+    call_id: filler-0080
+    name: scratch.peek
+    arguments:
+      n: 80
+  - kind: tool_result
+    request_id: filler-0080
+    call_id: filler-0080
+    content: 'scratch record 0080: nothing to report'
+  - kind: tool_call
+    call_id: filler-0081
+    name: scratch.peek
+    arguments:
+      n: 81
+  - kind: tool_result
+    request_id: filler-0081
+    call_id: filler-0081
+    content: 'scratch record 0081: nothing to report'
+  - kind: tool_call
+    call_id: filler-0082
+    name: scratch.peek
+    arguments:
+      n: 82
+  - kind: tool_result
+    request_id: filler-0082
+    call_id: filler-0082
+    content: 'scratch record 0082: nothing to report'
+  - kind: tool_call
+    call_id: filler-0083
+    name: scratch.peek
+    arguments:
+      n: 83
+  - kind: tool_result
+    request_id: filler-0083
+    call_id: filler-0083
+    content: 'scratch record 0083: nothing to report'
+  - kind: tool_call
+    call_id: filler-0084
+    name: scratch.peek
+    arguments:
+      n: 84
+  - kind: tool_result
+    request_id: filler-0084
+    call_id: filler-0084
+    content: 'scratch record 0084: nothing to report'
+  - kind: tool_call
+    call_id: filler-0085
+    name: scratch.peek
+    arguments:
+      n: 85
+  - kind: tool_result
+    request_id: filler-0085
+    call_id: filler-0085
+    content: 'scratch record 0085: nothing to report'
+  - kind: tool_call
+    call_id: filler-0086
+    name: scratch.peek
+    arguments:
+      n: 86
+  - kind: tool_result
+    request_id: filler-0086
+    call_id: filler-0086
+    content: 'scratch record 0086: nothing to report'
+  - kind: tool_call
+    call_id: filler-0087
+    name: scratch.peek
+    arguments:
+      n: 87
+  - kind: tool_result
+    request_id: filler-0087
+    call_id: filler-0087
+    content: 'scratch record 0087: nothing to report'
+  - kind: tool_call
+    call_id: filler-0088
+    name: scratch.peek
+    arguments:
+      n: 88
+  - kind: tool_result
+    request_id: filler-0088
+    call_id: filler-0088
+    content: 'scratch record 0088: nothing to report'
+  - kind: tool_call
+    call_id: filler-0089
+    name: scratch.peek
+    arguments:
+      n: 89
+  - kind: tool_result
+    request_id: filler-0089
+    call_id: filler-0089
+    content: 'scratch record 0089: nothing to report'
+  - kind: tool_call
+    call_id: filler-0090
+    name: scratch.peek
+    arguments:
+      n: 90
+  - kind: tool_result
+    request_id: filler-0090
+    call_id: filler-0090
+    content: 'scratch record 0090: nothing to report'
+  - kind: tool_call
+    call_id: filler-0091
+    name: scratch.peek
+    arguments:
+      n: 91
+  - kind: tool_result
+    request_id: filler-0091
+    call_id: filler-0091
+    content: 'scratch record 0091: nothing to report'
+  - kind: tool_call
+    call_id: filler-0092
+    name: scratch.peek
+    arguments:
+      n: 92
+  - kind: tool_result
+    request_id: filler-0092
+    call_id: filler-0092
+    content: 'scratch record 0092: nothing to report'
+  - kind: tool_call
+    call_id: filler-0093
+    name: scratch.peek
+    arguments:
+      n: 93
+  - kind: tool_result
+    request_id: filler-0093
+    call_id: filler-0093
+    content: 'scratch record 0093: nothing to report'
+  - kind: tool_call
+    call_id: filler-0094
+    name: scratch.peek
+    arguments:
+      n: 94
+  - kind: tool_result
+    request_id: filler-0094
+    call_id: filler-0094
+    content: 'scratch record 0094: nothing to report'
+  - kind: tool_call
+    call_id: filler-0095
+    name: scratch.peek
+    arguments:
+      n: 95
+  - kind: tool_result
+    request_id: filler-0095
+    call_id: filler-0095
+    content: 'scratch record 0095: nothing to report'
+  - kind: tool_call
+    call_id: filler-0096
+    name: scratch.peek
+    arguments:
+      n: 96
+  - kind: tool_result
+    request_id: filler-0096
+    call_id: filler-0096
+    content: 'scratch record 0096: nothing to report'
+  - kind: tool_call
+    call_id: filler-0097
+    name: scratch.peek
+    arguments:
+      n: 97
+  - kind: tool_result
+    request_id: filler-0097
+    call_id: filler-0097
+    content: 'scratch record 0097: nothing to report'
+  - kind: tool_call
+    call_id: filler-0098
+    name: scratch.peek
+    arguments:
+      n: 98
+  - kind: tool_result
+    request_id: filler-0098
+    call_id: filler-0098
+    content: 'scratch record 0098: nothing to report'
+  - kind: tool_call
+    call_id: filler-0099
+    name: scratch.peek
+    arguments:
+      n: 99
+  - kind: tool_result
+    request_id: filler-0099
+    call_id: filler-0099
+    content: 'scratch record 0099: nothing to report'
+  - kind: tool_call
+    call_id: filler-0100
+    name: scratch.peek
+    arguments:
+      n: 100
+  - kind: tool_result
+    request_id: filler-0100
+    call_id: filler-0100
+    content: 'scratch record 0100: nothing to report'
+  - kind: tool_call
+    call_id: filler-0101
+    name: scratch.peek
+    arguments:
+      n: 101
+  - kind: tool_result
+    request_id: filler-0101
+    call_id: filler-0101
+    content: 'scratch record 0101: nothing to report'
+  - kind: tool_call
+    call_id: filler-0102
+    name: scratch.peek
+    arguments:
+      n: 102
+  - kind: tool_result
+    request_id: filler-0102
+    call_id: filler-0102
+    content: 'scratch record 0102: nothing to report'
+  - kind: tool_call
+    call_id: filler-0103
+    name: scratch.peek
+    arguments:
+      n: 103
+  - kind: tool_result
+    request_id: filler-0103
+    call_id: filler-0103
+    content: 'scratch record 0103: nothing to report'
+  - kind: tool_call
+    call_id: filler-0104
+    name: scratch.peek
+    arguments:
+      n: 104
+  - kind: tool_result
+    request_id: filler-0104
+    call_id: filler-0104
+    content: 'scratch record 0104: nothing to report'
+  - kind: tool_call
+    call_id: filler-0105
+    name: scratch.peek
+    arguments:
+      n: 105
+  - kind: tool_result
+    request_id: filler-0105
+    call_id: filler-0105
+    content: 'scratch record 0105: nothing to report'
+  - kind: tool_call
+    call_id: implement-write-3
+    name: fs.write
+    dispatch: fs.write
+    arguments:
+      path: notes/logs-fixture-3.md
+      content: |
+        # scripted-logs fixture, file 3
+
+        Written by the implement turn's third fs.write dispatch.
+  - kind: tool_call
+    call_id: filler-0106
+    name: scratch.peek
+    arguments:
+      n: 106
+  - kind: tool_result
+    request_id: filler-0106
+    call_id: filler-0106
+    content: 'scratch record 0106: nothing to report'
+  - kind: tool_call
+    call_id: filler-0107
+    name: scratch.peek
+    arguments:
+      n: 107
+  - kind: tool_result
+    request_id: filler-0107
+    call_id: filler-0107
+    content: 'scratch record 0107: nothing to report'
+  - kind: tool_call
+    call_id: filler-0108
+    name: scratch.peek
+    arguments:
+      n: 108
+  - kind: tool_result
+    request_id: filler-0108
+    call_id: filler-0108
+    content: 'scratch record 0108: nothing to report'
+  - kind: tool_call
+    call_id: filler-0109
+    name: scratch.peek
+    arguments:
+      n: 109
+  - kind: tool_result
+    request_id: filler-0109
+    call_id: filler-0109
+    content: 'scratch record 0109: nothing to report'
+  - kind: tool_call
+    call_id: filler-0110
+    name: scratch.peek
+    arguments:
+      n: 110
+  - kind: tool_result
+    request_id: filler-0110
+    call_id: filler-0110
+    content: 'scratch record 0110: nothing to report'
+  - kind: tool_call
+    call_id: filler-0111
+    name: scratch.peek
+    arguments:
+      n: 111
+  - kind: tool_result
+    request_id: filler-0111
+    call_id: filler-0111
+    content: 'scratch record 0111: nothing to report'
+  - kind: tool_call
+    call_id: filler-0112
+    name: scratch.peek
+    arguments:
+      n: 112
+  - kind: tool_result
+    request_id: filler-0112
+    call_id: filler-0112
+    content: 'scratch record 0112: nothing to report'
+  - kind: tool_call
+    call_id: filler-0113
+    name: scratch.peek
+    arguments:
+      n: 113
+  - kind: tool_result
+    request_id: filler-0113
+    call_id: filler-0113
+    content: 'scratch record 0113: nothing to report'
+  - kind: tool_call
+    call_id: filler-0114
+    name: scratch.peek
+    arguments:
+      n: 114
+  - kind: tool_result
+    request_id: filler-0114
+    call_id: filler-0114
+    content: 'scratch record 0114: nothing to report'
+  - kind: tool_call
+    call_id: filler-0115
+    name: scratch.peek
+    arguments:
+      n: 115
+  - kind: tool_result
+    request_id: filler-0115
+    call_id: filler-0115
+    content: 'scratch record 0115: nothing to report'
+  - kind: tool_call
+    call_id: filler-0116
+    name: scratch.peek
+    arguments:
+      n: 116
+  - kind: tool_result
+    request_id: filler-0116
+    call_id: filler-0116
+    content: 'scratch record 0116: nothing to report'
+  - kind: tool_call
+    call_id: filler-0117
+    name: scratch.peek
+    arguments:
+      n: 117
+  - kind: tool_result
+    request_id: filler-0117
+    call_id: filler-0117
+    content: 'scratch record 0117: nothing to report'
+  - kind: tool_call
+    call_id: filler-0118
+    name: scratch.peek
+    arguments:
+      n: 118
+  - kind: tool_result
+    request_id: filler-0118
+    call_id: filler-0118
+    content: 'scratch record 0118: nothing to report'
+  - kind: tool_call
+    call_id: filler-0119
+    name: scratch.peek
+    arguments:
+      n: 119
+  - kind: tool_result
+    request_id: filler-0119
+    call_id: filler-0119
+    content: 'scratch record 0119: nothing to report'
+  - kind: tool_call
+    call_id: filler-0120
+    name: scratch.peek
+    arguments:
+      n: 120
+  - kind: tool_result
+    request_id: filler-0120
+    call_id: filler-0120
+    content: 'scratch record 0120: nothing to report'
+  - kind: tool_call
+    call_id: filler-0121
+    name: scratch.peek
+    arguments:
+      n: 121
+  - kind: tool_result
+    request_id: filler-0121
+    call_id: filler-0121
+    content: 'scratch record 0121: nothing to report'
+  - kind: tool_call
+    call_id: filler-0122
+    name: scratch.peek
+    arguments:
+      n: 122
+  - kind: tool_result
+    request_id: filler-0122
+    call_id: filler-0122
+    content: 'scratch record 0122: nothing to report'
+  - kind: tool_call
+    call_id: filler-0123
+    name: scratch.peek
+    arguments:
+      n: 123
+  - kind: tool_result
+    request_id: filler-0123
+    call_id: filler-0123
+    content: 'scratch record 0123: nothing to report'
+  - kind: tool_call
+    call_id: filler-0124
+    name: scratch.peek
+    arguments:
+      n: 124
+  - kind: tool_result
+    request_id: filler-0124
+    call_id: filler-0124
+    content: 'scratch record 0124: nothing to report'
+  - kind: tool_call
+    call_id: filler-0125
+    name: scratch.peek
+    arguments:
+      n: 125
+  - kind: tool_result
+    request_id: filler-0125
+    call_id: filler-0125
+    content: 'scratch record 0125: nothing to report'
+  - kind: tool_call
+    call_id: filler-0126
+    name: scratch.peek
+    arguments:
+      n: 126
+  - kind: tool_result
+    request_id: filler-0126
+    call_id: filler-0126
+    content: 'scratch record 0126: nothing to report'
+  - kind: tool_call
+    call_id: filler-0127
+    name: scratch.peek
+    arguments:
+      n: 127
+  - kind: tool_result
+    request_id: filler-0127
+    call_id: filler-0127
+    content: 'scratch record 0127: nothing to report'
+  - kind: tool_call
+    call_id: filler-0128
+    name: scratch.peek
+    arguments:
+      n: 128
+  - kind: tool_result
+    request_id: filler-0128
+    call_id: filler-0128
+    content: 'scratch record 0128: nothing to report'
+  - kind: tool_call
+    call_id: filler-0129
+    name: scratch.peek
+    arguments:
+      n: 129
+  - kind: tool_result
+    request_id: filler-0129
+    call_id: filler-0129
+    content: 'scratch record 0129: nothing to report'
+  - kind: tool_call
+    call_id: filler-0130
+    name: scratch.peek
+    arguments:
+      n: 130
+  - kind: tool_result
+    request_id: filler-0130
+    call_id: filler-0130
+    content: 'scratch record 0130: nothing to report'
+  - kind: tool_call
+    call_id: filler-0131
+    name: scratch.peek
+    arguments:
+      n: 131
+  - kind: tool_result
+    request_id: filler-0131
+    call_id: filler-0131
+    content: 'scratch record 0131: nothing to report'
+  - kind: tool_call
+    call_id: filler-0132
+    name: scratch.peek
+    arguments:
+      n: 132
+  - kind: tool_result
+    request_id: filler-0132
+    call_id: filler-0132
+    content: 'scratch record 0132: nothing to report'
+  - kind: tool_call
+    call_id: filler-0133
+    name: scratch.peek
+    arguments:
+      n: 133
+  - kind: tool_result
+    request_id: filler-0133
+    call_id: filler-0133
+    content: 'scratch record 0133: nothing to report'
+  - kind: tool_call
+    call_id: filler-0134
+    name: scratch.peek
+    arguments:
+      n: 134
+  - kind: tool_result
+    request_id: filler-0134
+    call_id: filler-0134
+    content: 'scratch record 0134: nothing to report'
+  - kind: tool_call
+    call_id: filler-0135
+    name: scratch.peek
+    arguments:
+      n: 135
+  - kind: tool_result
+    request_id: filler-0135
+    call_id: filler-0135
+    content: 'scratch record 0135: nothing to report'
+  - kind: tool_call
+    call_id: filler-0136
+    name: scratch.peek
+    arguments:
+      n: 136
+  - kind: tool_result
+    request_id: filler-0136
+    call_id: filler-0136
+    content: 'scratch record 0136: nothing to report'
+  - kind: tool_call
+    call_id: filler-0137
+    name: scratch.peek
+    arguments:
+      n: 137
+  - kind: tool_result
+    request_id: filler-0137
+    call_id: filler-0137
+    content: 'scratch record 0137: nothing to report'
+  - kind: tool_call
+    call_id: filler-0138
+    name: scratch.peek
+    arguments:
+      n: 138
+  - kind: tool_result
+    request_id: filler-0138
+    call_id: filler-0138
+    content: 'scratch record 0138: nothing to report'
+  - kind: tool_call
+    call_id: filler-0139
+    name: scratch.peek
+    arguments:
+      n: 139
+  - kind: tool_result
+    request_id: filler-0139
+    call_id: filler-0139
+    content: 'scratch record 0139: nothing to report'
+  - kind: tool_call
+    call_id: filler-0140
+    name: scratch.peek
+    arguments:
+      n: 140
+  - kind: tool_result
+    request_id: filler-0140
+    call_id: filler-0140
+    content: 'scratch record 0140: nothing to report'
+  - kind: tool_call
+    call_id: big-result-1
+    name: inspect.read
+    arguments:
+      path: oversized-fixture-output.log
+  - kind: tool_result
+    request_id: big-result-1
+    call_id: big-result-1
+    content: |
+      scripted-logs oversized tool result, line 00000 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00001 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00002 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00003 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00004 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00005 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00006 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00007 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00008 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00009 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00010 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00011 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00012 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00013 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00014 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00015 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00016 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00017 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00018 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00019 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00020 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00021 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00022 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00023 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00024 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00025 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00026 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00027 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00028 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00029 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00030 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00031 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00032 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00033 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00034 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00035 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00036 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00037 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00038 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00039 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00040 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00041 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00042 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00043 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00044 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00045 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00046 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00047 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00048 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00049 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00050 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00051 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00052 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00053 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00054 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00055 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00056 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00057 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00058 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00059 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00060 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00061 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00062 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00063 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00064 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00065 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00066 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00067 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00068 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00069 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00070 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00071 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00072 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00073 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00074 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00075 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00076 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00077 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00078 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00079 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00080 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00081 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00082 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00083 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00084 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00085 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00086 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00087 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00088 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00089 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00090 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00091 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00092 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00093 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00094 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00095 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00096 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00097 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00098 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00099 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00100 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00101 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00102 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00103 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00104 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00105 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00106 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00107 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00108 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00109 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00110 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00111 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00112 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00113 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00114 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00115 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00116 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00117 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00118 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00119 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00120 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00121 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00122 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00123 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00124 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00125 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00126 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00127 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00128 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00129 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00130 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00131 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00132 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00133 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00134 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00135 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00136 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00137 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00138 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00139 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00140 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00141 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00142 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00143 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00144 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00145 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00146 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00147 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00148 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00149 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00150 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00151 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00152 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00153 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00154 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00155 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00156 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00157 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00158 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00159 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00160 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00161 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00162 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00163 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00164 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00165 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00166 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00167 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00168 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00169 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00170 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00171 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00172 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00173 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00174 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00175 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00176 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00177 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00178 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00179 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00180 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00181 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00182 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00183 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00184 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00185 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00186 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00187 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00188 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00189 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00190 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00191 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00192 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00193 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00194 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00195 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00196 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00197 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00198 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00199 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00200 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00201 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00202 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00203 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00204 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00205 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00206 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00207 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00208 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00209 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00210 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00211 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00212 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00213 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00214 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00215 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00216 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00217 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00218 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00219 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00220 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00221 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00222 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00223 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00224 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00225 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00226 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00227 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00228 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00229 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00230 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00231 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00232 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00233 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00234 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00235 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00236 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00237 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00238 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00239 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00240 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00241 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00242 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00243 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00244 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00245 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00246 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00247 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00248 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00249 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00250 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00251 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00252 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00253 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00254 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00255 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00256 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00257 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00258 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00259 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00260 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00261 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00262 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00263 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00264 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00265 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00266 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00267 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00268 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00269 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00270 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00271 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00272 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00273 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00274 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00275 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00276 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00277 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00278 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00279 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00280 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00281 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00282 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00283 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00284 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00285 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00286 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00287 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00288 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00289 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00290 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00291 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00292 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00293 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00294 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00295 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00296 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00297 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00298 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00299 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00300 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00301 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00302 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00303 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00304 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00305 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00306 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00307 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00308 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00309 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00310 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00311 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00312 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00313 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00314 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00315 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00316 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00317 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00318 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00319 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00320 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00321 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00322 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00323 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00324 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00325 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00326 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00327 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00328 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00329 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00330 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00331 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00332 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00333 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00334 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00335 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00336 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00337 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00338 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00339 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00340 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00341 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00342 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00343 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00344 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00345 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00346 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00347 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00348 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00349 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00350 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00351 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00352 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00353 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00354 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00355 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00356 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00357 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00358 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00359 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00360 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00361 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00362 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00363 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00364 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00365 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00366 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00367 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00368 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00369 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00370 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00371 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00372 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00373 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00374 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00375 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00376 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00377 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00378 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00379 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00380 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00381 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00382 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00383 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00384 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00385 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00386 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00387 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00388 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00389 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00390 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00391 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00392 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00393 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00394 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00395 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00396 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00397 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00398 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00399 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00400 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00401 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00402 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00403 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00404 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00405 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00406 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00407 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00408 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00409 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00410 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00411 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00412 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00413 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00414 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00415 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00416 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00417 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00418 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00419 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00420 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00421 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00422 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00423 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00424 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00425 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00426 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00427 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00428 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00429 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00430 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00431 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00432 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00433 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00434 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00435 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00436 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00437 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00438 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00439 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00440 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00441 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00442 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00443 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00444 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00445 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00446 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00447 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00448 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00449 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00450 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00451 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00452 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00453 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00454 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00455 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00456 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00457 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00458 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00459 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00460 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00461 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00462 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00463 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00464 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00465 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00466 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00467 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00468 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00469 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00470 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00471 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00472 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00473 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00474 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00475 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00476 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00477 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00478 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00479 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00480 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00481 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00482 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00483 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00484 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00485 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00486 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00487 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00488 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00489 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00490 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00491 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00492 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00493 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00494 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00495 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00496 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00497 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00498 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00499 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00500 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00501 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00502 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00503 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00504 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00505 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00506 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00507 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00508 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00509 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00510 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00511 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00512 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00513 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00514 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00515 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00516 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00517 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00518 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00519 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00520 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00521 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00522 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00523 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00524 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00525 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00526 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00527 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00528 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00529 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00530 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00531 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00532 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00533 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00534 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00535 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00536 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00537 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00538 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00539 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00540 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00541 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00542 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00543 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00544 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00545 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00546 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00547 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00548 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00549 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00550 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00551 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00552 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00553 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00554 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00555 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00556 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00557 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00558 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00559 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00560 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00561 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00562 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00563 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00564 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00565 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00566 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00567 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00568 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00569 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00570 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00571 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00572 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00573 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00574 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00575 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00576 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00577 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00578 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00579 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00580 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00581 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00582 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00583 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00584 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00585 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00586 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00587 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00588 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00589 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00590 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00591 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00592 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00593 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00594 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00595 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00596 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00597 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00598 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00599 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00600 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00601 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00602 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00603 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00604 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00605 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00606 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00607 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00608 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00609 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00610 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00611 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00612 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00613 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00614 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00615 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00616 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00617 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00618 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00619 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00620 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00621 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00622 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00623 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00624 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00625 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00626 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00627 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00628 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00629 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00630 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00631 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00632 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00633 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00634 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00635 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00636 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00637 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00638 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00639 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00640 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00641 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00642 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00643 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00644 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00645 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00646 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00647 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00648 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00649 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00650 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00651 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00652 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00653 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00654 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00655 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00656 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00657 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00658 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00659 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00660 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00661 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00662 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00663 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00664 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00665 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00666 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00667 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00668 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00669 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00670 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00671 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00672 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00673 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00674 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00675 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00676 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00677 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00678 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00679 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00680 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00681 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00682 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00683 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00684 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00685 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00686 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00687 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00688 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00689 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00690 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00691 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00692 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00693 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00694 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00695 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00696 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00697 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00698 of filler well past the 64 KiB followed-stream cut point
+      scripted-logs oversized tool result, line 00699 of filler well past the 64 KiB followed-stream cut point
+  terminal:
+    final_message: wrote three fixture files, filled the activity log with scratch tool calls, and produced one oversized tool result for the Logs stream's cut/expand scenario
+- events:
+  - kind: tool_call
+    call_id: commit-1
+    name: git.commit
+    dispatch: git.commit
+    arguments:
+      message: 'steading#10: scripted-logs fixture'
+  terminal:
+    final_message: committed the fixture files
