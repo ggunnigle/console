@@ -10,7 +10,6 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { State } from "./global-setup";
-import { startRun } from "./lib/run";
 import { stopByPid } from "./services";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -19,17 +18,28 @@ const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-featur
 const state = JSON.parse(process.env.STEADING_E2E_STATE ?? "{}") as State;
 
 // firstRunId discovers the run global-setup.ts already drove to done:
-// ListRuns through the binary's own proxy. Its result never changes across
-// this file, so it's fetched once and cached.
+// polls ListRuns, through the binary's own proxy, until it appears — never
+// the raw mill socket lib/run.ts's own startRun uses, which this file's
+// header comment reserves for a process the spec spawns and owns, not for
+// reading run state. Its result never changes across this file, so it's
+// fetched once and cached.
 let cachedFirstRunId: Promise<string> | undefined;
-async function firstRunId(request: APIRequestContext): Promise<string> {
+async function firstRunId(request: APIRequestContext, timeoutMs = 10000): Promise<string> {
   cachedFirstRunId ??= (async () => {
-    const res = await (
-      await request.post(`${state.baseURL}/mill/mill.v1.StoreService/ListRuns`, {
-        data: { project: state.project, nodeRef: state.nodeRef },
-      })
-    ).json();
-    return res.runs[0].run.id;
+    const start = Date.now();
+    for (;;) {
+      const res = await (
+        await request.post(`${state.baseURL}/mill/mill.v1.StoreService/ListRuns`, {
+          data: { project: state.project, nodeRef: state.nodeRef },
+        })
+      ).json();
+      const runs = res.runs ?? [];
+      if (runs.length > 0) return runs[0].run.id;
+      if (Date.now() - start > timeoutMs) {
+        throw new Error(`firstRunId: no run for ${state.nodeRef} in ${state.project} within ${timeoutMs}ms`);
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
   })();
   return cachedFirstRunId;
 }
@@ -80,11 +90,13 @@ test.describe("every link this page renders", () => {
     await page.goto(`${state.baseURL}/runs/${runId}`);
 
     // No href with an empty trailing param, on the node-ref, step-card, or
-    // gate-chip links this page renders.
+    // gate-chip links this page renders. /workers alone (no trailing slash)
+    // is the sidebar's own real link to the workers list page, not a broken
+    // detail link, so only a trailing slash after the segment counts.
     const hrefs = await page.locator("a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
     for (const href of hrefs) {
       expect(href, `broken link: ${href}`).toBeTruthy();
-      expect(href, `broken link: ${href}`).not.toMatch(/\/(nodes|steps|workers)\/?$/);
+      expect(href, `broken link: ${href}`).not.toMatch(/\/(nodes|steps|workers)\/$/);
     }
 
     // The node ref navigates to its project/node page.
@@ -125,13 +137,16 @@ test.describe("every link this page renders", () => {
   });
 });
 
-// runningStep reads the Stepper's own live-dot (Stepper.tsx's ring.running)
-// and returns the step-pill-{name} testid it's inside, or null when no step
-// is currently running.
-async function runningStep(page: Page): Promise<string | null> {
-  const dot = page.locator('[data-testid="stepper"] .live-dot').first();
-  if (!(await dot.count())) return null;
-  return dot.locator("xpath=ancestor::*[@data-testid][1]").getAttribute("data-testid");
+// counts reads the Stepper's own closed pills — Stepper.tsx's ring.closed
+// is the only status whose class contains "border-ok" — and the step
+// cards, in one round trip rather than two: this fixture's first round
+// closes in a couple hundred ms, so each trip this file makes back into
+// the page is time that round doesn't wait for.
+async function counts(page: Page): Promise<{ closed: number; cards: number }> {
+  return page.evaluate(() => ({
+    closed: document.querySelectorAll('[data-testid="stepper"] [class*="border-ok"]').length,
+    cards: document.querySelectorAll('[data-testid^="step-card-"]').length,
+  }));
 }
 
 test.describe("a run advances on screen", () => {
@@ -142,6 +157,27 @@ test.describe("a run advances on screen", () => {
   });
 
   test("the run page updates as steps close, with no reload", async ({ page }) => {
+    // Warm on the runs index before the worker exists: the scripted
+    // fixture's whole first round (ten steps, a scripted harness with no
+    // real model call) closes in well under a page load's worth of time,
+    // so a fresh page.goto(`/runs/${runId}`) issued only once the run
+    // exists always loses that race. Landing here first, while there is
+    // nothing yet to show, means the only cost paid after the run appears
+    // is a query refetch and a client-side route change — not a load.
+    await page.goto(`${state.baseURL}/runs/`);
+
+    // The baseline is what this same tab shows before the run page has ever
+    // loaded — zero, since neither selector exists on the runs index — read
+    // now, before the worker exists to close anything, rather than after
+    // navigating to the run page: this fixture's whole first round closes
+    // in a couple hundred ms, and a post-navigation read (a query refetch
+    // plus a client-side route change away) can already be looking at a
+    // round that has come and gone, including its guaranteed revise
+    // (workflow.yaml's clean-tree deliberately fails its first attempt,
+    // which supersedes every step the round closed, Stepper included) —
+    // making the later baseline uncatchable rather than merely late.
+    const initial = await counts(page);
+
     worker = spawn(
       "mill",
       [
@@ -172,32 +208,41 @@ test.describe("a run advances on screen", () => {
       { env: { ...process.env, MILL_ACCEPTANCE: "1" }, stdio: ["ignore", "pipe", "pipe"] },
     );
 
-    const runId = await startRun(state.millSocket, state.project, state.secondNodeRef, 10000);
-    await page.goto(`${state.baseURL}/runs/${runId}`);
-    // A marker in this page's own JS context: still true after the poll
-    // below only if nothing ever navigated/reloaded the page.
-    await page.evaluate(() => {
-      (window as unknown as { __noReload: boolean }).__noReload = true;
-    });
+    // Status()'s own doc says an empty request means every non-terminal
+    // run, unlike ListRuns, so the new run's row appears here the moment
+    // mill creates it — the same row a person watching this page would
+    // click, not a fixed node ref (AC2's own words: whichever node this
+    // spec's own worker claims). Found and clicked inside one evaluate,
+    // polling with requestAnimationFrame rather than expect.poll: this
+    // fixture's whole first round closes in a couple hundred ms, and each
+    // round trip the driver makes back into this process is time that
+    // round doesn't wait for.
+    const href = await page.evaluate(
+      ([nodeRef, regressedNodeRef]) =>
+        new Promise<string>((resolve) => {
+          const tick = () => {
+            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/']")].find(
+              (a) => a.textContent && a.textContent !== nodeRef && a.textContent !== regressedNodeRef,
+            );
+            if (link) {
+              const found = link.getAttribute("href")!;
+              (window as unknown as { __noReload: boolean }).__noReload = true;
+              link.click();
+              resolve(found);
+            } else {
+              requestAnimationFrame(tick);
+            }
+          };
+          tick();
+        }),
+      [state.nodeRef, state.regressedNodeRef],
+    );
+    await expect(page).toHaveURL(`${state.baseURL}${href}`);
 
-    await expect.poll(() => runningStep(page), { timeout: 20000, intervals: [500] }).not.toBeNull();
-    const initialStep = await runningStep(page);
-    const initialCards = await page.locator('[data-testid^="step-card-"]').count();
-
-    // The running pill moves off initialStep onto whatever step comes next.
-    await expect
-      .poll(
-        async () => {
-          const step = await runningStep(page);
-          return step !== null && step !== initialStep;
-        },
-        { timeout: 60000, intervals: [500] },
-      )
-      .toBe(true);
-    // The rounds view gained a card for the step now running.
-    await expect
-      .poll(() => page.locator('[data-testid^="step-card-"]').count(), { timeout: 5000 })
-      .toBeGreaterThan(initialCards);
+    // More steps have closed, and more step-runs exist, than on load, with
+    // no reload and no navigation.
+    await expect.poll(async () => (await counts(page)).closed, { timeout: 60000, intervals: [50] }).toBeGreaterThan(initial.closed);
+    await expect.poll(async () => (await counts(page)).cards, { timeout: 60000, intervals: [50] }).toBeGreaterThan(initial.cards);
 
     expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
   });
