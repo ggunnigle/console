@@ -13,30 +13,30 @@ jobs:
 
       - uses: jdx/mise-action@v2
 
-      # skift and mill, at the versions pinned in web/e2e/versions.json
+      # skift and mill, at the commits pinned in web/e2e/versions.json
       # (steading#6's provisioning decision: CI pulls prebuilt GHCR images
       # with the ambient GITHUB_TOKEN, rather than PATH-first or the
       # sibling-checkout build `make services` uses locally — see
-      # Makefile). Appending to GITHUB_PATH puts them ahead of anything
-      # else on PATH for every step after this one, including make check.
+      # Makefile). Each product's publish workflow tags its image with the
+      # commit SHA it was built from, so the pin is the SHA; the version
+      # string beside it is what that commit's `make version` stamps, for a
+      # person matching a local build against the pin. Appending to
+      # GITHUB_PATH puts the binaries ahead of anything else on PATH for
+      # every step after this one, including make check.
       - name: skift and mill
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p .e2e-bin
           echo "$GITHUB_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          read -r SKIFT_VERSION MILL_VERSION <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['skift'], d['mill'])")"
-          # OCI tags can't hold `+` (skift/mill's own `<semver>+dev.N.gSHA`
-          # shape), so the tag is the pinned version with `+` swapped for
-          # `-` — GHCR publishing (mill#61, dagger#2) needs to tag images
-          # the same way.
+          read -r SKIFT_SHA MILL_SHA <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['skift']['sha'], d['mill']['sha'])")"
           extract() {
             podman create --name "$1-extract" "$2"
             podman cp "$1-extract:/usr/local/bin/$1" ".e2e-bin/$1"
             podman rm "$1-extract"
           }
-          extract skift "ghcr.io/steading-ai/skift:${SKIFT_VERSION//+/-}"
-          extract mill "ghcr.io/steading-ai/mill:${MILL_VERSION//+/-}"
+          extract skift "ghcr.io/steading-ai/skift:$SKIFT_SHA"
+          extract mill "ghcr.io/steading-ai/mill:$MILL_SHA"
           echo "$PWD/.e2e-bin" >> "$GITHUB_PATH"
 
       - name: Playwright browsers

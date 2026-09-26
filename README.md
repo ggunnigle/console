@@ -34,11 +34,11 @@ make check   # build, lint, test, and the browser suite: go, web, and e2e
 ```
 
 `make check` and `make e2e` also assume `podman` on `PATH` — not a mise-pinned
-tool. `skift` and `mill` are PATH-first too, at the versions pinned in
-[web/e2e/versions.json](web/e2e/versions.json): if a matching pair isn't
+tool. `skift` and `mill` are PATH-first too, at the commits pinned in
+[web/e2e/versions.json](web/e2e/versions.json) (each with the version string that commit stamps): if a matching pair isn't
 already on `PATH`, `make services` builds them from sibling `../skift` and
 `../mill` checkouts (`SKIFT_DIR`/`MILL_DIR` to point elsewhere), and CI pulls
-the same pinned versions from GHCR instead. The browser suite
+the images those commits published to GHCR instead. The browser suite
 ([docs/adrs/006-real-services-under-every-test.md](docs/adrs/006-real-services-under-every-test.md))
 starts a real PostgreSQL container, `skift serve`, and `mill serve`, drives one
 node of a scripted workflow to `done` at zero model cost, and only then
