@@ -8,7 +8,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { State } from "./global-setup";
 import { startRun } from "./lib/run";
 import { stopByPid } from "./services";
@@ -135,6 +135,15 @@ test.describe("every link this page renders", () => {
   });
 });
 
+// runningStep reads the Stepper's own live-dot (Stepper.tsx's ring.running)
+// and returns the step-pill-{name} testid it's inside, or null when no step
+// is currently running.
+async function runningStep(page: Page): Promise<string | null> {
+  const dot = page.locator('[data-testid="stepper"] .live-dot').first();
+  if (!(await dot.count())) return null;
+  return dot.locator("xpath=ancestor::*[@data-testid][1]").getAttribute("data-testid");
+}
+
 test.describe("a run advances on screen", () => {
   let worker: ChildProcess | undefined;
 
@@ -181,9 +190,24 @@ test.describe("a run advances on screen", () => {
       (window as unknown as { __noReload: boolean }).__noReload = true;
     });
 
-    const stepperText = () => page.getByTestId("stepper").innerText();
-    const first = await stepperText();
-    await expect.poll(stepperText, { timeout: 60000, intervals: [500] }).not.toBe(first);
+    await expect.poll(() => runningStep(page), { timeout: 20000, intervals: [500] }).not.toBeNull();
+    const initialStep = await runningStep(page);
+    const initialCards = await page.locator('[data-testid^="step-card-"]').count();
+
+    // The running pill moves off initialStep onto whatever step comes next.
+    await expect
+      .poll(
+        async () => {
+          const step = await runningStep(page);
+          return step !== null && step !== initialStep;
+        },
+        { timeout: 60000, intervals: [500] },
+      )
+      .toBe(true);
+    // The rounds view gained a card for the step now running.
+    await expect
+      .poll(() => page.locator('[data-testid^="step-card-"]').count(), { timeout: 5000 })
+      .toBeGreaterThan(initialCards);
 
     expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
   });
@@ -196,7 +220,13 @@ test.describe.serial("when dagger goes unreachable", () => {
     if (restarted?.pid) await stopByPid(restarted.pid);
   });
 
-  test("the header degrades, then recovers once dagger is back", async ({ page, request }) => {
+  // Scenario: One service down — mill's half of the page still renders
+  // (the run's rounds) while dagger is unreachable, and the header degrades
+  // rather than throwing.
+  test("One service down: the run's rounds still render, the header degrades, then recovers once dagger is back", async ({
+    page,
+    request,
+  }) => {
     const runId = await firstRunId(request);
     await stopByPid(state.daggerPid);
 
@@ -204,6 +234,8 @@ test.describe.serial("when dagger goes unreachable", () => {
     await expect(page.getByText(state.nodeRef)).toBeVisible();
     await expect(page.getByText("skift unreachable — node details unavailable")).toBeVisible();
     await expect(page.locator('a[href*="/tree/"]')).toHaveCount(0);
+    await expect(page.getByTestId("round-2")).toBeVisible();
+    await expect(page.getByTestId("round-2")).toContainText("caused by review/1");
 
     restarted = spawn(
       "dg",
