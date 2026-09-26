@@ -59,4 +59,6 @@ The transport is JSON, which Connect-ES parses into the same generated types as 
 
 ## More Information
 
-Depends on dagger's codec refactor, filed as the first node of the dagger epic. The pins live in `buf.gen.yaml`; the bump task in `Makefile`.
+Depends on dagger's codec refactor, filed as the first node of the dagger epic. The bump task is in `Makefile`.
+
+The graph service has since been renamed: `dagger.v1` is now `skift.v1`, served by [skift](https://github.com/steading-ai/skift). Its pin is no longer a `git_repo` ref in `buf.gen.yaml` but a `require github.com/steading-ai/skift` in `go.mod`, the same pin mill carries (`tools.go` keeps it in the module graph), and `make gen-protos` generates from that module's `proto/` directory in the module cache. mill's pin stays a `git_repo` ref in `buf.gen.yaml`. The decision is unchanged: pinned commits, committed generated code, JSON transport.

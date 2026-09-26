@@ -13,36 +13,59 @@ jobs:
 
       - uses: jdx/mise-action@v2
 
-      # dg and mill, at the versions pinned in web/e2e/versions.json
+      # skift and mill, at the commits pinned in web/e2e/versions.json
       # (steading#6's provisioning decision: CI pulls prebuilt GHCR images
       # with the ambient GITHUB_TOKEN, rather than PATH-first or the
       # sibling-checkout build `make services` uses locally — see
-      # Makefile). Appending to GITHUB_PATH puts them ahead of anything
-      # else on PATH for every step after this one, including make check.
-      - name: dg and mill
+      # Makefile). Each product's publish workflow tags its image with the
+      # commit SHA it was built from, so the pin is the SHA; the version
+      # string beside it is what that commit's `make version` stamps, for a
+      # person matching a local build against the pin. Appending to
+      # GITHUB_PATH puts the binaries ahead of anything else on PATH for
+      # every step after this one, including make check.
+      - name: skift and mill
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p .e2e-bin
           echo "$GITHUB_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          read -r DAGGER_VERSION MILL_VERSION <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['dagger'], d['mill'])")"
-          # OCI tags can't hold `+` (dg/mill's own `<semver>+dev.N.gSHA`
-          # shape), so the tag is the pinned version with `+` swapped for
-          # `-` — GHCR publishing (mill#61, dagger#2) needs to tag images
-          # the same way.
+          read -r SKIFT_SHA MILL_SHA <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['skift']['sha'], d['mill']['sha'])")"
+          # skift's image has no entrypoint, and create needs a command to
+          # record even though nothing here runs the container: the binary
+          # is a fine one.
           extract() {
-            podman create --name "$1-extract" "$2"
+            podman create --name "$1-extract" "$2" "/usr/local/bin/$1"
             podman cp "$1-extract:/usr/local/bin/$1" ".e2e-bin/$1"
             podman rm "$1-extract"
           }
-          extract dg "ghcr.io/ivy/dagger:${DAGGER_VERSION//+/-}"
-          extract mill "ghcr.io/ivy/mill:${MILL_VERSION//+/-}"
+          extract skift "ghcr.io/steading-ai/skift:$SKIFT_SHA"
+          extract mill "ghcr.io/steading-ai/mill:$MILL_SHA"
           echo "$PWD/.e2e-bin" >> "$GITHUB_PATH"
 
       - name: Playwright browsers
         run: |
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web exec playwright install --with-deps chromium
+
+      # make check regenerates web/src/gen from the pinned mill and skift
+      # commits and diffs it (check-protos), which reads both private
+      # repositories: `go mod download` for skift's module, buf's git_repo
+      # input for mill. The job's own GITHUB_TOKEN reads this repository
+      # alone, so a fine-grained token with Contents: read on
+      # steading-ai/mill and steading-ai/skift lives in the repository
+      # secret STEADING_AI_READ_TOKEN, and git is told to present it for
+      # that organisation. GOPRIVATE keeps the module fetch off the public
+      # proxy and checksum database, which cannot see private code.
+      - name: read access to steading-ai/mill and steading-ai/skift
+        env:
+          STEADING_AI_READ_TOKEN: ${{ secrets.STEADING_AI_READ_TOKEN }}
+        run: |
+          if [ -z "$STEADING_AI_READ_TOKEN" ]; then
+            echo "::error::STEADING_AI_READ_TOKEN is not set; make check cannot read steading-ai/mill and steading-ai/skift to regenerate web/src/gen"
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${STEADING_AI_READ_TOKEN}@github.com/steading-ai/".insteadOf "https://github.com/steading-ai/"
+          echo "GOPRIVATE=github.com/steading-ai" >> "$GITHUB_ENV"
 
       - name: make check
         run: make check

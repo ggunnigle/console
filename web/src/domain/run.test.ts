@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
-import { NodeSchema, ProjectSchema } from "@/gen/dagger/v1/dagger_pb";
+import { NodeSchema, ProjectSchema } from "@/gen/skift/v1/skift_pb";
 import { composeLiveRun } from "./run";
 import { workload } from "./testdata/workload";
 

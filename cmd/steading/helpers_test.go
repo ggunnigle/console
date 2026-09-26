@@ -14,21 +14,21 @@ import (
 // testing.
 func localConfig() server.Config {
 	return server.Config{
-		Mode:         server.Local,
-		Name:         "steading",
-		Listen:       "127.0.0.1:0",
-		MillSocket:   "/tmp/mill.sock",
-		DaggerSocket: "/tmp/dagger.sock",
+		Mode:        server.Local,
+		Name:        "steading",
+		Listen:      "127.0.0.1:0",
+		MillSocket:  "/tmp/mill.sock",
+		SkiftSocket: "/tmp/skift.sock",
 	}
 }
 
 func tailnetConfig() server.Config {
 	return server.Config{
-		Mode:           server.Tailnet,
-		Name:           "steading",
-		Hostname:       "steading",
-		MillHostname:   "mill.tail1234.ts.net",
-		DaggerHostname: "dagger.tail1234.ts.net",
+		Mode:          server.Tailnet,
+		Name:          "steading",
+		Hostname:      "steading",
+		MillHostname:  "mill.tail1234.ts.net",
+		SkiftHostname: "skift.tail1234.ts.net",
 	}
 }
 

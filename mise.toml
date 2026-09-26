@@ -2,8 +2,8 @@
 #
 # The console is a Vite bundle served by a Go binary. Every tool below installs
 # through mise alone; the browser suite additionally assumes podman on PATH
-# (which it uses to start PostgreSQL for the real dagger and mill services it
-# drives) and dg and mill themselves on PATH, neither pinned here — their
+# (which it uses to start PostgreSQL for the real skift and mill services it
+# drives) and skift and mill themselves on PATH, neither pinned here — their
 # pinned versions live in web/e2e/versions.json instead, since mise has no
 # backend for either (see README.md's Developing section).
 

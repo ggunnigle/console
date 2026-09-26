@@ -7,7 +7,7 @@ import { Key, age } from "./shared";
 import { cn } from "@/components/ui/cn";
 
 // The thread: thicket's conversation named by the subject node's context
-// id (dagger mints one per node; thicket keeps a session per A2A context).
+// id (skift mints one per node; thicket keeps a session per A2A context).
 // Steading holds none of it; the page reads it on open, so coming back
 // later at the same URL is the same thread, from any device. The person
 // says what they think; the agent reads the ask, drafts the result as

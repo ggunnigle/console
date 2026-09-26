@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Clock, Coins, Cpu, Hand } from "lucide-react";
 import { create } from "@bufbuild/protobuf";
 import { RunStatus, StepRunStatus } from "@/gen/mill/v1/mill_pb";
-import { NodeSchema, type Node } from "@/gen/dagger/v1/dagger_pb";
+import { NodeSchema, type Node } from "@/gen/skift/v1/skift_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
@@ -13,7 +13,7 @@ import { explain, toRunSummary, type Explanation } from "@/domain/explain";
 import { gateNodes, runs as everyRun } from "@/fake/fleet";
 import { cn } from "@/components/ui/cn";
 
-// gateNodes is the fake's flattened {reference, title}; dagger's real Node
+// gateNodes is the fake's flattened {reference, title}; skift's real Node
 // carries far more, but nothing here or in explain() reads past those two.
 export const gateOf = (id: string): Node | undefined => {
   const g = gateNodes[id];

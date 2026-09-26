@@ -3,7 +3,7 @@
 // than restating its fields in a hand-rolled type. The fixtures in this
 // directory (run.ts, synth.ts, activity.ts, fleet.ts, history.ts,
 // attention.ts) compose these instead of building object literals shaped
-// after mill.v1/dagger.v1/harness.v1 messages directly.
+// after mill.v1/skift.v1/harness.v1 messages directly.
 import { create } from "@bufbuild/protobuf";
 import { fromMs } from "@/domain/time";
 import {
@@ -49,7 +49,7 @@ import {
   Status,
   Priority,
   AssigneeKind,
-} from "@/gen/dagger/v1/dagger_pb";
+} from "@/gen/skift/v1/skift_pb";
 
 // --- harness.v1.ProcessExit -------------------------------------------------
 
@@ -233,7 +233,7 @@ export const workflow = (o: { id?: string; name: string; version: string; steps:
     mcpServers: {},
   });
 
-// --- dagger.v1.Node / Project / Hold ------------------------------------------
+// --- skift.v1.Node / Project / Hold ------------------------------------------
 
 export const hold = (by: string, reason: string, atMs: number): Hold =>
   create(HoldSchema, { by, reason, at: fromMs(atMs), group: "" });

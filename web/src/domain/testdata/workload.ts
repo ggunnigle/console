@@ -46,7 +46,7 @@ import {
   type Project,
   ProjectSchema,
   Status,
-} from "@/gen/dagger/v1/dagger_pb";
+} from "@/gen/skift/v1/skift_pb";
 import { fromMs } from "@/domain/time";
 import { toRunSummary } from "@/domain/explain";
 import rawWorkload from "../../../../docs/paper-test/workload.json";

@@ -160,8 +160,8 @@ test.describe("a run advances on screen", () => {
         "/dev/null",
         "--socket",
         state.millSocket,
-        "--dagger-socket",
-        state.daggerSocket,
+        "--skift-socket",
+        state.skiftSocket,
         "--project",
         state.project,
         "--workflow",
@@ -228,7 +228,7 @@ test.describe.serial("when dagger goes unreachable", () => {
     request,
   }) => {
     const runId = await firstRunId(request);
-    await stopByPid(state.daggerPid);
+    await stopByPid(state.skiftPid);
 
     await page.goto(`${state.baseURL}/runs/${runId}`);
     await expect(page.getByText(state.nodeRef)).toBeVisible();
@@ -238,13 +238,13 @@ test.describe.serial("when dagger goes unreachable", () => {
     await expect(page.getByTestId("round-2")).toContainText("caused by review/1");
 
     restarted = spawn(
-      "dg",
-      ["serve", "--socket", state.daggerSocket, "--database-url", state.daggerDatabaseURL],
+      "skift",
+      ["serve", "--socket", state.skiftSocket, "--database-url", state.skiftDatabaseURL],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
 
-    // Two of the page's own DAGGER_POLL_INTERVAL_MS (3s) ticks, plus room
-    // for dg serve itself to bind and the page to refetch and re-render.
+    // Two of the page's own SKIFT_POLL_INTERVAL_MS (3s) ticks, plus room
+    // for skift serve itself to bind and the page to refetch and re-render.
     await expect(page.getByText("skift unreachable — node details unavailable")).toHaveCount(0, { timeout: 15000 });
     await expect(page.locator('a[href*="/tree/"]')).toHaveCount(1);
   });

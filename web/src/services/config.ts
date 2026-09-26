@@ -1,5 +1,5 @@
 // The bundle carries no base URL: cmd/steading writes /config.json with
-// wherever mill and dagger actually are (a same-origin path in local mode,
+// wherever mill and skift actually are (a same-origin path in local mode,
 // a tsnet hostname in tailnet mode), and every other service module reads
 // it from here rather than hardcoding either shape.
 export interface Config {
@@ -7,7 +7,7 @@ export interface Config {
   name: string;
   services: {
     mill: string;
-    dagger: string;
+    skift: string;
   };
 }
 

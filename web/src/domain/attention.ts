@@ -1,7 +1,7 @@
 // The inbox (docs/domain-model.md §Attention): every fact, in either
 // service, that waits on a person. Not a new derivation for mill's half:
 // a run needs a person exactly when the runs index says it does (explain),
-// and the inbox is that set joined with dagger's ready gates. If the feed
+// and the inbox is that set joined with skift's ready gates. If the feed
 // and the inbox disagree about whether something needs you, one is wrong.
 //
 // Each item answers three questions: what is the ask, what is waiting
@@ -11,7 +11,7 @@
 import { create } from "@bufbuild/protobuf";
 import { RunStatus, RunSummarySchema, type RunSummary } from "@/gen/mill/v1/mill_pb";
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
-import { AssigneeKind, Status, type Hold, type Node } from "@/gen/dagger/v1/dagger_pb";
+import { AssigneeKind, Status, type Hold, type Node } from "@/gen/skift/v1/skift_pb";
 import type { UndecodableWorkflow } from "@/gen/mill/v1/store_pb";
 import type { ConsoleRun } from "./run";
 import type { GateBundle } from "./gate";
@@ -79,7 +79,7 @@ export interface Verb {
   // send, or nothing. A gate's result is an input to whatever the gate
   // blocks (mill renders predecessors' results into the next prompt), so
   // a note on approve is read by the step that resumes; a denial is a drop
-  // whose detail is the text, and dagger requires one.
+  // whose detail is the text, and skift requires one.
   text: "required" | "optional" | "none";
 }
 
@@ -264,7 +264,7 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
     const exit = e.latest?.stepRun?.exit;
     items.push({
       id: run.run.id, kind: "stalled", since: e.latest?.stepRun?.endedAt ? toMs(e.latest.stepRun.endedAt) : toMs(run.run.createdAt), reference: run.node.reference, title: run.node.title,
-      ask: `The run is marked running but its last attempt of \`${step}\` was aborted: ${exit ? exitLabel(exit.status, exit.reason) : "no heartbeat"}. Nothing here to press: the lease expires on dagger's timer and the next worker to claim the node resumes at \`${step}\`. If \`${run.run.workerRef}\` is not coming back, that is the thing to fix.`,
+      ask: `The run is marked running but its last attempt of \`${step}\` was aborted: ${exit ? exitLabel(exit.status, exit.reason) : "no heartbeat"}. Nothing here to press: the lease expires on skift's timer and the next worker to claim the node resumes at \`${step}\`. If \`${run.run.workerRef}\` is not coming back, that is the thing to fix.`,
       project: run.project.slug, run, e, resumes: step,
       href: { to: "/runs/$id", params: { id: run.run.id } },
       verbs: [{ id: "cancel", label: "Cancel", does: "stops the run cleanly and leaves it resumable", tone: "neutral", confirm: true, text: "none" }],

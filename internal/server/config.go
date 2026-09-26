@@ -25,17 +25,17 @@ type Config struct {
 	Name string
 
 	// Local mode.
-	Listen       string
-	MillSocket   string
-	DaggerSocket string
+	Listen      string
+	MillSocket  string
+	SkiftSocket string
 
-	// Tailnet mode. MillHostname and DaggerHostname are the tailnet DNS
+	// Tailnet mode. MillHostname and SkiftHostname are the tailnet DNS
 	// names of the two services the bundle must reach directly; the binary
 	// is told them, as it is told the sockets in local mode.
-	TSNetDir       string
-	Hostname       string
-	MillHostname   string
-	DaggerHostname string
+	TSNetDir      string
+	Hostname      string
+	MillHostname  string
+	SkiftHostname string
 }
 
 // Validate checks that Config carries what its Mode requires.
@@ -45,8 +45,8 @@ func (c Config) Validate() error {
 		if c.MillSocket == "" {
 			return fmt.Errorf("server: --mill-socket is required in local mode")
 		}
-		if c.DaggerSocket == "" {
-			return fmt.Errorf("server: --dagger-socket is required in local mode")
+		if c.SkiftSocket == "" {
+			return fmt.Errorf("server: --skift-socket is required in local mode")
 		}
 		if c.Listen == "" {
 			return fmt.Errorf("server: --listen is required in local mode")
@@ -58,8 +58,8 @@ func (c Config) Validate() error {
 		if c.MillHostname == "" {
 			return fmt.Errorf("server: --mill-hostname is required in tailnet mode")
 		}
-		if c.DaggerHostname == "" {
-			return fmt.Errorf("server: --dagger-hostname is required in tailnet mode")
+		if c.SkiftHostname == "" {
+			return fmt.Errorf("server: --skift-hostname is required in tailnet mode")
 		}
 	default:
 		return fmt.Errorf("server: unknown mode %q, want %q or %q", c.Mode, Local, Tailnet)

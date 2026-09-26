@@ -1,11 +1,11 @@
 // `mill explain`, derived in the console from what the index can fetch:
 // the run from Status, the current step from RunSummary.current_step, its
-// latest attempt from the step runs, and the gate's title from dagger. The
+// latest attempt from the step runs, and the gate's title from skift. The
 // sentence is mill's (internal/cli/read.go waitingOn); it is derived here
 // so the index says what the CLI would say.
 import { create } from "@bufbuild/protobuf";
 import { EvidenceKind, ParkedReason, RunStatus, RunSummarySchema, StepRunStatus, VerdictDecision, type Run, type RunSummary, type Step, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
-import type { Node } from "@/gen/dagger/v1/dagger_pb";
+import type { Node } from "@/gen/skift/v1/skift_pb";
 import { stepRunsByName } from "./history";
 
 export interface Explanation {
@@ -65,9 +65,9 @@ export function toRunSummary(run: Run, workflow: Workflow, steps: StepRunDetail[
 
 // `superseded` says a later generation of the node exists, so this run's
 // failure is answered and needs no one. Whether the node is still open is
-// dagger's fact (§Attention) and joins here when the node is read. `gate`
-// is dagger's Node for `summary.run.gate_node_id`, resolved by the caller;
-// when it is unresolved (dagger unreachable) the raw id is said instead of
+// skift's fact (§Attention) and joins here when the node is read. `gate`
+// is skift's Node for `summary.run.gate_node_id`, resolved by the caller;
+// when it is unresolved (skift unreachable) the raw id is said instead of
 // an empty string.
 export function explain(summary: RunSummary, workflow: Workflow, steps: StepRunDetail[], gate?: Node, superseded = false): Explanation {
   const run = summary.run;

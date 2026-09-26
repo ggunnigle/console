@@ -4,7 +4,7 @@ import type * as ConfigModule from "./config";
 const doc = {
   mode: "local" as const,
   name: "steading",
-  services: { mill: "/mill", dagger: "/dagger" },
+  services: { mill: "/mill", skift: "/skift" },
 };
 
 // config.ts memoizes at module scope, so each spec needs its own module

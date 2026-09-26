@@ -28,18 +28,18 @@ var _ = Describe("the binary, wired end to end in local mode", func() {
 		dir := tempSocketDir()
 
 		millSock := filepath.Join(dir, "mill.sock")
-		daggerSock := filepath.Join(dir, "dagger.sock")
+		skiftSock := filepath.Join(dir, "skift.sock")
 		millLn := startUnixStub(millSock)
 		DeferCleanup(func() { _ = millLn.Close() })
-		daggerLn := startUnixStub(daggerSock)
-		DeferCleanup(func() { _ = daggerLn.Close() })
+		skiftLn := startUnixStub(skiftSock)
+		DeferCleanup(func() { _ = skiftLn.Close() })
 
 		ctx, cancel := context.WithCancel(context.Background())
 		DeferCleanup(cancel)
 
 		addrCh := make(chan string, 1)
 		go steading.Run(ctx,
-			[]string{"--mode", "local", "--listen", "127.0.0.1:0", "--mill-socket", millSock, "--dagger-socket", daggerSock},
+			[]string{"--mode", "local", "--listen", "127.0.0.1:0", "--mill-socket", millSock, "--skift-socket", skiftSock},
 			io.Discard, io.Discard,
 			func(addr string) { addrCh <- addr },
 		)
