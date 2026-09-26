@@ -30,8 +30,11 @@ jobs:
           mkdir -p .e2e-bin
           echo "$GITHUB_TOKEN" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           read -r SKIFT_SHA MILL_SHA <<< "$(python3 -c "import json; d = json.load(open('web/e2e/versions.json')); print(d['skift']['sha'], d['mill']['sha'])")"
+          # skift's image has no entrypoint, and create needs a command to
+          # record even though nothing here runs the container: the binary
+          # is a fine one.
           extract() {
-            podman create --name "$1-extract" "$2"
+            podman create --name "$1-extract" "$2" "/usr/local/bin/$1"
             podman cp "$1-extract:/usr/local/bin/$1" ".e2e-bin/$1"
             podman rm "$1-extract"
           }
