@@ -1,0 +1,187 @@
+# The `implement` session's turns for the regressed fixture (steading#20's
+# e2e fixture for "a version regressed" — docs/plans/2026-09-26-steading-20.md
+# step 8): gather-context and think run once; `plan` then runs once per
+# review-plan revise (on_failure: revise plan only redoes plan, never
+# gather-context/think), until review-plan's own retries exhaust and the run
+# parks — implement/simplify/commit are never reached, so this file has no
+# turns for them. More `plan` entries than any real retry bound needs (see
+# scripts/review.yaml).
+
+# 1. gather-context: a scripted transcript, no dispatch.
+- events:
+    - kind: text
+      request_id: gather-context-1
+      text: gathering context for the regressed acceptance fixture
+  terminal:
+    final_message: |
+      Problem: prove that a workflow version whose plan never lands still
+      shows up on the workflows page as a version that dies at review-plan.
+      Where: this fixture is the whole of the change.
+      Assumptions: none; this run reads no code and writes only what its
+      script dispatches.
+
+# 2. think: a scripted transcript, no dispatch.
+- events:
+    - kind: text
+      request_id: think-1
+      text: thinking through the regressed fixture's shape
+  terminal:
+    final_message: |
+      The plan never satisfies review-plan, on purpose, so the run parks
+      and gets restarted into abandoned — the "died at review-plan" case
+      the workflows page's funnel needs a real run to prove.
+
+# 3-10. plan, attempts 1-8: dispatches fs.write of the same artifact every
+# time; review-plan's script (scripts/review.yaml) revises every attempt,
+# so the content itself never needs to change.
+- events:
+    - kind: tool_call
+      call_id: plan-write-1
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-2
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-3
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-4
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-5
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-6
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-7
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on
+
+- events:
+    - kind: tool_call
+      call_id: plan-write-8
+      name: fs.write
+      dispatch: fs.write
+      arguments:
+        path: "${artifact_path}"
+        content: |
+          ---
+          node: mill#20
+          ---
+
+          # The regressed acceptance fixture's plan
+
+          Deliberately incomplete: review-plan revises it every attempt, so
+          this version's run parks and is restarted into abandoned.
+  terminal:
+    final_message: the plan is written; see the file this step closes on

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
-import { runKey, runsKey, workerKey, inboxKey, homeKey, historyKey, workflowsKey, TERMINAL } from "./queries";
+import { runKey, runsKey, workerKey, inboxKey, homeKey, historyKey, listWorkflowsKey, costKey, endedRunsKey, TERMINAL } from "./queries";
 
 describe("mill query keys", () => {
   it("runKey is deterministic for the same id", () => {
@@ -23,10 +23,12 @@ describe("mill query keys", () => {
     expect(inboxKey()).not.toEqual(homeKey());
   });
 
-  it("historyKey and workflowsKey are stable and distinct", () => {
-    expect(historyKey()).toEqual(historyKey());
-    expect(workflowsKey()).toEqual(workflowsKey());
-    expect(historyKey()).not.toEqual(workflowsKey());
+  it("historyKey, listWorkflowsKey, costKey, and endedRunsKey are each stable and distinct", () => {
+    const keys = [historyKey(), listWorkflowsKey(), costKey(), endedRunsKey()];
+    for (const k of keys) expect(k).toEqual(k);
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = i + 1; j < keys.length; j++) expect(keys[i]).not.toEqual(keys[j]);
+    }
   });
 
   it("TERMINAL holds exactly the statuses a run will not leave", () => {
