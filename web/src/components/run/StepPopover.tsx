@@ -11,7 +11,6 @@ import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { useUnit } from "@/components/ui/unit";
 import { EvidenceChip } from "./StepCard";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
 const onFailureLabel = (f: OnFailure | undefined): string | undefined => {
@@ -54,7 +53,7 @@ export function StepPopover({ run, p }: { run: ConsoleRun; p: Position }) {
                 <Link to="/runs/$id/steps/$stepRunId" params={{ id: run.run.id, stepRunId: s.stepRun?.id ?? "" }} className="mono w-6 shrink-0 text-faint hover:text-accent">#{Number(s.stepRun?.attempt ?? 0)}</Link>
                 <span className={cn("w-16 shrink-0", status === StepRunStatus.FAILED || status === StepRunStatus.ABORTED ? "text-bad" : status === StepRunStatus.SUPERSEDED ? "text-superseded line-through" : status === StepRunStatus.RUNNING ? "text-live" : "text-ok")}>{statusLabel[status]}</span>
                 <span className="min-w-0 flex-1 truncate"><EvidenceChip s={s} run={run} /></span>
-                <span className="mono shrink-0 text-faint">{fmtDuration(durationMs(s, NOW))}</span>
+                <span className="mono shrink-0 text-faint">{fmtDuration(durationMs(s, Date.now()))}</span>
                 {s.totals.length > 0 && <span className="mono w-12 shrink-0 text-right text-muted">{of([s])}</span>}
               </li>
             );

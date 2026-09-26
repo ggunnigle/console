@@ -11,7 +11,7 @@ import { UndecodableWorkflowSchema } from "@/gen/mill/v1/store_pb";
 import type { GateBundle } from "@/domain/gate";
 import type { Finding } from "@/domain/attention";
 import type { ConsoleRun } from "@/domain/run";
-import { PROJECT } from "./run";
+import { PROJECT } from "./scripted-run";
 import { ago, build, mk } from "./synth";
 import { artifactEvidence, exit, exitEvidence, hold, node, project } from "./build";
 

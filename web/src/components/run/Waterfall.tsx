@@ -3,7 +3,6 @@ import { StepKind, StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { rounds, durationMs, fmtDuration, fmtTokens, sumTokens } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
-import { NOW } from "@/fake/run";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
 
@@ -11,7 +10,7 @@ import { cn } from "@/components/ui/cn";
 // the run's clock, grouped by round; the two sessions as two hues.
 export function Waterfall({ run }: { run: ConsoleRun }) {
   const t0 = toMs(run.run.createdAt);
-  const t1 = run.run.endedAt ? toMs(run.run.endedAt) : NOW;
+  const t1 = run.run.endedAt ? toMs(run.run.endedAt) : Date.now();
   const total = t1 - t0;
   const pct = (t: number) => `${((t - t0) / total) * 100}%`;
   const rs = rounds(run.stepRuns);
@@ -36,7 +35,7 @@ export function Waterfall({ run }: { run: ConsoleRun }) {
           </div>
           {r.steps.map((s) => {
             const start = toMs(s.stepRun?.startedAt);
-            const d = durationMs(s, NOW);
+            const d = durationMs(s, Date.now());
             return (
               <Link
                 key={s.stepRun?.id}

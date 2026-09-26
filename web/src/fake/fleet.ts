@@ -5,7 +5,7 @@
 import { RunStatus, ParkedReason, StepRunStatus, VerdictDecision, FindingSeverity } from "@/gen/mill/v1/mill_pb";
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { run as runPage } from "./run";
+import { run as runPage } from "./scripted-run";
 import { ago, build, mk } from "./synth";
 import {
   artifactEvidence,

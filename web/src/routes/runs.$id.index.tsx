@@ -3,6 +3,7 @@ import { RoundTimeline } from "@/components/run/RoundTimeline";
 import { RoundGrid } from "@/components/run/RoundGrid";
 import { Waterfall } from "@/components/run/Waterfall";
 import { cn } from "@/components/ui/cn";
+import { useConsoleRunContext } from "./runs.$id";
 import type { View } from "./runs.$id";
 
 export const Route = createFileRoute("/runs/$id/")({ component: RunPage });
@@ -15,7 +16,7 @@ const views: Array<{ id: View; label: string; blurb: string }> = [
 ];
 
 function RunPage() {
-  const run = parent.useLoaderData();
+  const { run } = useConsoleRunContext();
   const { view = "rounds" } = parent.useSearch();
   return (
     <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">

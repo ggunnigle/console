@@ -12,7 +12,6 @@ import { harnessChoice } from "@/domain/step";
 import { toDate, toMs } from "@/domain/time";
 import { fold } from "@/domain/folds";
 import { useActivity } from "@/fake/useActivity";
-import { NOW } from "@/fake/run";
 import { Transcript } from "./Transcript";
 import { EvidenceChip } from "@/components/run/StepCard";
 
@@ -83,7 +82,7 @@ export function StepDetail({ run, s, tab }: { run: ConsoleRun; s: StepRunDetail;
               <dd><a className="mono flex items-center gap-1 hover:text-accent" href={`${run.project.vcsUrl}/commit/${s.stepRun.baseCommit}`} target="_blank" rel="noreferrer"><GitCommit className="size-3" />{s.stepRun.baseCommit}<ExternalLink className="size-2.5 text-faint" /></a></dd>
             </>
           )}
-          <dt className="text-faint">duration</dt><dd className="mono">{fmtDuration(durationMs(s, NOW))}</dd>
+          <dt className="text-faint">duration</dt><dd className="mono">{fmtDuration(durationMs(s, Date.now()))}</dd>
           <dt className="text-faint">retries</dt><dd className="mono">{round.steps.filter((x) => x.stepRun?.stepName === s.stepRun?.stepName && toMs(x.stepRun?.startedAt) <= toMs(s.stepRun?.startedAt)).length - 1} of {ws.retries} used{ws.onFailure?.kind === OnFailureKind.REVISE && <span className="text-faint"> · then revise {ws.onFailure.reviseTarget}</span>}</dd>
           {s.heartbeats > 0n && <><dt className="text-faint">heartbeats</dt><dd className="mono text-live">{Number(s.heartbeats)}</dd></>}
         </dl>

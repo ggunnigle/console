@@ -47,6 +47,13 @@ function seedBareRepo(bareRepo: string, workDir: string): void {
 export interface State {
   baseURL: string;
   nodeRef: string;
+  // A second node, left unclaimed: no worker is spawned for it here, so a
+  // spec can claim it with a worker of its own at the moment it needs one.
+  secondNodeRef: string;
+  project: string;
+  millSocket: string;
+  daggerSocket: string;
+  daggerDatabaseURL: string;
   servicesDir: string;
   containerName: string;
   daggerPid: number;
@@ -80,6 +87,23 @@ function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<stri
       reject(new Error(`steading exited ${code} before logging its address: ${out}`));
     });
   });
+}
+
+// createNode files one node under PROJECT and returns its reference.
+function createNode(services: Services, title: string, body: string): string {
+  const created = JSON.parse(
+    execFileSync("dg", [
+      "create",
+      title,
+      "--body",
+      body,
+      "--socket",
+      services.daggerSocket,
+      "-p",
+      PROJECT,
+    ]).toString(),
+  ) as { nodes: { reference: string }[] };
+  return created.nodes[0].reference;
 }
 
 export default async function globalSetup(): Promise<void> {
@@ -116,19 +140,16 @@ export default async function globalSetup(): Promise<void> {
       env: { ...process.env, MILL_ACCEPTANCE: "1" },
     });
 
-    const created = JSON.parse(
-      execFileSync("dg", [
-        "create",
-        "scripted acceptance fixture",
-        "--body",
-        "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
-        "--socket",
-        services.daggerSocket,
-        "-p",
-        PROJECT,
-      ]).toString(),
-    ) as { nodes: { reference: string }[] };
-    const nodeRef = created.nodes[0].reference;
+    const nodeRef = createNode(
+      services,
+      "scripted acceptance fixture",
+      "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
+    );
+    const secondNodeRef = createNode(
+      services,
+      "a second, unclaimed node for the run page's own worker",
+      "Left unclaimed by global-setup.ts; a spec spawns its own worker against it.",
+    );
 
     worker = spawn(
       "mill",
@@ -195,6 +216,11 @@ export default async function globalSetup(): Promise<void> {
     const state: State = {
       baseURL: `http://${addr}`,
       nodeRef,
+      secondNodeRef,
+      project: PROJECT,
+      millSocket: services.millSocket,
+      daggerSocket: services.daggerSocket,
+      daggerDatabaseURL: services.daggerDatabaseURL,
       servicesDir: services.dir,
       containerName: services.containerName,
       daggerPid: services.dagger.pid!,

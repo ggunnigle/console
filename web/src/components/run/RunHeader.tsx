@@ -5,7 +5,6 @@ import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { fmtDuration, fmtTokens, sumTokens, tokens, rounds, runStatusLabel } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
-import { NOW } from "@/fake/run";
 
 const tierLabel: Record<Tier, string> = {
   [Tier.UNSPECIFIED]: "unspecified",
@@ -15,8 +14,8 @@ const tierLabel: Record<Tier, string> = {
   [Tier.LARGE]: "large",
 };
 
-export function RunHeader({ run }: { run: ConsoleRun }) {
-  const dur = (run.run.endedAt ? toMs(run.run.endedAt) : NOW) - toMs(run.run.createdAt);
+export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; daggerReachable?: boolean }) {
+  const dur = (run.run.endedAt ? toMs(run.run.endedAt) : Date.now()) - toMs(run.run.createdAt);
   const rs = rounds(run.stepRuns);
   const cache = Object.values(tokens(run.stepRuns)).reduce((a, b) => a + b.cache, 0);
   const label = runStatusLabel[run.run.status];
@@ -31,25 +30,39 @@ export function RunHeader({ run }: { run: ConsoleRun }) {
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base font-semibold tracking-tight md:text-lg">
             <span className="flex items-center gap-2">
-              <Link
-                to="/projects/$slug/nodes/$number"
-                params={{ slug: run.project.slug, number: run.node.reference.split("#")[1] ?? "" }}
-                className="mono text-accent hover:underline"
-              >
-                {run.node.reference}
-              </Link>
+              {daggerReachable ? (
+                <Link
+                  to="/projects/$slug/nodes/$number"
+                  params={{ slug: run.project.slug, number: run.node.reference.split("#")[1] ?? "" }}
+                  className="mono text-accent hover:underline"
+                >
+                  {run.node.reference}
+                </Link>
+              ) : (
+                <span className="mono text-accent">{run.node.reference}</span>
+              )}
               <Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING} className="md:hidden">{label}</Badge>
             </span>
-            <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node.title}</span>
+            {daggerReachable ? (
+              <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node.title}</span>
+            ) : (
+              <span className="min-w-0 basis-full text-bad md:basis-auto md:truncate">skift unreachable — node details unavailable</span>
+            )}
             <span className="hidden md:inline"><Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING}>{label}</Badge></span>
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             <span className="flex items-center gap-1"><span className="text-faint">workflow</span> <span className="mono">{run.workflow.name}@{run.workflow.version.slice(0, 7)}</span></span>
             <span className="flex items-center gap-1"><span className="text-faint">gen</span> <span className="mono">{Number(run.run.generation)}</span></span>
             <span className="flex items-center gap-1"><span className="text-faint">tier</span> {tierLabel[run.run.tier]}</span>
-            <a href={`${run.project.vcsUrl}/tree/${run.run.branch}`} className="flex items-center gap-1 hover:text-text" target="_blank" rel="noreferrer">
-              <GitBranch className="size-3" /> <span className="mono">{run.run.branch}</span> <ExternalLink className="size-3 text-faint" />
-            </a>
+            {daggerReachable ? (
+              <a href={`${run.project.vcsUrl}/tree/${run.run.branch}`} className="flex items-center gap-1 hover:text-text" target="_blank" rel="noreferrer">
+                <GitBranch className="size-3" /> <span className="mono">{run.run.branch}</span> <ExternalLink className="size-3 text-faint" />
+              </a>
+            ) : (
+              <span className="flex items-center gap-1 text-muted">
+                <GitBranch className="size-3" /> <span className="mono">{run.run.branch}</span>
+              </span>
+            )}
             {run.run.workerRef && (
               <Link to="/workers/$ref" params={{ ref: run.run.workerRef }} className="flex items-center gap-1 hover:text-text">
                 <Cpu className="size-3" /> <span className="mono">{run.run.workerRef}</span>

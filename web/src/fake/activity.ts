@@ -34,7 +34,7 @@ import { HeartbeatSchema, TokenCountsSchema, UsageSchema } from "@/gen/harness/v
 import { fromMs } from "@/domain/time";
 import { harnessChoice } from "@/domain/step";
 import { exit } from "./build";
-import { run } from "./run";
+import { run } from "./scripted-run";
 import { runs as everyRun } from "./fleet";
 
 export type { Activity };

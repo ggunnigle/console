@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { runs as everyRun } from "@/fake/fleet";
 import { toMs } from "@/domain/time";
 import { Funnel } from "@/components/workflows/Funnel";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 import { UnitContext, UnitSwitch, type Unit } from "@/components/ui/unit";
 
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/workflows/")({
 
 function WorkflowsPage() {
   const { since = 14, unit = "tokens" } = Route.useSearch();
-  const window = NOW - since * 86_400_000;
+  const window = Date.now() - since * 86_400_000;
   const runs = Object.values(everyRun).filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window);
   return (
     <UnitContext.Provider value={unit}>
