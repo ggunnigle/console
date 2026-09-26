@@ -94,6 +94,47 @@ var _ = Describe("the mux", func() {
 				"default-src 'self'; connect-src 'self'; frame-ancestors 'none'",
 			))
 		})
+
+		// The bundle is a single-page application: its routes are the
+		// browser's, so a fresh load of one must get index.html, not a 404.
+		It("serves index.html for a route the bundle owns, with the CSP header and no-cache", func() {
+			handler := server.NewHandler(localConfig(), assets)
+			for _, route := range []string{"/runs/01M3E86FG13VGDPXQVPMS46E3T", "/projects/steading/nodes/8", "/inbox"} {
+				req := httptest.NewRequest(http.MethodGet, route, nil)
+				rec := httptest.NewRecorder()
+				handler.ServeHTTP(rec, req)
+				Expect(rec.Code).To(Equal(http.StatusOK), route)
+				Expect(rec.Body.String()).To(Equal("<html>the bundle</html>"), route)
+				Expect(rec.Header().Get("Content-Type")).To(HavePrefix("text/html"), route)
+				Expect(rec.Header().Get("Cache-Control")).To(Equal("no-cache"), route)
+				Expect(rec.Header().Get("Content-Security-Policy")).NotTo(BeEmpty(), route)
+			}
+		})
+
+		It("still serves a real file from the bundle, and 404s a missing asset", func() {
+			assets["assets/app-abc123.js"] = &fstest.MapFile{Data: []byte("console.log('app')")}
+			handler := server.NewHandler(localConfig(), assets)
+
+			req := httptest.NewRequest(http.MethodGet, "/assets/app-abc123.js", nil)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			Expect(rec.Code).To(Equal(http.StatusOK))
+			Expect(rec.Body.String()).To(Equal("console.log('app')"))
+
+			req = httptest.NewRequest(http.MethodGet, "/assets/app-deadbeef.js", nil)
+			rec = httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			Expect(rec.Code).To(Equal(http.StatusNotFound), "a missing asset is a 404, never index.html parsed as script")
+		})
+
+		It("keeps /config.json and the proxies ahead of the fallback", func() {
+			handler := server.NewHandler(localConfig(), assets)
+			req := httptest.NewRequest(http.MethodGet, "/config.json", nil)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			Expect(rec.Header().Get("Content-Type")).To(Equal("application/json"))
+			Expect(rec.Body.String()).To(ContainSubstring(`"mode":"local"`))
+		})
 	})
 
 	Context("in tailnet mode", func() {
@@ -103,6 +144,20 @@ var _ = Describe("the mux", func() {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 			Expect(rec.Code).To(Equal(http.StatusNotFound))
+		})
+
+		It("serves index.html for a route the bundle owns, and never for a service prefix", func() {
+			handler := server.NewHandler(tailnetConfig(), assets)
+			req := httptest.NewRequest(http.MethodGet, "/runs/01M3E86FG13VGDPXQVPMS46E3T", nil)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			Expect(rec.Code).To(Equal(http.StatusOK))
+			Expect(rec.Body.String()).To(Equal("<html>the bundle</html>"))
+
+			req = httptest.NewRequest(http.MethodGet, "/skift/skift.v1.GraphService/GetNode", nil)
+			rec = httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			Expect(rec.Code).To(Equal(http.StatusNotFound), "the bundle reaches skift on its own origin in tailnet mode")
 		})
 
 		It("serves /config.json with the two tailnet origins", func() {
