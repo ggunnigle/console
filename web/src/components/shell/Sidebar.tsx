@@ -9,7 +9,7 @@ import { count } from "@/domain/attention";
 import { useTransports } from "@/routes/__root";
 import { useMillWatchState } from "@/services/mill/watch";
 import { TERMINAL } from "@/services/mill/queries";
-import { reachabilityOptions, DAGGER_POLL_INTERVAL_MS } from "@/services/dagger/queries";
+import { reachabilityOptions, SKIFT_POLL_INTERVAL_MS } from "@/services/skift/queries";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
@@ -25,10 +25,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const transports = useTransports();
   const { stale: millStale, resynced: millResynced } = useMillWatchState();
   const millStatus = millResynced ? "resynced" : millStale ? "stale" : "ok";
-  const daggerOptions = useMemo(() => reachabilityOptions(transports.dagger), [transports.dagger]);
-  const dagger = useQuery({
-    ...daggerOptions,
-    refetchInterval: DAGGER_POLL_INTERVAL_MS,
+  const skiftOptions = useMemo(() => reachabilityOptions(transports.skift), [transports.skift]);
+  const skift = useQuery({
+    ...skiftOptions,
+    refetchInterval: SKIFT_POLL_INTERVAL_MS,
   });
 
   return (
@@ -67,7 +67,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </nav>
       {!collapsed && (
         <div className="mt-auto border-t border-border p-3 text-[11px] text-faint">
-          <div className="flex items-center justify-between"><span>dagger</span><span className={dagger.isError ? "text-bad" : "text-ok"}>●</span></div>
+          <div className="flex items-center justify-between"><span>skift</span><span className={skift.isError ? "text-bad" : "text-ok"}>●</span></div>
           <div className="flex items-center justify-between">
             <span>mill</span>
             <span className="flex items-center gap-1">

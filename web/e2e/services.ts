@@ -1,4 +1,4 @@
-// Starts and stops the real dagger and mill services a Playwright run
+// Starts and stops the real skift and mill services a Playwright run
 // drives, one PostgreSQL container and one pair of unix sockets per run
 // (docs/adrs/006-real-services-under-every-test.md). Nothing here is
 // shared between checkouts: every name is randomised so two `make e2e`
@@ -75,19 +75,19 @@ function removeContainer(containerName: string, dir: string): void {
 
 export interface Services {
   dir: string;
-  daggerSocket: string;
+  skiftSocket: string;
   millSocket: string;
-  // dg admin bootstrap talks to the database directly rather than through
-  // dg serve's socket, so global-setup.ts needs the URL dg migrate and
-  // dg serve were themselves given.
-  daggerDatabaseURL: string;
+  // skift admin bootstrap talks to the database directly rather than through
+  // skift serve's socket, so global-setup.ts needs the URL skift migrate and
+  // skift serve were themselves given.
+  skiftDatabaseURL: string;
   containerName: string;
-  dagger: ChildProcess;
+  skift: ChildProcess;
   mill: ChildProcess;
 }
 
 // startServices brings up one PostgreSQL container (two databases, one
-// each for dagger and mill), then `dg serve` and `mill serve` on unix
+// each for skift and mill), then `skift serve` and `mill serve` on unix
 // sockets under a fresh temp directory. Every name it mints carries a
 // random suffix so parallel checkouts never share a container, a
 // database, or a socket path (Principle 7's "not once for the whole
@@ -96,7 +96,7 @@ export async function startServices(): Promise<Services> {
   const suffix = randomSuffix();
   const dir = mkdtempSync(join(tmpdir(), `steading-e2e-${suffix}-`));
   const containerName = `steading-e2e-${suffix}`;
-  const daggerSocket = join(dir, "dagger.sock");
+  const skiftSocket = join(dir, "skift.sock");
   const millSocket = join(dir, "mill.sock");
 
   execFileSync("podman", [
@@ -115,24 +115,24 @@ export async function startServices(): Promise<Services> {
   try {
     await waitForPostgres(containerName, 30000);
 
-    const daggerDB = `dagger_${suffix}`;
+    const skiftDB = `skift_${suffix}`;
     const millDB = `mill_${suffix}`;
-    execFileSync("podman", ["exec", containerName, "psql", "-U", "postgres", "-c", `CREATE DATABASE ${daggerDB};`]);
+    execFileSync("podman", ["exec", containerName, "psql", "-U", "postgres", "-c", `CREATE DATABASE ${skiftDB};`]);
     execFileSync("podman", ["exec", containerName, "psql", "-U", "postgres", "-c", `CREATE DATABASE ${millDB};`]);
 
     const port = hostPort(containerName);
-    const daggerURL = `postgres://postgres:postgres@127.0.0.1:${port}/${daggerDB}?sslmode=disable`;
+    const skiftURL = `postgres://postgres:postgres@127.0.0.1:${port}/${skiftDB}?sslmode=disable`;
     const millURL = `postgres://postgres:postgres@127.0.0.1:${port}/${millDB}?sslmode=disable`;
 
-    execFileSync("dg", ["migrate", "--database-url", daggerURL]);
+    execFileSync("skift", ["migrate", "--database-url", skiftURL]);
 
-    const dagger = spawn("dg", ["serve", "--socket", daggerSocket, "--database-url", daggerURL], {
+    const skift = spawn("skift", ["serve", "--socket", skiftSocket, "--database-url", skiftURL], {
       stdio: ["ignore", "pipe", "pipe"],
     });
-    await waitForSocket(daggerSocket, 15000);
+    await waitForSocket(skiftSocket, 15000);
 
     // mill migrates itself at start (mill serve --help), so no separate
-    // migrate step is needed the way dagger's is.
+    // migrate step is needed the way skift's is.
     const mill = spawn(
       "mill",
       [
@@ -146,8 +146,8 @@ export async function startServices(): Promise<Services> {
         "/dev/null",
         "--socket",
         millSocket,
-        "--dagger-socket",
-        daggerSocket,
+        "--skift-socket",
+        skiftSocket,
         "--database-url",
         millURL,
       ],
@@ -155,7 +155,7 @@ export async function startServices(): Promise<Services> {
     );
     await waitForSocket(millSocket, 15000);
 
-    return { dir, daggerSocket, millSocket, daggerDatabaseURL: daggerURL, containerName, dagger, mill };
+    return { dir, skiftSocket, millSocket, skiftDatabaseURL: skiftURL, containerName, skift, mill };
   } catch (err) {
     removeContainer(containerName, dir);
     throw err;
@@ -166,7 +166,7 @@ export async function startServices(): Promise<Services> {
 // directory — the reverse of startServices, and what makes AC1's "leaves
 // no process, container or temp directory behind" true.
 export async function stopServices(services: Services): Promise<void> {
-  await Promise.all([stopProcess(services.dagger), stopProcess(services.mill)]);
+  await Promise.all([stopProcess(services.skift), stopProcess(services.mill)]);
   removeContainer(services.containerName, services.dir);
 }
 

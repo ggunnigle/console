@@ -15,7 +15,7 @@ var _ = Describe("the runtime document", func() {
 		Expect(doc.Mode).To(Equal(server.Local))
 		Expect(doc.Name).To(Equal("steading"))
 		Expect(doc.Services.Mill).To(Equal("/mill"))
-		Expect(doc.Services.Dagger).To(Equal("/dagger"))
+		Expect(doc.Services.Skift).To(Equal("/skift"))
 	})
 
 	It("carries the two tailnet origins in tailnet mode", func() {
@@ -24,18 +24,18 @@ var _ = Describe("the runtime document", func() {
 		doc := server.NewDocument(cfg)
 		Expect(doc.Mode).To(Equal(server.Tailnet))
 		Expect(doc.Services.Mill).To(Equal("https://mill.tail1234.ts.net"))
-		Expect(doc.Services.Dagger).To(Equal("https://dagger.tail1234.ts.net"))
+		Expect(doc.Services.Skift).To(Equal("https://skift.tail1234.ts.net"))
 	})
 
 	It("refuses a local config missing a socket", func() {
 		cfg := localConfig()
-		cfg.DaggerSocket = ""
-		Expect(cfg.Validate()).To(MatchError(ContainSubstring("dagger-socket")))
+		cfg.SkiftSocket = ""
+		Expect(cfg.Validate()).To(MatchError(ContainSubstring("skift-socket")))
 	})
 
 	It("refuses a tailnet config missing a service hostname", func() {
 		cfg := tailnetConfig()
-		cfg.DaggerHostname = ""
-		Expect(cfg.Validate()).To(MatchError(ContainSubstring("dagger-hostname")))
+		cfg.SkiftHostname = ""
+		Expect(cfg.Validate()).To(MatchError(ContainSubstring("skift-hostname")))
 	})
 })

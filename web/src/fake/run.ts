@@ -1,6 +1,6 @@
 // The run page's own fixture: one run, one node, one project, one workflow,
 // nineteen attempts across two rounds. See docs/adrs/003 — every shape here
-// is a real generated mill.v1/dagger.v1 message, composed into a ConsoleRun
+// is a real generated mill.v1/skift.v1 message, composed into a ConsoleRun
 // (web/src/domain/run.ts) rather than a hand-rolled lookalike.
 import { create } from "@bufbuild/protobuf";
 import {

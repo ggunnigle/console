@@ -93,11 +93,11 @@ func parseFlags(args []string, stderr io.Writer) (server.Config, error) {
 	fs.StringVar(&cfg.Name, "name", "steading", "the name the bundle shows")
 	fs.StringVar(&cfg.Listen, "listen", "127.0.0.1:8080", "address to listen on (local mode)")
 	fs.StringVar(&cfg.MillSocket, "mill-socket", "", "path of mill's unix socket (local mode)")
-	fs.StringVar(&cfg.DaggerSocket, "dagger-socket", "", "path of dagger's unix socket (local mode)")
+	fs.StringVar(&cfg.SkiftSocket, "skift-socket", "", "path of skift's unix socket (local mode)")
 	fs.StringVar(&cfg.TSNetDir, "tsnet-dir", "", "directory steading's tailnet node keeps its state in (tailnet mode)")
 	fs.StringVar(&cfg.Hostname, "hostname", "", "steading's own name on the tailnet (tailnet mode)")
 	fs.StringVar(&cfg.MillHostname, "mill-hostname", "", "mill's tailnet DNS name (tailnet mode)")
-	fs.StringVar(&cfg.DaggerHostname, "dagger-hostname", "", "dagger's tailnet DNS name (tailnet mode)")
+	fs.StringVar(&cfg.SkiftHostname, "skift-hostname", "", "skift's tailnet DNS name (tailnet mode)")
 	if err := fs.Parse(args); err != nil {
 		return server.Config{}, err
 	}

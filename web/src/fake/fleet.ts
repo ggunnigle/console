@@ -20,7 +20,7 @@ import {
 } from "./build";
 import { history } from "./history";
 
-// Gate nodes are dagger's; the console reads their title through GetNode.
+// Gate nodes are skift's; the console reads their title through GetNode.
 // Keyed by node id, as `Run.gate_node_id` names them.
 export const gateNodes: Record<string, { reference: string; title: string }> = {
   "01M2Z6GATE0000000000000015": { reference: "steading#15", title: "Approve the plan for the runs index" },

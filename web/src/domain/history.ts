@@ -2,7 +2,7 @@
 // the generations of one node. Pure functions over the run; nothing here is
 // stored.
 import { RunStatus, type Run, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
-import { Status, type Node } from "@/gen/dagger/v1/dagger_pb";
+import { Status, type Node } from "@/gen/skift/v1/skift_pb";
 import type { ConsoleRun } from "./run";
 import { toMs } from "./time";
 import { rounds, sumTokens } from "./rounds";

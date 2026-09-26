@@ -16,7 +16,7 @@ import (
 )
 
 // unixBackend starts a real HTTP server on a unix socket that records the
-// last request it received, standing in for mill serve / dg serve.
+// last request it received, standing in for mill serve / skift serve.
 type unixBackend struct {
 	socket string
 	server *http.Server
@@ -55,11 +55,11 @@ var _ = Describe("the mux", func() {
 
 			mill := startUnixBackend(dir, "mill.sock")
 			DeferCleanup(mill.Close)
-			dagger := startUnixBackend(dir, "dagger.sock")
-			DeferCleanup(dagger.Close)
+			skift := startUnixBackend(dir, "skift.sock")
+			DeferCleanup(skift.Close)
 
 			cfg := localConfig()
-			cfg.MillSocket, cfg.DaggerSocket = mill.socket, dagger.socket
+			cfg.MillSocket, cfg.SkiftSocket = mill.socket, skift.socket
 			handler := server.NewHandler(cfg, assets)
 			ts := httptest.NewServer(handler)
 			DeferCleanup(ts.Close)
@@ -73,7 +73,7 @@ var _ = Describe("the mux", func() {
 			Expect(mill.path).To(Equal("/mill.v1.StoreService/Status"))
 			Expect(mill.body).To(Equal(`{"hello":"world"}`))
 			Expect(string(respBody)).To(Equal(`{"status":"SERVING"}`))
-			Expect(dagger.method).To(BeEmpty(), "the dagger backend should never have been dialed")
+			Expect(skift.method).To(BeEmpty(), "the skift backend should never have been dialed")
 		})
 
 		It("serves /config.json with the local-mode relative prefixes", func() {
@@ -82,7 +82,7 @@ var _ = Describe("the mux", func() {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 			Expect(rec.Body.String()).To(ContainSubstring(`"mill":"/mill"`))
-			Expect(rec.Body.String()).To(ContainSubstring(`"dagger":"/dagger"`))
+			Expect(rec.Body.String()).To(ContainSubstring(`"skift":"/skift"`))
 		})
 
 		It("sets the CSP header on the bundle response", func() {
@@ -111,7 +111,7 @@ var _ = Describe("the mux", func() {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 			Expect(rec.Body.String()).To(ContainSubstring(`"mill":"https://mill.tail1234.ts.net"`))
-			Expect(rec.Body.String()).To(ContainSubstring(`"dagger":"https://dagger.tail1234.ts.net"`))
+			Expect(rec.Body.String()).To(ContainSubstring(`"skift":"https://skift.tail1234.ts.net"`))
 		})
 	})
 })

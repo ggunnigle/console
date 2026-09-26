@@ -12,8 +12,8 @@ type Document struct {
 // Services is the two addresses the bundle talks to: relative paths in
 // local mode, full tailnet origins in tailnet mode.
 type Services struct {
-	Mill   string `json:"mill"`
-	Dagger string `json:"dagger"`
+	Mill  string `json:"mill"`
+	Skift string `json:"skift"`
 }
 
 // NewDocument builds the runtime document for cfg. cfg must already have
@@ -22,11 +22,11 @@ func NewDocument(cfg Config) Document {
 	doc := Document{Mode: cfg.Mode, Name: cfg.Name}
 	switch cfg.Mode {
 	case Local:
-		doc.Services = Services{Mill: "/mill", Dagger: "/dagger"}
+		doc.Services = Services{Mill: "/mill", Skift: "/skift"}
 	case Tailnet:
 		doc.Services = Services{
-			Mill:   "https://" + cfg.MillHostname,
-			Dagger: "https://" + cfg.DaggerHostname,
+			Mill:  "https://" + cfg.MillHostname,
+			Skift: "https://" + cfg.SkiftHostname,
 		}
 	}
 	return doc

@@ -1,4 +1,4 @@
-// Brings up everything the smoke spec reads: postgres, dg serve, mill
+// Brings up everything the smoke spec reads: postgres, skift serve, mill
 // serve, a bare git repo standing in for a forge (no MILL_ACCEPTANCE_FORGE_URL
 // here, so mill's own "Without a forge" runbook pattern applies — a
 // placeholder vcs_url plus `mill work --origin` pointed at the bare repo),
@@ -49,7 +49,7 @@ export interface State {
   nodeRef: string;
   servicesDir: string;
   containerName: string;
-  daggerPid: number;
+  skiftPid: number;
   millPid: number;
   steadingPid: number;
 }
@@ -88,19 +88,19 @@ export default async function globalSetup(): Promise<void> {
   let steading: ChildProcess | undefined;
 
   try {
-    execFileSync("dg", [
+    execFileSync("skift", [
       "admin",
       "bootstrap",
       String(process.getuid?.() ?? 0),
       PROJECT,
       "--database-url",
-      services.daggerDatabaseURL,
+      services.skiftDatabaseURL,
     ]);
 
     const bareRepo = join(services.dir, "repo.git");
     seedBareRepo(bareRepo, services.dir);
 
-    execFileSync("dg", [
+    execFileSync("skift", [
       "project",
       "create",
       PROJECT,
@@ -109,7 +109,7 @@ export default async function globalSetup(): Promise<void> {
       "--vcs-url",
       "https://github.example.test/steading-e2e/scratch.git",
       "--socket",
-      services.daggerSocket,
+      services.skiftSocket,
     ]);
 
     execFileSync("mill", ["workflow", "push", FIXTURE_DIR, "--socket", services.millSocket, "--scope", "org"], {
@@ -117,13 +117,13 @@ export default async function globalSetup(): Promise<void> {
     });
 
     const created = JSON.parse(
-      execFileSync("dg", [
+      execFileSync("skift", [
         "create",
         "scripted acceptance fixture",
         "--body",
         "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
         "--socket",
-        services.daggerSocket,
+        services.skiftSocket,
         "-p",
         PROJECT,
       ]).toString(),
@@ -138,8 +138,8 @@ export default async function globalSetup(): Promise<void> {
         "/dev/null",
         "--socket",
         services.millSocket,
-        "--dagger-socket",
-        services.daggerSocket,
+        "--skift-socket",
+        services.skiftSocket,
         "--project",
         PROJECT,
         "--workflow",
@@ -185,8 +185,8 @@ export default async function globalSetup(): Promise<void> {
         "127.0.0.1:0",
         "--mill-socket",
         services.millSocket,
-        "--dagger-socket",
-        services.daggerSocket,
+        "--skift-socket",
+        services.skiftSocket,
       ],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
@@ -197,7 +197,7 @@ export default async function globalSetup(): Promise<void> {
       nodeRef,
       servicesDir: services.dir,
       containerName: services.containerName,
-      daggerPid: services.dagger.pid!,
+      skiftPid: services.skift.pid!,
       millPid: services.mill.pid!,
       steadingPid: steading.pid!,
     };

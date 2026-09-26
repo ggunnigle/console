@@ -1,4 +1,4 @@
-// Undoes global-setup.ts: the steading binary, dg serve, mill serve, the
+// Undoes global-setup.ts: the steading binary, skift serve, mill serve, the
 // podman container, and the run's temp directory. Global setup and
 // teardown share the CLI's own process, not a worker's, so the pids and
 // paths setup discovered are read back from process.env rather than an
@@ -14,7 +14,7 @@ export default async function globalTeardown(): Promise<void> {
 
   const state = JSON.parse(raw) as State;
 
-  await Promise.all([stopByPid(state.steadingPid), stopByPid(state.millPid), stopByPid(state.daggerPid)]);
+  await Promise.all([stopByPid(state.steadingPid), stopByPid(state.millPid), stopByPid(state.skiftPid)]);
   execFileSync("podman", ["rm", "-f", state.containerName], { stdio: "ignore" });
   rmSync(state.servicesDir, { recursive: true, force: true });
 }

@@ -1,12 +1,12 @@
-// What dagger and mill would hand the inbox: the gate nodes with their
-// bodies (dagger's GetNode), one failed run whose node mill held, and the
+// What skift and mill would hand the inbox: the gate nodes with their
+// bodies (skift's GetNode), one failed run whose node mill held, and the
 // findings Status carries. The titles of the gates the fleet's runs wait on
 // live in fleet.ts; this file adds the ask behind each, because the body
 // is what a person reads before answering.
 import { create } from "@bufbuild/protobuf";
 import { RunStatus, StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
-import { type Hold, type Node, NodeSchema, AssigneeKind } from "@/gen/dagger/v1/dagger_pb";
+import { type Hold, type Node, NodeSchema, AssigneeKind } from "@/gen/skift/v1/skift_pb";
 import { UndecodableWorkflowSchema } from "@/gen/mill/v1/store_pb";
 import type { GateBundle } from "@/domain/gate";
 import type { Finding } from "@/domain/attention";
@@ -15,9 +15,9 @@ import { PROJECT } from "./run";
 import { ago, build, mk } from "./synth";
 import { artifactEvidence, exit, exitEvidence, hold, node, project } from "./build";
 
-const DAGGER_PROJECT = project({ id: "proj-dagger", slug: "dagger", title: "Dagger" });
+const SKIFT_PROJECT = project({ id: "proj-skift", slug: "skift", title: "Skift" });
 
-// Parents give the gate a place in the tree; dagger.v1.Node carries a
+// Parents give the gate a place in the tree; skift.v1.Node carries a
 // parent_id but not the parent's own title, so a real read fetches it
 // separately. Standalone Node records here, unrelated to any run's node.
 const runPageEpic = node({
@@ -116,10 +116,10 @@ Completing this gate continues the run at \`implement\`. Denying it fails the ru
     node: node({
       id: "01M2Z6GATE00000000000DG007",
       number: 7,
-      projectId: DAGGER_PROJECT.id,
+      projectId: SKIFT_PROJECT.id,
       title: "Which push service does the console register with?",
       assigneeKind: AssigneeKind.USER,
-      reference: "dagger#7",
+      reference: "skift#7",
       createdAtMs: ago(1440 * 2 + 30),
       body: `Filing this before decomposing the notification epic. Web Push on iOS needs the page installed to the home screen and a VAPID key pair the sender holds. Two places the subscriptions could live:
 
@@ -128,7 +128,7 @@ Completing this gate continues the run at \`implement\`. Denying it fails the ru
 
 Which one, or neither and the tray app only? Complete with the answer and I will file the nodes under it.`,
     }),
-    project: DAGGER_PROJECT,
+    project: SKIFT_PROJECT,
     filedBy: "agent/claude-code",
   },
 ];
@@ -139,7 +139,7 @@ export const gateById: Record<string, GateBundle> = Object.fromEntries(gates.map
 // disappeared out from under it: the wire has no better ExitReason than
 // UNSPECIFIED for "the machine is gone" (harness.v1.ExitReason names
 // REFUSED/POLICY/TIMEOUT/CANCELLED/STALLED, none of them this), so the
-// narrative lives where the wire actually carries free text — dagger.v1.
+// narrative lives where the wire actually carries free text — skift.v1.
 // Hold.reason — rather than on ProcessExit.reason, which is the enum.
 const lostSandboxHold: Hold = hold("core/mill-2", "lost sandbox: machine mill-2/steading-18 not found", ago(287));
 

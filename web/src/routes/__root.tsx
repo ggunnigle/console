@@ -7,14 +7,14 @@ import { getConfig } from "@/services/config";
 import { createMillTransport } from "@/services/mill/transport";
 import { createMillClient } from "@/services/mill/client";
 import { MillWatchContext, useMillWatch } from "@/services/mill/watch";
-import { createDaggerTransport } from "@/services/dagger/transport";
+import { createSkiftTransport } from "@/services/skift/transport";
 
-// The one place mill's and dagger's transports are built for the running
+// The one place mill's and skift's transports are built for the running
 // app: not a module singleton, because the base URLs come from
 // /config.json (services/config.ts), read once before main.tsx renders.
 export interface Transports {
   mill: Transport;
-  dagger: Transport;
+  skift: Transport;
 }
 export const TransportContext = createContext<Transports | undefined>(undefined);
 
@@ -30,7 +30,7 @@ function RootComponent() {
     const config = getConfig();
     return {
       mill: createMillTransport(config.services.mill),
-      dagger: createDaggerTransport(config.services.dagger),
+      skift: createSkiftTransport(config.services.skift),
     };
   }, []);
   const millClient = useMemo(() => createMillClient(transports.mill), [transports.mill]);

@@ -13,7 +13,7 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: "list",
-  // Real postgres, dg serve, mill serve, a scripted worker run and the
+  // Real postgres, skift serve, mill serve, a scripted worker run and the
   // steading binary all start in globalSetup before the first test — slow
   // next to a typical Playwright suite, so the timeouts are generous.
   globalSetup: "./e2e/global-setup.ts",

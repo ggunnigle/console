@@ -25,7 +25,7 @@ func NewHandler(cfg Config, assets fs.FS) http.Handler {
 	})
 	if cfg.Mode == Local {
 		mux.Handle("/mill/", unixReverseProxy(cfg.MillSocket, "/mill"))
-		mux.Handle("/dagger/", unixReverseProxy(cfg.DaggerSocket, "/dagger"))
+		mux.Handle("/skift/", unixReverseProxy(cfg.SkiftSocket, "/skift"))
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

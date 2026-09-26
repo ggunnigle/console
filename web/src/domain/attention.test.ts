@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { RunSchema, RunStatus, RunSummarySchema, type RunSummary } from "@/gen/mill/v1/mill_pb";
 import { UndecodableWorkflowSchema } from "@/gen/mill/v1/store_pb";
-import { AssigneeKind, NodeSchema, Status, type Node } from "@/gen/dagger/v1/dagger_pb";
+import { AssigneeKind, NodeSchema, Status, type Node } from "@/gen/skift/v1/skift_pb";
 import { fromMs } from "./time";
 import { attention } from "./attention";
 import { workload } from "./testdata/workload";
