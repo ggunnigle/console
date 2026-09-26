@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-Steading is the console for the software factory: one web application, served from one small Go binary, that reads [dagger](https://github.com/ivy/dagger) and [mill](https://github.com/ivy/mill) directly over their Connect contracts and renders their facts as the loop they describe. It stores nothing. Every screen is an address.
+Steading is the console for the software factory: one web application, served from one small Go binary, that reads [skift](https://github.com/steading-ai/skift) and [mill](https://github.com/steading-ai/mill) directly over their Connect contracts and renders their facts as the loop they describe. It stores nothing. Every screen is an address.
 
 - **Design is frontloaded and authoritative.** `docs/` settles the decisions; code follows it, not the other way round. When a screen needs a fact neither service holds, the fact is filed against the service, and the console does not grow a table.
 - **The services' contracts are the model.** Types are generated from pinned upstream protos into `web/src/gen`. Nothing restates a message by hand.
@@ -25,7 +25,7 @@ web/             the console: Vite, React, TanStack Router and Query, Connect-ES
   src/domain/    the derivations: pure functions over generated types, tested against the paper test
   src/services/  one module per service: transport, client, watch hook, invalidation rules
   src/gen/       generated from the pinned protos; committed; never edited
-  e2e/           Playwright against real dg serve and mill serve
+  e2e/           Playwright against real skift serve and mill serve
 cmd/steading/    the binary: embeds web/dist, serves it in tailnet or local mode
 ```
 
