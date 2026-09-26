@@ -42,19 +42,22 @@ async function firstRunId(request: APIRequestContext): Promise<string> {
 }
 
 test.describe("the first scripted run's views", () => {
-  test("rounds view shows round 2 caused by review/1's revise, with both blocking findings", async ({
+  test("rounds view shows round 3 caused by review/1's revise, with both blocking findings", async ({
     page,
     request,
   }) => {
     const runId = await firstRunId(request);
     await page.goto(`${state.baseURL}/runs/${runId}`);
 
-    const round2 = page.getByTestId("round-2");
-    await expect(round2).toBeVisible();
-    await expect(round2).toContainText("caused by review/1");
+    // clean-tree/1 fails first (workflow.yaml: on_failure: revise commit),
+    // reopening at commit/2 as round 2's cause; review/1's revise is round
+    // 3's cause.
+    const round3 = page.getByTestId("round-3");
+    await expect(round3).toBeVisible();
+    await expect(round3).toContainText("caused by review/1");
     for (const f of REVIEW_1_FINDINGS) {
-      await expect(round2).toContainText(f.criterion);
-      await expect(round2).toContainText(f.summary);
+      await expect(round3).toContainText(f.criterion);
+      await expect(round3).toContainText(f.summary);
     }
 
     // Round 1's superseded attempts (implement/simplify/commit/clean-tree's
@@ -68,7 +71,7 @@ test.describe("the first scripted run's views", () => {
     await page.goto(`${state.baseURL}/runs/${runId}?view=grid`);
 
     await expect(page.getByTestId("view-grid")).toBeVisible();
-    const revise = page.getByTestId("revise-2");
+    const revise = page.getByTestId("revise-3");
     await expect(revise).toBeVisible();
     await expect(revise).toContainText("revise implement ← review/1: 2 blocking");
   });
@@ -124,11 +127,11 @@ test.describe("every link this page renders", () => {
     await page.goto(`${state.baseURL}/runs/${runId}`);
 
     await expect(page.getByTestId("stepper-status")).toBeVisible();
-    const round2 = page.getByTestId("round-2");
-    await expect(round2).toContainText("caused by review/1");
+    const round3 = page.getByTestId("round-3");
+    await expect(round3).toContainText("caused by review/1");
 
     await page.goto(`${state.baseURL}/runs/${runId}?view=grid`);
-    await expect(page.getByTestId("revise-2")).toBeVisible();
+    await expect(page.getByTestId("revise-3")).toBeVisible();
 
     await page.goto(`${state.baseURL}/runs/${runId}?view=waterfall`);
     await expect(page.getByTestId("view-waterfall")).toBeVisible();
@@ -234,8 +237,8 @@ test.describe.serial("when dagger goes unreachable", () => {
     await expect(page.getByText(state.nodeRef)).toBeVisible();
     await expect(page.getByText("skift unreachable — node details unavailable")).toBeVisible();
     await expect(page.locator('a[href*="/tree/"]')).toHaveCount(0);
-    await expect(page.getByTestId("round-2")).toBeVisible();
-    await expect(page.getByTestId("round-2")).toContainText("caused by review/1");
+    await expect(page.getByTestId("round-3")).toBeVisible();
+    await expect(page.getByTestId("round-3")).toContainText("caused by review/1");
 
     restarted = spawn(
       "skift",

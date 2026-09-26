@@ -7,7 +7,7 @@ import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
 import { durationMs, fmtDuration, fmtTokens, statusLabel, sumTokens } from "@/domain/rounds";
-import { harnessChoice, exitReasonLabel } from "@/domain/step";
+import { harnessChoice, exitReasonLabel, stepOf } from "@/domain/step";
 
 export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDetail; run: ConsoleRun; daggerReachable?: boolean }) {
   const e = s.evidence;
@@ -69,7 +69,7 @@ export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDet
 
 // compact: the grid's cell. "narrow": a setup column, name and status only.
 export function StepCard({ run, s, compact, dim, daggerReachable = true }: { run: ConsoleRun; s: StepRunDetail; compact?: boolean | "narrow"; dim?: boolean; daggerReachable?: boolean }) {
-  const ws = run.workflow.steps.find((w) => w.name === s.stepRun?.stepName)!;
+  const ws = stepOf(run.workflow, s.stepRun?.stepName ?? "");
   const { model, effort } = harnessChoice(ws);
   const tokens = sumTokens([s]);
   const status = s.stepRun?.status ?? StepRunStatus.UNSPECIFIED;

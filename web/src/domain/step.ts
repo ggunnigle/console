@@ -3,12 +3,22 @@
 // the mill). A screen that wants "which model, which effort" for a skill
 // step reads the first entry's options as plain JSON rather than a wire
 // field, since no such field exists.
-import type { Step } from "@/gen/mill/v1/mill_pb";
+import { create } from "@bufbuild/protobuf";
+import { StepSchema, type Step, type Workflow } from "@/gen/mill/v1/mill_pb";
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
 
 export interface HarnessChoice {
   model?: string;
   effort?: string;
+}
+
+// A step run's own workflow step, or a stand-in for one mill ran outside
+// the workflow's own list — its internal `select` step run, filed before a
+// workflow is chosen (RunStatus.SELECTING), has no entry in workflow.steps.
+// The zero-value Step's kind is UNSPECIFIED, which every reader of Step
+// already renders as blank rather than throwing.
+export function stepOf(workflow: Workflow, stepName: string): Step {
+  return workflow.steps.find((w) => w.name === stepName) ?? create(StepSchema, { name: stepName });
 }
 
 // A step's exit reason, short form, for the evidence chip.

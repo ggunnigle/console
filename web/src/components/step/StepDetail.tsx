@@ -8,7 +8,7 @@ import { cn } from "@/components/ui/cn";
 import { durationMs, fmtDuration, fmtTokens, tokens, rounds, statusLabel } from "@/domain/rounds";
 import { evidenceLabel } from "@/domain/explain";
 import { stepRunsOf } from "@/domain/history";
-import { harnessChoice } from "@/domain/step";
+import { harnessChoice, stepOf } from "@/domain/step";
 import { toDate, toMs } from "@/domain/time";
 import { fold } from "@/domain/folds";
 import { useActivity } from "@/fake/useActivity";
@@ -18,7 +18,7 @@ import { EvidenceChip } from "@/components/run/StepCard";
 export type Tab = "transcript" | "evidence" | "cost";
 
 export function StepDetail({ run, s, tab }: { run: ConsoleRun; s: StepRunDetail; tab: Tab }) {
-  const ws = run.workflow.steps.find((w) => w.name === s.stepRun?.stepName)!;
+  const ws = stepOf(run.workflow, s.stepRun?.stepName ?? "");
   const { model, effort } = harnessChoice(ws);
   const attempts = stepRunsOf(run, s.stepRun?.stepName ?? "");
   const rs = rounds(run.stepRuns);
