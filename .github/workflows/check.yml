@@ -47,5 +47,25 @@ jobs:
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web exec playwright install --with-deps chromium
 
+      # make check regenerates web/src/gen from the pinned mill and skift
+      # commits and diffs it (check-protos), which reads both private
+      # repositories: `go mod download` for skift's module, buf's git_repo
+      # input for mill. The job's own GITHUB_TOKEN reads this repository
+      # alone, so a fine-grained token with Contents: read on
+      # steading-ai/mill and steading-ai/skift lives in the repository
+      # secret STEADING_AI_READ_TOKEN, and git is told to present it for
+      # that organisation. GOPRIVATE keeps the module fetch off the public
+      # proxy and checksum database, which cannot see private code.
+      - name: read access to steading-ai/mill and steading-ai/skift
+        env:
+          STEADING_AI_READ_TOKEN: ${{ secrets.STEADING_AI_READ_TOKEN }}
+        run: |
+          if [ -z "$STEADING_AI_READ_TOKEN" ]; then
+            echo "::error::STEADING_AI_READ_TOKEN is not set; make check cannot read steading-ai/mill and steading-ai/skift to regenerate web/src/gen"
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${STEADING_AI_READ_TOKEN}@github.com/steading-ai/".insteadOf "https://github.com/steading-ai/"
+          echo "GOPRIVATE=github.com/steading-ai" >> "$GITHUB_ENV"
+
       - name: make check
         run: make check
