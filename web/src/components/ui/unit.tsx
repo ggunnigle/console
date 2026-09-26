@@ -35,7 +35,7 @@ export function UnitSwitch({ unit }: { unit: Unit }) {
       {opts.map((o) => (
         <Link
           key={o.id}
-          to="/runs"
+          to="."
           search={(prev) => ({ ...prev, unit: o.id === "tokens" ? undefined : o.id })}
           role="radio"
           aria-checked={unit === o.id}

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useSyncExternalStore } fr
 import { Code, ConnectError, type Client } from "@connectrpc/connect";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { StoreService } from "@/gen/mill/v1/store_pb";
-import { runKey, runsKey, inboxKey, homeKey, historyKey, workflowsKey } from "./queries";
+import { runKey, runsKey, inboxKey, homeKey, historyKey, listWorkflowsKey, costKey, endedRunsKey } from "./queries";
 
 // docs/adrs/004: watch.ts reads mill's WatchRuns stream. It opens the
 // stream at the held cursor, takes the opening position from the stream's
@@ -73,7 +73,9 @@ export function createMillWatch({ client, queryClient }: CreateMillWatchOptions)
     }
     if (TERMINAL_OPS.has(op)) {
       invalidate(historyKey());
-      invalidate(workflowsKey());
+      invalidate(listWorkflowsKey());
+      invalidate(costKey());
+      invalidate(endedRunsKey());
     }
   }
 

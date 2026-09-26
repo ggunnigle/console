@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { QueryKey } from "@tanstack/react-query";
 import { RunEventSchema, WatchRunsResponseSchema, type WatchRunsResponse } from "@/gen/mill/v1/store_pb";
 import { createMillWatch, type WatchState } from "./watch";
-import { runKey, runsKey, inboxKey, homeKey, historyKey, workflowsKey } from "./queries";
+import { runKey, runsKey, inboxKey, homeKey, historyKey, listWorkflowsKey, costKey, endedRunsKey } from "./queries";
 
 // The one mocked mill wire in the repo (see AGENTS.md): createMillWatch
 // takes a client and a queryClient as plain arguments, so the state
@@ -75,7 +75,7 @@ describe("createMillWatch", () => {
       ["start_step_run", "step-1", [["worker"]]],
       ["record_workspace", "", [["worker"]]],
       ["mark_waiting", "", [inboxKey(), homeKey()]],
-      ["done", "", [inboxKey(), homeKey(), historyKey(), workflowsKey()]],
+      ["done", "", [inboxKey(), homeKey(), historyKey(), listWorkflowsKey(), costKey(), endedRunsKey()]],
     ];
 
     for (const [op, stepRunId, extra] of cases) {
