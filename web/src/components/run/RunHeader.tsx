@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { GitBranch, ExternalLink, Cpu, Clock, Coins, RotateCcw, Square, ChevronRight } from "lucide-react";
 import { RunStatus, Tier } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
+import { useTransports } from "@/routes/__root";
+import { whoAmIOptions } from "@/services/mill/queries";
+import { useCancel, useRerun } from "@/services/mill/mutations";
 import { Badge, statusTone } from "@/components/ui/Badge";
-import { fmtDuration, fmtTokens, sumTokens, tokens, rounds, runStatusLabel } from "@/domain/rounds";
+import { fmtDuration, fmtTokens, sumTokens, tokens, rounds, rerunnableSteps, runStatusLabel } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 
 const tierLabel: Record<Tier, string> = {
@@ -19,6 +24,11 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
   const rs = rounds(run.stepRuns);
   const cache = Object.values(tokens(run.stepRuns)).reduce((a, b) => a + b.cache, 0);
   const label = runStatusLabel[run.run.status];
+  // Computed once and passed down: <Verbs/> mounts twice below (desktop and
+  // phone layout), and this would otherwise re-sort run.stepRuns in both on
+  // every render, including ones triggered by state that has nothing to do
+  // with the step list (the chooser opening, a mutation going pending).
+  const rerunOptions = rerunnableSteps(run.workflow, run.stepRuns);
   return (
     <header className="border-b border-border bg-surface px-4 pt-3 pb-3 md:px-5 md:pb-0">
       <nav className="hidden items-center gap-1 text-[11px] text-faint md:flex">
@@ -41,14 +51,16 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
               ) : (
                 <span className="mono text-accent">{run.node.reference}</span>
               )}
-              <Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING} className="md:hidden">{label}</Badge>
+              <span data-testid="run-status-phone" className="md:hidden">
+                <Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING}>{label}</Badge>
+              </span>
             </span>
             {daggerReachable ? (
               <span className="min-w-0 basis-full md:basis-auto md:truncate">{run.node.title}</span>
             ) : (
               <span className="min-w-0 basis-full text-bad md:basis-auto md:truncate">skift unreachable — node details unavailable</span>
             )}
-            <span className="hidden md:inline"><Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING}>{label}</Badge></span>
+            <span data-testid="run-status" className="hidden md:inline"><Badge tone={statusTone(label)} dot={run.run.status === RunStatus.RUNNING}>{label}</Badge></span>
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             <span className="flex items-center gap-1"><span className="text-faint">workflow</span> <span className="mono">{run.workflow.name}@{run.workflow.version.slice(0, 7)}</span></span>
@@ -76,7 +88,7 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
           <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.stepRuns))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
           <Stat icon={RotateCcw} label="rounds" value={String(rs.length)} />
           <div className="ml-2 flex gap-1.5">
-            <Verbs />
+            <Verbs run={run} options={rerunOptions} />
           </div>
         </div>
         <div className="flex w-full flex-col gap-2 md:hidden">
@@ -86,7 +98,7 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
             <span className="flex items-center gap-1"><RotateCcw className="size-3 text-faint" />{rs.length} rounds</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Verbs />
+            <Verbs run={run} options={rerunOptions} />
           </div>
         </div>
       </div>
@@ -94,15 +106,76 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
   );
 }
 
-function Verbs() {
+// Both verbs need `operator` (mill/docs/tools.md §cancel, §rerun); WhoAmI
+// decides whether they render at all, never this component (docs/domain-
+// model.md §Sources) — hidden, not disabled, until the role is known, so a
+// reader never sees a flash of a button that then disappears. Neither
+// mutation's onSuccess touches the query cache: the watch hook's own
+// invalidation (services/mill/watch.ts) is what changes the screen once
+// mill's stream confirms the verb (docs/core-principles.md §6, no
+// optimistic state).
+function Verbs({ run, options }: { run: ConsoleRun; options: ReturnType<typeof rerunnableSteps> }) {
+  const { mill } = useTransports();
+  const who = useQuery(whoAmIOptions(mill));
+  const cancel = useCancel(mill);
+  const rerun = useRerun(mill);
+  const [choosing, setChoosing] = useState(false);
+  const [step, setStep] = useState("");
+
+  if (!who.data || who.data.role === "reader") return null;
+
+  const canCancel = run.run.status === RunStatus.RUNNING || run.run.status === RunStatus.SELECTING;
+
   return (
     <>
-      <button className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-bad hover:text-bad md:py-1" title="Verb: cancel the current step, leave the run resumable">
-        <Square className="mr-1 inline size-3" />cancel
-      </button>
-      <button className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-accent hover:text-text md:py-1" title="Verb: rerun from a step">
-        <RotateCcw className="mr-1 inline size-3" />rerun…
-      </button>
+      <div className="flex flex-col items-start gap-1">
+        <button
+          data-testid="verb-cancel"
+          disabled={!canCancel || cancel.isPending}
+          onClick={() => cancel.mutate({ runId: run.run.id, reason: "cancelled from the console" })}
+          className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-bad hover:text-bad disabled:cursor-not-allowed disabled:opacity-50 md:py-1"
+          title="Verb: cancel the current step, leave the run resumable"
+        >
+          <Square className="mr-1 inline size-3" />{cancel.isPending ? "cancelling…" : "cancel"}
+        </button>
+        {cancel.error && <span data-testid="verb-cancel-error" className="text-[11px] text-bad">{cancel.error.message}</span>}
+      </div>
+      <div className="flex flex-col items-start gap-1">
+        {choosing ? (
+          <div className="flex items-center gap-1">
+            <select
+              data-testid="verb-rerun-step"
+              value={step}
+              onChange={(e) => setStep(e.target.value)}
+              className="rounded-md border border-border bg-surface px-1.5 py-1.5 text-xs text-text md:py-1"
+            >
+              <option value="" disabled>step…</option>
+              {options.map((p) => (
+                <option key={p.step} value={p.step}>{p.step}</option>
+              ))}
+            </select>
+            <button
+              data-testid="verb-rerun-confirm"
+              disabled={!step || rerun.isPending}
+              onClick={() => rerun.mutate({ runId: run.run.id, fromStep: step, reason: "rerun from the console" })}
+              className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-accent hover:text-text disabled:cursor-not-allowed disabled:opacity-50 md:py-1"
+            >
+              {rerun.isPending ? "rerunning…" : "confirm"}
+            </button>
+          </div>
+        ) : (
+          <button
+            data-testid="verb-rerun"
+            disabled={!options.length}
+            onClick={() => setChoosing(true)}
+            className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted hover:border-accent hover:text-text disabled:cursor-not-allowed disabled:opacity-50 md:py-1"
+            title="Verb: rerun from a step"
+          >
+            <RotateCcw className="mr-1 inline size-3" />rerun…
+          </button>
+        )}
+        {rerun.error && <span data-testid="verb-rerun-error" className="text-[11px] text-bad">{rerun.error.message}</span>}
+      </div>
     </>
   );
 }

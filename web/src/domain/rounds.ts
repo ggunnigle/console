@@ -56,6 +56,21 @@ export function position(workflow: Workflow, steps: StepRunDetail[]): Position[]
   });
 }
 
+// The stepper's own notion of "current": the running/waiting/failed step,
+// else the last closed one.
+export function currentPosition(pos: Position[]): Position | undefined {
+  return pos.find((p) => p.status === "running" || p.status === "waiting" || p.status === "failed") ?? pos.findLast((p) => p.status === "closed");
+}
+
+// Which steps a rerun chooser may offer: up to and including the current
+// step, filtered to steps the ledger has an attempt for.
+export function rerunnableSteps(workflow: Workflow, steps: StepRunDetail[]): Position[] {
+  const pos = position(workflow, steps);
+  const cur = currentPosition(pos);
+  const end = cur ? pos.indexOf(cur) + 1 : 0;
+  return pos.slice(0, end).filter((p) => p.attempts > 0);
+}
+
 export interface WaterfallBar {
   step: StepRunDetail;
   startMs: number;

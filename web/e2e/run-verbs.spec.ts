@@ -1,0 +1,373 @@
+// Cancel and rerun on the run page, confirmed by the stream: docs/domain-
+// model.md §Sources (WhoAmI decides whether the verbs render, never this
+// page) and mill/docs/tools.md §cancel/§rerun (both need `operator`; a
+// worker still holding a run's lease refuses rerun outright). Reads and
+// clicks go through the steading binary's own /mill proxy, the same path a
+// browser takes, except the role-gating scenario's own second `mill
+// serve`/`steading` pair, which this file spawns and owns.
+//
+// Rerunning a step on a `done` run supersedes that step's own attempts
+// (CLOSED to SUPERSEDED) but never reopens the run: RerunResponse.reopened's
+// own doc comment says why ("a span superseded on a run no claim can take
+// over would strand the node"). The run's status stays RUN_STATUS_DONE.
+// The "rerun" scenario below asserts exactly that, not a live "attempt N+1".
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import type { State } from "./global-setup";
+import { firstRunId as pollFirstRunId, stopByPid, waitForSocket } from "./services";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
+
+const state = JSON.parse(process.env.STEADING_E2E_STATE ?? "{}") as State;
+
+// firstRunId discovers the run global-setup.ts already drove to done, whose
+// worker has already stopped. Its result never changes across this file,
+// so it's fetched once and cached.
+let cachedFirstRunId: Promise<string> | undefined;
+async function firstRunId(request: APIRequestContext, timeoutMs = 10000): Promise<string> {
+  cachedFirstRunId ??= pollFirstRunId(request, state.baseURL, state.project, state.nodeRef, timeoutMs);
+  return cachedFirstRunId;
+}
+
+async function inspect(request: APIRequestContext, runId: string) {
+  return (await request.post(`${state.baseURL}/mill/mill.v1.StoreService/Inspect`, { data: { id: runId } })).json();
+}
+
+// RunHeader.tsx mounts <Verbs/> twice — once for desktop, once for the
+// phone layout — hidden from each other by CSS, not by conditional
+// rendering, so both exist in the DOM at once. .first() is the desktop
+// instance (it comes first in the JSX), the one Playwright's default
+// viewport actually shows.
+function verb(page: Page, id: string) {
+  return page.getByTestId(id).first();
+}
+
+test.describe("cancel, and the one reachable non-role refusal", () => {
+  // Provoking the refusal needs the worker below to still hold the run's
+  // lease at the exact moment Rerun reaches mill, against a scripted
+  // fixture whose entire run — every step, every round — normally finishes
+  // in well under a second with nothing artificial slowing it down. Most
+  // runs of this test win that race comfortably; under enough system load
+  // the browser occasionally loses it and Rerun lands after the worker has
+  // already moved on, so this describe gets its own retries rather than
+  // pretending a sub-second real backend is deterministic against a real
+  // browser. 3 retries (4 attempts total), not the suite default of 0: each
+  // attempt's own loss is an independent coin flip, so a few retries turn an
+  // uncomfortably frequent full failure into a rare one at the cost of at
+  // most a few extra seconds on a bad day.
+  test.describe.configure({ retries: 3 });
+
+  let worker: ChildProcess | undefined;
+
+  // afterEach, not afterAll: retries re-run the whole test body, spawning
+  // a new worker each time, so a failed attempt's own worker must be
+  // stopped before the next attempt starts rather than only once at the
+  // very end.
+  test.afterEach(async () => {
+    if (worker?.pid) await stopByPid(worker.pid);
+    worker = undefined;
+  });
+
+  test("rerun refuses a run its own worker still holds; cancel then stops it", async ({ page }, testInfo) => {
+    // A fresh node per attempt, not global-setup.ts's own unclaimed
+    // secondNodeRef: that node is a one-shot resource (once a worker
+    // claims it, it is gone), but test.describe.configure's retries above
+    // re-run this whole body, each time needing something new to claim.
+    // --label scopes this attempt's worker to only this node, regardless
+    // of claim ordering against whatever earlier attempts already used.
+    const label = `run-verbs-cancel-${testInfo.workerIndex}-${testInfo.retry}-${Date.now()}`;
+    const created = JSON.parse(
+      execFileSync("skift", [
+        "create",
+        "cancel/rerun-refusal scratch node",
+        "--body",
+        "Claimed by run-verbs.spec.ts's own worker, to hold a live lease under it.",
+        "--socket",
+        state.skiftSocket,
+        "-p",
+        state.project,
+        "-l",
+        label,
+      ]).toString(),
+    ) as { nodes: { reference: string }[] };
+    const freshNodeRef = created.nodes[0].reference;
+
+    // Land on the runs index before the worker exists, exactly as
+    // run-page.spec.ts's own worker-catching test does: the scripted
+    // fixture's whole run (all its rounds, not just the first) finishes
+    // in well under a page load's worth of time, so a fresh page.goto
+    // issued only once the run exists always loses that race. Landing
+    // here first means the only cost paid once the run appears is a
+    // client-side route change, not a load.
+    await page.goto(`${state.baseURL}/runs/`);
+
+    worker = spawn(
+      "mill",
+      [
+        "work",
+        "--config",
+        "/dev/null",
+        "--socket",
+        state.millSocket,
+        "--skift-socket",
+        state.skiftSocket,
+        "--project",
+        state.project,
+        "--label",
+        label,
+        "--workflow",
+        "scripted-feature",
+        "--workflow-dir",
+        FIXTURE_DIR,
+        "--origin",
+        join(state.servicesDir, "repo.git"),
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(state.servicesDir, "workspaces"),
+        "--log-dir",
+        join(state.servicesDir, "logs"),
+        "--concurrency",
+        "1",
+        // Mill only notices cancel_requested at its next heartbeat (default
+        // a third of a 15-minute TTL); far too slow for a test's patience.
+        "--heartbeat",
+        "1s",
+      ],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" }, stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    // Catching the run, opening the chooser, picking a step, and
+    // confirming all happen inside one evaluate: the scripted fixture's
+    // whole run finishes in well under even one Playwright
+    // actionability-wait round trip, so every step here is awaited via
+    // requestAnimationFrame instead of a separate round trip back to
+    // Node — the same reason run-page.spec.ts's own worker-catching click
+    // is one evaluate too. The rerun button starts disabled until the
+    // newly created run's first step attempt lands (rerunnableSteps has
+    // nothing to offer before then) — a native .click() on a disabled
+    // button is a silent no-op, so this waits for it to be enabled rather
+    // than assuming the instant it becomes visible is already past that.
+    await page.evaluate(
+      ([nodeRef]) =>
+        new Promise<void>((resolveEval) => {
+          const clickLink = () => {
+            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/']")].find(
+              (a) => a.textContent === nodeRef,
+            );
+            if (link) {
+              link.click();
+              clickRerun();
+            } else {
+              requestAnimationFrame(clickLink);
+            }
+          };
+          const clickRerun = () => {
+            const btn = document.querySelectorAll<HTMLButtonElement>('[data-testid="verb-rerun"]')[0];
+            if (btn && !btn.disabled) {
+              btn.click();
+              waitForSelect();
+            } else {
+              requestAnimationFrame(clickRerun);
+            }
+          };
+          const waitForSelect = () => {
+            const select = document.querySelectorAll<HTMLSelectElement>('[data-testid="verb-rerun-step"]')[0];
+            if (select) {
+              const option = select.querySelector<HTMLOptionElement>("option:not([value=''])")!;
+              select.value = option.value;
+              select.dispatchEvent(new Event("change", { bubbles: true }));
+              document.querySelectorAll<HTMLButtonElement>('[data-testid="verb-rerun-confirm"]')[0].click();
+              resolveEval();
+            } else {
+              requestAnimationFrame(waitForSelect);
+            }
+          };
+          clickLink();
+        }),
+      [freshNodeRef],
+    );
+
+    // mill rerun --help: "A run a worker is still holding is refused naming
+    // the holder: cancel it first." Confirmed verbatim against the real
+    // service (see the plan's step 4): failed_precondition, "run <id> is
+    // running under lease <leaseId> held by <workerRef>: run is held under
+    // a live lease". The component renders ConnectError.message verbatim,
+    // so this is the wording under test, not anything this node hardcodes.
+    const rerunError = verb(page, "verb-rerun-error");
+    await expect(rerunError).toBeVisible();
+    await expect(rerunError).toContainText("held under a live lease");
+
+    // Cancel: no local state ever shows cancelled before the wire does. The
+    // badge is read straight after the click, before anything async could
+    // have moved it — it's driven only by the watch stream's own
+    // invalidation (services/mill/watch.ts), never by this mutation's
+    // onSuccess. The button itself goes pending-or-disabled on the same
+    // click (cancel.isPending, or run.run.status having already left
+    // RUNNING/SELECTING once the wire catches up) and stays disabled once
+    // mill actually parks the run, so this holds regardless of exactly how
+    // fast the real Cancel call resolves over the local socket.
+    const before = await page.getByTestId("run-status").textContent();
+    await verb(page, "verb-cancel").click();
+    expect(await page.getByTestId("run-status").textContent()).toBe(before);
+    await expect(verb(page, "verb-cancel")).toBeDisabled();
+
+    // Bounded to a small multiple of the --heartbeat above: the watch
+    // stream's own invalidation (services/mill/watch.ts) is what moves the
+    // badge once mill's worker actually stops the step and releases the
+    // lease, not anything this mutation's onSuccess writes.
+    await expect
+      .poll(async () => page.getByTestId("run-status").textContent(), { timeout: 10000, intervals: [100] })
+      .not.toBe(before);
+  });
+});
+
+test.describe("rerun", () => {
+  test("on a done run supersedes the named step's attempt but does not reopen the run", async ({ page, request }) => {
+    const runId = await firstRunId(request);
+    await page.goto(`${state.baseURL}/runs/${runId}`);
+
+    await verb(page, "verb-rerun").click();
+    await verb(page, "verb-rerun-step").selectOption("implement");
+    await verb(page, "verb-rerun-confirm").click();
+
+    // No refusal: unlike the held-run case above, mill accepts this rerun
+    // outright — it just does not do what a literal reading of "attempt
+    // N+1" would suggest (see this file's header comment).
+    await expect(verb(page, "verb-rerun-error")).toHaveCount(0);
+
+    // The watch stream's own invalidation refetches Inspect once mill
+    // reports the "rerun" event; Stepper.tsx rings a step with no attempt
+    // in the live round "superseded" (ring.superseded's own border/text
+    // classes — the line-through class it also applies sits on a nested
+    // span around the step name, not this pill's own class list).
+    await expect
+      .poll(async () => page.getByTestId("step-pill-implement").getAttribute("class"), { timeout: 10000, intervals: [100] })
+      .toMatch(/text-superseded/);
+
+    const res = await inspect(request, runId);
+    expect(res.summary.run.status).toBe("RUN_STATUS_DONE");
+    const implementRuns = res.steps.filter((s: { stepRun?: { stepName?: string } }) => s.stepRun?.stepName === "implement");
+    expect(implementRuns.some((s: { stepRun?: { status?: string } }) => s.stepRun?.status === "STEP_RUN_STATUS_SUPERSEDED")).toBe(true);
+  });
+});
+
+test.describe("role gating", () => {
+  let secondMill: ChildProcess | undefined;
+  let secondSteading: ChildProcess | undefined;
+  let dir: string | undefined;
+
+  test.afterAll(async () => {
+    if (secondSteading?.pid) await stopByPid(secondSteading.pid);
+    // Not stopByPid: secondMill runs as the `mill` account (sudo -u mill
+    // below), so a plain process.kill from this process's own uid would be
+    // refused; sudo is what sent it SIGTERM in the first place too.
+    if (secondMill?.pid) {
+      try {
+        execFileSync("sudo", ["kill", String(secondMill.pid)]);
+      } catch {
+        // already gone
+      }
+    }
+  });
+
+  // The shared services.ts starts one podman container holding both
+  // databases, named skift_<suffix> and mill_<suffix> off one random
+  // suffix; skiftDatabaseURL and containerName (both already in State) are
+  // enough to reconstruct mill's own database URL without global-setup.ts
+  // or services.ts exposing a new field.
+  function millDatabaseURL(): string {
+    const url = new URL(state.skiftDatabaseURL);
+    const db = url.pathname.slice(1);
+    if (!db.startsWith("skift_")) throw new Error(`role gating: unexpected skift database name: ${db}`);
+    url.pathname = `/mill_${db.slice("skift_".length)}`;
+    return url.toString();
+  }
+
+  function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<string> {
+    return new Promise((resolve, reject) => {
+      let out = "";
+      const timer = setTimeout(() => reject(new Error(`role gating: no listen address within ${timeoutMs}ms: ${out}`)), timeoutMs);
+      const onData = (c: Buffer) => {
+        out += c.toString();
+        const m = out.match(/msg="steading starting".*addr=(\S+)/);
+        if (m) {
+          clearTimeout(timer);
+          child.stdout?.off("data", onData);
+          resolve(m[1]);
+        }
+      };
+      child.stdout?.on("data", onData);
+      child.once("exit", (code) => {
+        clearTimeout(timer);
+        reject(new Error(`role gating: steading exited ${code} before logging its address: ${out}`));
+      });
+    });
+  }
+
+  test("a reader sees neither verb", async ({ page, request }) => {
+    // mill always answers WhoAmI as "service" for the uid its own process
+    // runs as, no matter what --roles says about that uid (confirmed
+    // against the real binary in the plan's step 4) — so a genuine
+    // "reader" response needs a second mill serve running as a genuinely
+    // different real account. This sandbox has passwordless sudo and a
+    // real `mill` system account for exactly this.
+    dir = mkdtempSync(join(tmpdir(), "steading-e2e-role-"));
+    chmodSync(dir, 0o777);
+    const rolesFile = join(dir, "roles.json");
+    writeFileSync(rolesFile, JSON.stringify({ reader: [process.getuid!()] }));
+    const secondSocket = join(dir, "mill.sock");
+
+    secondMill = spawn(
+      "sudo",
+      [
+        "-u",
+        "mill",
+        "-H",
+        "env",
+        `HOME=${dir}`,
+        "mill",
+        "serve",
+        "--config",
+        "/dev/null",
+        "--socket",
+        secondSocket,
+        "--database-url",
+        millDatabaseURL(),
+        "--skift-socket",
+        state.skiftSocket,
+        "--roles",
+        rolesFile,
+        "--sandbox-root",
+        dir,
+        "--log-dir",
+        dir,
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    await waitForSocket(secondSocket, 15000);
+    // mill serve creates its socket at mode 0660, owned by the account it
+    // ran as (`mill`) — unreadable by this process's own uid until widened.
+    execFileSync("sudo", ["chmod", "666", secondSocket]);
+
+    secondSteading = spawn(
+      resolve(__dirname, "..", "..", "steading"),
+      ["--mode", "local", "--listen", "127.0.0.1:0", "--mill-socket", secondSocket, "--skift-socket", state.skiftSocket],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const addr = await waitForListenAddr(secondSteading, 15000);
+    const secondBaseURL = `http://${addr}`;
+
+    const runId = await firstRunId(request);
+    await page.goto(`${secondBaseURL}/runs/${runId}`);
+
+    await expect(page.getByTestId("run-status")).toBeVisible();
+    await expect(page.getByTestId("verb-cancel")).toHaveCount(0);
+    await expect(page.getByTestId("verb-rerun")).toHaveCount(0);
+  });
+});
