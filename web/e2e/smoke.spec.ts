@@ -24,3 +24,18 @@ test("console loads, reports local mode, and lists the scripted run", async ({ p
   expect(runs.runs[0].run.nodeRef).toBe(state.nodeRef);
   expect(runs.runs[0].run.status).toBe("RUN_STATUS_DONE");
 });
+
+// A route loaded fresh, with no prior navigation, is the app and not the
+// file server's 404: the bundle's routes are the browser's, and the binary
+// answers every one of them with index.html (internal/server/handler.go).
+test("a deep link to a run loads the app on a fresh page", async ({ page, request }) => {
+  const runs = await (
+    await request.post(`${state.baseURL}/mill/mill.v1.StoreService/ListRuns`, {
+      data: { project: "steading-e2e", nodeRef: state.nodeRef },
+    })
+  ).json();
+  const response = await page.goto(`${state.baseURL}/runs/${runs.runs[0].run.id}`);
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveTitle(/steading/i);
+  await expect(page.getByText("404 page not found")).toHaveCount(0);
+});
