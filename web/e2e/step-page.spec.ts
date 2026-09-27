@@ -177,6 +177,10 @@ test.describe.serial("a still-open scripted-logs attempt", () => {
   });
 
   test("tail + follow on open (Logs is the step route's first call), then the attempt ends", async ({ page }) => {
+    // scripts/settle's own real 12s sleep plus the 60s poll budgets this
+    // test gives the implement burst and the attempt's own ending both run
+    // within one test, well past the suite's default 60s test timeout.
+    test.setTimeout(120_000);
     pushWorkflowOnce();
     const nodeRef = await createNode(
       "scripted-logs: tail, follow, and attempt-ends fixture",
@@ -188,18 +192,48 @@ test.describe.serial("a still-open scripted-logs attempt", () => {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    const runId = await startRun(state.millSocket, state.project, nodeRef, 15000);
+    // ListRuns defaults to terminal statuses only, so landing on this run
+    // while settle is still executing means asking for RUN_STATUS_RUNNING
+    // explicitly (lib/run.ts's startRun).
+    const runId = await startRun(state.millSocket, state.project, nodeRef, 15000, ["RUN_STATUS_RUNNING"]);
     await page.goto(`${state.baseURL}/runs/${runId}`);
+    await clickIntoStep(page, "settle");
+
+    // "follow" proof: a check step's own fold is anchored once (folds.ts's
+    // checkStarted case) and only ever mutated in place by later
+    // checkOutput/check records, so the set of top-level data-seq rows here
+    // never grows past one — but the fold's rendered *content* does, live,
+    // as scripts/settle's real sleep actually elapses. That is what proves
+    // this is a genuinely open, following stream and not a single fetch of
+    // a finished result: the same open row picks up new text without a
+    // reload or a second Logs call.
+    await expect(page.getByTestId("transcript")).toBeVisible();
+    await expect(page.getByText("settling: first line")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("settling: second line")).not.toBeVisible();
+    await expect(page.getByText("reconnecting…")).toHaveCount(0);
+    await expect(page.getByText("settling: second line")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("reconnecting…")).toHaveCount(0);
 
     const requests: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
     await clickIntoStep(page, "implement");
 
-    // The step route's first StoreService call is Logs — not Inspect (the
-    // run-level layout already fetched that on the outer goto above, before
-    // this listener existed) or anything else.
-    await expect.poll(() => storeServiceMethods(requests)[0], { timeout: 10000, intervals: [50] }).toBe("Logs");
+    // The step route's first StoreService call is Logs — not some other
+    // step-scoped roundtrip first. Inspect is excluded from this check, not
+    // exempted from it: the run layout's Inspect query rides the global
+    // watch invalidation (services/run.ts), so it keeps refetching on its
+    // own for as long as the run stays live, independent of which step is
+    // open — a still-live run genuinely interleaves Inspect calls that have
+    // nothing to do with this navigation.
+    const nonInspect = () => storeServiceMethods(requests).filter((m) => m !== "Inspect");
+    await expect.poll(() => nonInspect()[0], { timeout: 10000, intervals: [50] }).toBe("Logs");
 
+    // This is the "tail" half of tail+follow: clickIntoStep only lands here
+    // once the run's own live watch stream shows implement's step run
+    // exists, and the scripted skill harness delivers its whole burst
+    // atomically (confirmed by scaling the fixture 5x with no measurable
+    // timing difference) — so by the time the link is clickable, implement's
+    // Logs stream already has its full backlog to tail in one open.
     await expect(page.getByTestId("transcript")).toBeVisible();
     await expect.poll(async () => (await dataSeqs(page)).length, { timeout: 60000, intervals: [50] }).toBeGreaterThan(0);
     // "reconnecting" never appears while mill serve and the worker are both
@@ -217,32 +251,113 @@ test.describe.serial("a still-open scripted-logs attempt", () => {
     const logsCallsAtEnd = storeServiceMethods(requests).filter((m) => m === "Logs").length;
     await page.waitForTimeout(500);
     expect(storeServiceMethods(requests).filter((m) => m === "Logs").length).toBe(logsCallsAtEnd);
+
+    // Now that the attempt has fully sealed, the rendered window still
+    // starts above seq 1 (the fixture's implement attempt runs well past
+    // the 200-record tail, so the initial page never held record 1) and the
+    // highest rendered seq is exactly the attempt's own terminal record —
+    // mill always appends attempt_ended last, so its own seq is "the
+    // attempt's last" without this test having to guess the fixture's exact
+    // record count.
+    const endedRow = page.locator("[data-seq]", { hasText: "attempt ended" });
+    await expect(endedRow).toBeVisible();
+    const endedSeq = Number(await endedRow.getAttribute("data-seq"));
+    const finalSeqs = await dataSeqs(page);
+    expect(Math.min(...finalSeqs)).toBeGreaterThan(1);
+    expect(Math.max(...finalSeqs)).toBe(endedSeq);
   });
 });
 
+// millSubstitute is the mill serve this file spawns in place of the one the
+// restart test below kills. It has to outlive that describe block's own
+// afterAll: "a finished scripted-logs attempt" runs after it in this same
+// file and still needs state.millSocket answering (the same "a later
+// describe needs a service an earlier one restarted" problem createNode's
+// own comment already describes for skift). The file-level afterAll near
+// the bottom is what finally stops it, once every test here is done.
+let millSubstitute: ChildProcess | undefined;
+
 test.describe.serial("a mill serve restart mid-attempt", () => {
-  test("the footer reconnects and resumes with no duplicated or skipped seq", async () => {
-    // The scripted harness has no delay primitive (docs/plans/2026-09-26-
-    // steading-10.md's own Risks section), and a whole scripted attempt
-    // completes in ~1-2s wall time regardless of event count — confirmed by
-    // scaling the fixture 5x with no measurable difference, so total time is
-    // fixed process/orchestration overhead, not per-event cost. By the time
-    // any assertion in this test can run, mill has already sealed the
-    // stream (status: "ended"), and the step page's Logs client never
-    // reconnects a stream that ended cleanly (logs.ts: once "ended", the
-    // client stops for good). SIGSTOP-ing the worker mid-test doesn't help
-    // either: by the time it runs, the attempt (and the worker) is already
-    // done, so nothing is left "live" for a mill serve restart to
-    // interrupt. Confirmed by inspecting this test's own failure output:
-    // the transcript is already in its fully-sealed "attempt ended ·
-    // closed" state before the "reconnecting…" assertion even runs. This is
-    // a structural limitation of the scripted harness in this environment
-    // (no way to hold an attempt open), not something fixable by tuning the
-    // fixture or the test — it would need a delay primitive on mill's side.
-    test.skip(
-      true,
-      "scripted harness has no delay primitive; the fixture attempt fully seals before this test can observe it live, so there is nothing for a mill serve restart to interrupt",
+  let worker: ChildProcess | undefined;
+
+  test.afterAll(async () => {
+    if (worker?.pid) await stopByPid(worker.pid);
+  });
+
+  test("the footer reconnects and resumes with no duplicated or skipped seq", async ({ page }) => {
+    // The scripted skill harness has no delay primitive, so a scripted
+    // attempt seals in ~1-2s regardless of event count — nothing stays open
+    // long enough for a mill serve restart to land mid-stream. The fixture's
+    // "settle" step runs a real command instead (scripts/settle: echo,
+    // sleep 12, echo), so mill writes its check_started/check_output activity
+    // as the sleep actually elapses, giving this test a genuinely live
+    // stream to interrupt.
+    pushWorkflowOnce();
+    const nodeRef = await createNode(
+      "scripted-logs: mill serve restart fixture",
+      "Drives the settle check step live so a mill serve restart mid-attempt has something real to interrupt.",
     );
+
+    worker = spawn("mill", workArgs(), {
+      env: { ...process.env, MILL_ACCEPTANCE: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    // Same RUN_STATUS_RUNNING reasoning as the tail+follow test above.
+    const runId = await startRun(state.millSocket, state.project, nodeRef, 15000, ["RUN_STATUS_RUNNING"]);
+    await page.goto(`${state.baseURL}/runs/${runId}`);
+    await clickIntoStep(page, "settle");
+
+    await expect(page.getByTestId("transcript")).toBeVisible();
+    await expect(page.getByText("settling: first line")).toBeVisible({ timeout: 15000 });
+
+    const beforeSeqs = await dataSeqs(page);
+
+    // Activity is file-based and shared over --log-dir between `mill work`
+    // (which keeps running and keeps writing) and `mill serve` (the read/
+    // stream layer the browser talks to) — killing serve here interrupts
+    // only the browser's stream, not the worker's step.
+    await stopByPid(state.millPid);
+    await expect(page.getByText("reconnecting…")).toBeVisible({ timeout: 15000 });
+
+    millSubstitute = spawn(
+      "mill",
+      [
+        "serve",
+        "--config",
+        "/dev/null",
+        "--socket",
+        state.millSocket,
+        "--skift-socket",
+        state.skiftSocket,
+        "--database-url",
+        state.millDatabaseURL,
+        "--log-dir",
+        join(state.servicesDir, "logs"),
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    await waitForSocket(state.millSocket, 15000);
+
+    await expect(page.getByText("reconnecting…")).toHaveCount(0, { timeout: 30000 });
+    await expect(page.getByText("settling: second line")).toBeVisible({ timeout: 15000 });
+
+    await expect.poll(() => page.locator(".live-dot").count(), { timeout: 30000, intervals: [50] }).toBe(0);
+
+    // A check step's started/output/ended activity all fold into one
+    // data-seq'd row, fixed at whatever seq checkStarted itself carried
+    // (web/src/domain/folds.ts's "checkStarted" case sets the fold's `a`
+    // once; "checkOutput"/"check" never touch it again) — so the settle
+    // fold's own rendered seq never advances even as its later checkOutput/
+    // check records consume their own, higher seq numbers on the wire that
+    // no data-seq attribute ever surfaces. Consecutive integers is therefore
+    // the wrong shape to assert on this fixture: what proves a real,
+    // duplicate-free resume across the restart is that no rendered seq
+    // repeats, and every seq visible before the restart is still visible
+    // after it.
+    const afterSeqs = await dataSeqs(page);
+    expect(new Set(afterSeqs).size).toBe(afterSeqs.length);
+    for (const seq of beforeSeqs) expect(afterSeqs).toContain(seq);
   });
 });
 
@@ -280,51 +395,50 @@ test.describe("a finished scripted-logs attempt", () => {
     for (const seq of before) expect(after).toContain(seq);
   });
 
-  test("expanding a cut tool result shows its full, no-longer-truncated body", async () => {
-    // Mill's own followed-stream server, at the SHA pinned in
-    // web/e2e/versions.json, corrupts this scenario before it ever reaches
-    // the step page: internal/server/logs.go's truncate() (truncatedLimit =
-    // 64*1024) clears every string/bytes field of a body message once its
-    // serialized size passes 64 KiB — not just the intended content field.
-    // ToolResult (proto/mill/v1/mill.proto's message ToolResult) is
-    // {call_id, content, is_error}, all plain string/bool fields, so
-    // clearing "every string field" wipes call_id along with content. The
-    // frontend's fold (folds.ts's tools.get(b.value.callId)) then can't
-    // correlate the result back to its call — callId arrives empty — so the
-    // tool call is left "interrupted" and the result renders as an orphan,
-    // never as a "cut" row with a "show full" button. Confirmed by reading
-    // mill's source at the pinned SHA and by an unfollowed `mill logs
-    // --json` read of the same attempt, which returns the tool_result whole
-    // and correctly call_id'd (proving the record itself is fine — only the
-    // followed-stream serving path that the step page actually uses
-    // corrupts it). This is an external bug in mill's own server, out of
-    // scope for this node.
-    test.skip(
-      true,
-      "mill's followed-stream truncate() (internal/server/logs.go, pinned SHA) clears ToolResult.call_id along with content once a body exceeds 64 KiB, orphaning the result before the step page ever sees a 'cut' row",
-    );
+  test("expanding a cut tool result shows its full, no-longer-truncated body", async ({ page }) => {
+    // Mill's followed-stream truncate() (internal/server/logs.go, pinned SHA)
+    // clears every string and bytes field of a body once it passes 64 KiB —
+    // including ToolResult.call_id itself — so the fixture's oversized
+    // "big-result-1" /inspect.read result arrives with no call_id to match
+    // its tool_call by, and folds.ts's toolResult case falls to its orphan
+    // branch with a blank callId (`orphan result for ` — the id is exactly
+    // what truncation erased, so the label can't name it up front). The
+    // record still carries its own seq/bytes/truncated, so its ExpandButton
+    // (the same affordance the truncated prompt/text folds already have)
+    // does an unfollowed after+limit:1 read that returns call_id restored,
+    // and the next fold pass reattaches it under its tool_call for real.
+    await page.goto(`${state.baseURL}${stepHref}`);
+    await expect(page.getByTestId("transcript")).toBeVisible();
+
+    const orphanRow = page.locator("[data-seq]", { hasText: "orphan result for" });
+    await expect(orphanRow).toBeVisible();
+    await orphanRow.getByRole("button", { name: /show full/ }).click();
+
+    await expect(page.getByText("orphan result for")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /inspect\.read/ }).click();
+    await expect(page.getByText("line 00000")).toBeVisible();
+    await expect(page.getByText("line 00699")).toBeVisible();
   });
 
-  test("a scripted <script> tag renders as literal text, not markup", async () => {
-    // The scripted-logs fixture's two `text` events (mill's activity writer
-    // coalesces consecutive text belonging to one block, per
-    // docs/activity.md) are corrupted at write time in mill itself, not
-    // just on the followed-stream serving path: an unfollowed `mill logs
-    // --json` read of this attempt (well under the 64 KiB truncate()
-    // threshold that affects the tool-result scenario above) shows the
-    // record already stored short and cut mid-tag — one record holding only
-    // "starting " (bytes: 11) and a second holding "the scripted-logs
-    // fixture's implement turna stray tag, <script>alert(\"xss\")</s"
-    // (bytes: 80), with the remaining "cript>, must render as text, never
-    // execute" never persisted at all. This reproduces identically whether
-    // or not the run is still live, so it isn't a race — it's mill's own
-    // text-coalescing (harness "textHoldback") losing data before the
-    // record is ever written. That's an external bug in mill itself, out of
-    // scope for this node; there is nothing wrong with how the step page
-    // renders what it's given.
-    test.skip(
-      true,
-      "mill's own activity writer stores this fixture's coalesced text record already truncated (confirmed via an unfollowed `mill logs --json` read, well under the 64 KiB truncate() threshold) — corrupted at write time in mill itself, not in the step page",
-    );
+  test("a scripted <script> tag renders as literal text, not markup", async ({ page }) => {
+    // mill's redactor holds back the last `longest-1` bytes of a non-final
+    // text block (internal/workspace/redact/redact.go's DeltaHoldback,
+    // longest being this step's own 43-byte bearer token, so a 42-byte
+    // hold), and the scripted harness never marks a text block final
+    // (internal/harness/fake.Text), so a block's last 42 bytes are held
+    // forever once nothing else arrives to release them. The fixture's
+    // script-tag-1 event (scripts/implement.yaml) is padded well past that
+    // window so </script> lands inside the released portion and the whole
+    // tag reaches the activity log.
+    await page.goto(`${state.baseURL}${stepHref}`);
+    const transcript = page.getByTestId("transcript");
+    await expect(transcript).toBeVisible();
+    await expect(transcript).toContainText('<script>alert("xss")</script>');
+    await expect(transcript.locator("script")).toHaveCount(0);
   });
+});
+
+test.afterAll(async () => {
+  if (millSubstitute?.pid) await stopByPid(millSubstitute.pid);
 });

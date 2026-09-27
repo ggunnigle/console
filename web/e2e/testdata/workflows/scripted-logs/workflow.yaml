@@ -23,6 +23,18 @@ steps:
       - exec
     timeout: 20m
 
+  - name: settle
+    kind: check
+    check:
+      command:
+        - scripts/settle
+      exit:
+        - 0
+    evidence: exit
+    capabilities:
+      - exec
+    timeout: 1m
+
   - name: implement
     kind: skill
     session: implement

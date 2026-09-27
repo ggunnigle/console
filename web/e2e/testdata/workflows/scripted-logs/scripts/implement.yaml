@@ -476,7 +476,13 @@
     content: 'scratch record 0050: nothing to report'
   - kind: text
     request_id: script-tag-1
-    text: a stray tag, <script>alert("xss")</script>, must render as text, never execute
+    # The redactor's DeltaHoldback withholds the last 42 bytes of a non-final
+    # text block (mill internal/workspace/redact/redact.go: longest
+    # registered value is this step's 43-byte bearer, hold length is
+    # longest-1) and the fake harness never marks a block final, so the tail
+    # is lost for good. This padding keeps </script> comfortably clear of
+    # that window so the tag persists to the activity log whole.
+    text: a stray tag, <script>alert("xss")</script>, must render as text, never execute, and this trailing padding clears the redaction holdback window so the whole tag survives to the log
   - kind: tool_call
     call_id: filler-0051
     name: scratch.peek

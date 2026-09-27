@@ -165,7 +165,15 @@ function FoldRow({ f, depth = 0, ended, onExpand }: { f: Fold; depth?: number; e
         </div>
       );
     case "stderr":
-      return <div className="flex gap-2" data-seq={seq}><Time at={f.a.at} /><pre className="mono flex-1 text-xs text-bad">{f.text}</pre></div>;
+      return (
+        <div className="flex gap-2" data-seq={seq}>
+          <Time at={f.a.at} />
+          <div className="flex-1">
+            <pre className="mono text-xs text-bad">{f.text}</pre>
+            {f.a.truncated && <ExpandButton bytes={f.a.bytes} onClick={() => onExpand(f.a.seq)} />}
+          </div>
+        </div>
+      );
   }
 }
 

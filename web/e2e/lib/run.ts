@@ -68,15 +68,29 @@ interface ListRunsResponse {
 // work ... and returns the run id from Status"). Polling ListRuns rather
 // than restarting a worker per call is what keeps this within the
 // acceptance criterion's 10s bound against an already-warm worker.
+//
+// statuses is forwarded to ListRuns as-is; omitting it (every caller but
+// step-page.spec.ts's still-open-attempt scenarios) keeps the default this
+// function has always had — ListRuns's own empty-statuses default of
+// done/failed/abandoned, ordered by ended_at, so the call only resolves
+// once the run is fully finished. A caller that needs to land on a run
+// while a step is still executing must pass the live statuses (e.g.
+// ["RUN_STATUS_RUNNING"]) explicitly: there is no way to observe a run
+// mid-attempt through the terminal-only default.
 export async function startRun(
   millSocket: string,
   project: string,
   nodeRef: string,
   timeoutMs = 10000,
+  statuses?: string[],
 ): Promise<string> {
   const start = Date.now();
   for (;;) {
-    const res = await callMill<ListRunsResponse>(millSocket, "ListRuns", { project, nodeRef });
+    const res = await callMill<ListRunsResponse>(millSocket, "ListRuns", {
+      project,
+      nodeRef,
+      ...(statuses ? { statuses } : {}),
+    });
     // protojson omits a repeated field entirely when it is empty, rather
     // than emitting []; an in-flight ListRuns before the worker has
     // claimed anything looks like {} on the wire, not {"runs":[]}.
