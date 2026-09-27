@@ -58,6 +58,9 @@ export interface State {
   millSocket: string;
   skiftSocket: string;
   skiftDatabaseURL: string;
+  // step-page.spec.ts's resume-after-reconnect scenario restarts the shared
+  // mill serve; it needs the same database it was started with.
+  millDatabaseURL: string;
   regressedNodeRef: string;
   regressedWorkflowId: string;
   servicesDir: string;
@@ -306,6 +309,7 @@ export default async function globalSetup(): Promise<void> {
       millSocket: services.millSocket,
       skiftSocket: services.skiftSocket,
       skiftDatabaseURL: services.skiftDatabaseURL,
+      millDatabaseURL: services.millDatabaseURL,
       regressedNodeRef,
       regressedWorkflowId: regressed.workflowId,
       servicesDir: services.dir,
