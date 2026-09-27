@@ -268,15 +268,6 @@ test.describe.serial("a still-open scripted-logs attempt", () => {
   });
 });
 
-// millSubstitute is the mill serve this file spawns in place of the one the
-// restart test below kills. It has to outlive that describe block's own
-// afterAll: "a finished scripted-logs attempt" runs after it in this same
-// file and still needs state.millSocket answering (the same "a later
-// describe needs a service an earlier one restarted" problem createNode's
-// own comment already describes for skift). The file-level afterAll near
-// the bottom is what finally stops it, once every test here is done.
-let millSubstitute: ChildProcess | undefined;
-
 test.describe.serial("a mill serve restart mid-attempt", () => {
   let worker: ChildProcess | undefined;
 
@@ -320,7 +311,13 @@ test.describe.serial("a mill serve restart mid-attempt", () => {
     await stopByPid(state.millPid);
     await expect(page.getByText("reconnecting…")).toBeVisible({ timeout: 15000 });
 
-    millSubstitute = spawn(
+    // Left running, not stopped in an afterAll: state.millPid is the one
+    // global-teardown.ts knows to kill, and pnpm exec playwright test runs
+    // every spec file, single worker, against this one state.millSocket —
+    // workflows.spec.ts sorts after this file and needs a live mill serve
+    // there too. Same restart-on-the-same-socket-and-leave-it pattern
+    // createNode above already uses for skift.
+    spawn(
       "mill",
       [
         "serve",
@@ -437,8 +434,4 @@ test.describe("a finished scripted-logs attempt", () => {
     await expect(transcript).toContainText('<script>alert("xss")</script>');
     await expect(transcript.locator("script")).toHaveCount(0);
   });
-});
-
-test.afterAll(async () => {
-  if (millSubstitute?.pid) await stopByPid(millSubstitute.pid);
 });
