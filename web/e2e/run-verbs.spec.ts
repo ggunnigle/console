@@ -136,8 +136,11 @@ test.describe("cancel, and the one reachable non-role refusal", () => {
         "1",
         // Mill only notices cancel_requested at its next heartbeat (default
         // a third of a 15-minute TTL); far too slow for a test's patience.
+        // 150ms leaves comfortable margin against this scripted fixture's
+        // own total run time, so cancellation lands well before the worker
+        // would otherwise finish the run normally.
         "--heartbeat",
-        "1s",
+        "150ms",
       ],
       { env: { ...process.env, MILL_ACCEPTANCE: "1" }, stdio: ["ignore", "pipe", "pipe"] },
     );
@@ -224,6 +227,16 @@ test.describe("cancel, and the one reachable non-role refusal", () => {
     await expect
       .poll(async () => page.getByTestId("run-status").textContent(), { timeout: 10000, intervals: [100] })
       .not.toBe(before);
+
+    // The stepper reflects it too: whichever step the worker was holding
+    // is left STEP_RUN_STATUS_ABORTED ("the worker stopped or was fenced
+    // out", mill_pb.ts's own doc comment on the enum value), which
+    // position() (domain/rounds.ts) reads as "failed" — Stepper.tsx's
+    // ring.failed class. Queried fresh here, not from a pill captured
+    // before the click: the scripted fixture's own revises can move which
+    // step is "live" out from under an earlier reference before mill even
+    // notices cancel_requested, superseding it for an unrelated reason.
+    await expect(page.locator('[data-testid^="step-pill-"].text-bad')).not.toHaveCount(0);
   });
 });
 

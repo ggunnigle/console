@@ -112,8 +112,8 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
 // reader never sees a flash of a button that then disappears. Neither
 // mutation's onSuccess touches the query cache: the watch hook's own
 // invalidation (services/mill/watch.ts) is what changes the screen once
-// mill's stream confirms the verb (docs/core-principles.md §6, no
-// optimistic state).
+// mill's stream confirms the verb (docs/core-principles.md §6: an action is
+// a request, and the screen waits for the wire).
 function Verbs({ run, options }: { run: ConsoleRun; options: ReturnType<typeof rerunnableSteps> }) {
   const { mill } = useTransports();
   const who = useQuery(whoAmIOptions(mill));
