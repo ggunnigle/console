@@ -12,7 +12,7 @@ import {
   ToolResultSchema,
   type Activity,
 } from "@/gen/mill/v1/mill_pb";
-import { ProcessExitSchema } from "@/gen/harness/v1/harness_pb";
+import { ProcessExitSchema, TokenCountsSchema, UsageSchema } from "@/gen/harness/v1/harness_pb";
 import { fromMs } from "./time";
 import { fold } from "./folds";
 
@@ -71,6 +71,55 @@ describe("fold", () => {
 
     expect(folds).toHaveLength(1);
     expect(folds[0]).toMatchObject({ type: "text", thinking: true, streaming: false, text: "Let me check the diff." });
+  });
+
+  it("40 text deltas sharing one block_id coalesce to one fold, streaming until the last", () => {
+    const deltas = Array.from({ length: 40 }, (_, i) =>
+      record("sr-1", { case: "text", value: create(TextSchema, { blockId: "d1", text: `chunk${i} `, delta: true, final: i === 39 }) }),
+    );
+
+    const streamingAfterThirtyNine = fold(deltas.slice(0, 39));
+    expect(streamingAfterThirtyNine).toHaveLength(1);
+    expect(streamingAfterThirtyNine[0]).toMatchObject({ type: "text", streaming: true });
+
+    const folds = fold(deltas);
+    expect(folds).toHaveLength(1);
+    expect(folds[0]).toMatchObject({ type: "text", streaming: false, text: deltas.map((_, i) => `chunk${i} `).join("") });
+  });
+
+  it("a subagent's usage record does not open a top-level fold", () => {
+    const parentCall = record("sr-1", { case: "toolCall", value: create(ToolCallSchema, { callId: "p1", name: "Agent", arguments: {} }) });
+    const nestedUsage = record(
+      "sr-1",
+      { case: "usage", value: create(UsageSchema, { byModel: { "claude-sonnet-5": create(TokenCountsSchema, { input: 10n, output: 5n }) } }) },
+      { parentCallId: "p1" },
+    );
+
+    const folds = fold([parentCall, nestedUsage]);
+
+    expect(folds).toHaveLength(1);
+    expect(folds.some((f) => f.type === "usage")).toBe(false);
+    const parent = folds[0];
+    if (parent.type !== "tool") throw new Error("expected a tool fold");
+    expect(parent.children).toHaveLength(1);
+    expect(parent.children[0]).toMatchObject({ type: "usage" });
+  });
+
+  it("two blocks interleaved by arrival order coalesce independently", () => {
+    const parentCall = record("sr-1", { case: "toolCall", value: create(ToolCallSchema, { callId: "p1", name: "Agent", arguments: {} }) });
+    const topFirst = record("sr-1", { case: "text", value: create(TextSchema, { blockId: "top", text: "top-1 ", delta: true, final: false }) });
+    const nestedFirst = record("sr-1", { case: "text", value: create(TextSchema, { blockId: "nested", text: "nested-1 ", delta: true, final: false }) }, { parentCallId: "p1" });
+    const topSecond = record("sr-1", { case: "text", value: create(TextSchema, { blockId: "top", text: "top-2", delta: true, final: true }) });
+    const nestedSecond = record("sr-1", { case: "text", value: create(TextSchema, { blockId: "nested", text: "nested-2", delta: true, final: true }) }, { parentCallId: "p1" });
+
+    const folds = fold([parentCall, topFirst, nestedFirst, topSecond, nestedSecond]);
+
+    expect(folds).toHaveLength(2);
+    expect(folds[1]).toMatchObject({ type: "text", text: "top-1 top-2", streaming: false });
+    const parent = folds[0];
+    if (parent.type !== "tool") throw new Error("expected a tool fold");
+    expect(parent.children).toHaveLength(1);
+    expect(parent.children[0]).toMatchObject({ type: "text", text: "nested-1 nested-2", streaming: false });
   });
 
   it("output and the end attach to the open check", () => {
