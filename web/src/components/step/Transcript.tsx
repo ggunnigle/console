@@ -81,7 +81,7 @@ function FoldRow({ f, depth = 0, ended, onExpand }: { f: Fold; depth?: number; e
     case "boundary":
       return <BoundaryRow f={f} />;
     case "prompt":
-      return <Collapsible at={f.a.at} icon={MessageSquareText} label="prompt" hint={`${f.text.length} chars · from the mill`} defaultOpen={false} tone="mill" dataSeq={seq}>
+      return <Collapsible at={f.a.at} icon={MessageSquareText} label="prompt" hint={`${f.text.length} chars from the mill`} defaultOpen={false} tone="mill" dataSeq={seq}>
         <pre className="mono whitespace-pre-wrap text-xs text-muted">{f.text}</pre>
         {f.a.truncated && <ExpandButton bytes={f.a.bytes} onClick={() => onExpand(f.a.seq)} />}
       </Collapsible>;
@@ -293,7 +293,7 @@ function Collapsible({ at, icon: Icon, label, hint, defaultOpen, tone, live, dat
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           <Icon className={cn("size-3", tone === "workspace" ? "text-accent" : tone === "mill" ? "text-wait" : "")} />
           <span className="font-medium text-muted">{label}</span>
-          {hint && <span className={cn("mono", live && "live-dot text-live")}>{hint}</span>}
+          {hint && <span className={cn("mono", live && "live-dot text-live")}>· {hint}</span>}
           {tone && <span className="rounded-sm border border-border px-1 text-[9px] uppercase">{tone}</span>}
         </button>
         {open && <div className="mt-1 rounded-md border border-border bg-bg px-2.5 py-2">{children}</div>}
