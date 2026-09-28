@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Copy, ExternalLink, GitCommit, CornerLeftUp, CornerRightDown } from "lucide-react";
 import { FindingSeverity, OnFailureKind, StepKind, StepRunStatus, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
@@ -11,7 +12,9 @@ import { stepRunsOf } from "@/domain/history";
 import { harnessChoice, stepOf } from "@/domain/step";
 import { toDate, toMs } from "@/domain/time";
 import { fold } from "@/domain/folds";
-import { useActivity } from "@/fake/useActivity";
+import { useStepActivity } from "@/services/mill/logs";
+import { createMillClient } from "@/services/mill/client";
+import { useTransports } from "@/routes/__root";
 import { Transcript } from "./Transcript";
 import { EvidenceChip } from "@/components/run/StepCard";
 
@@ -25,7 +28,9 @@ export function StepDetail({ run, s, tab }: { run: ConsoleRun; s: StepRunDetail;
   const round = rs.find((r) => r.steps.some((x) => x.stepRun?.id === s.stepRun?.id))!;
   const causedBy = s.stepRun?.feedbackFrom ? run.stepRuns.find((x) => x.stepRun?.id === s.stepRun?.feedbackFrom) : undefined;
   const caused = run.stepRuns.find((x) => x.stepRun?.feedbackFrom === s.stepRun?.id);
-  const { records, live } = useActivity(s.stepRun?.id ?? "");
+  const { mill } = useTransports();
+  const millClient = useMemo(() => createMillClient(mill), [mill]);
+  const activity = useStepActivity(millClient, { id: run.run.id, step: s.stepRun?.stepName ?? "", attempt: s.stepRun?.attempt ?? 0n });
   const navigate = useNavigate();
   const status = s.stepRun?.status ?? StepRunStatus.UNSPECIFIED;
   const label = statusLabel[status];
@@ -118,7 +123,7 @@ export function StepDetail({ run, s, tab }: { run: ConsoleRun; s: StepRunDetail;
       </div>
 
       <div className="px-4 py-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-5">
-        {tab === "transcript" && <Transcript folds={fold(records)} live={live} />}
+        {tab === "transcript" && <Transcript folds={fold(activity.records)} status={activity.status} hasEarlier={activity.hasEarlier} onLoadEarlier={activity.loadEarlier} onExpand={activity.expand} />}
         {tab === "evidence" && <EvidencePanel s={s} run={run} />}
         {tab === "cost" && <CostPanel s={s} kind={ws.kind} />}
       </div>

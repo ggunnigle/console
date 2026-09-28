@@ -1,0 +1,80 @@
+# scripted-logs: a minimal fixture workflow step-page.spec.ts pushes and
+# drives on its own (not registered in global-setup.ts, so it cannot affect
+# nodeRef/secondNodeRef or the regressed workflow other specs depend on).
+# Modeled on scripted-feature with everything the Logs-stream node doesn't
+# need dropped: no gather-context/think/plan/plan-approval/review-plan/
+# simplify/review, just enough steps for a run to reach a done attempt with
+# nothing to approve, so its implement step's script can carry the record
+# volume and one oversized tool_result step-page.spec.ts's scenarios need.
+# Reachable only when $MILL_ACCEPTANCE is set (internal/workflow/definition.go).
+# docs/plans/2026-09-26-steading-10.md.
+name: scripted-logs
+scope: org
+steps:
+  - name: toolchain
+    kind: preparatory
+    check:
+      command:
+        - sh
+        - -c
+        - mise trust /work && mise install
+    evidence: exit
+    capabilities:
+      - exec
+    timeout: 20m
+
+  - name: settle
+    kind: check
+    check:
+      command:
+        - scripts/settle
+      exit:
+        - 0
+    evidence: exit
+    capabilities:
+      - exec
+    timeout: 1m
+
+  - name: implement
+    kind: skill
+    session: implement
+    skill: implement
+    evidence: artifact
+    capabilities:
+      - read
+      - write
+      - exec
+    harness:
+      scripted:
+        script: scripts/implement.yaml
+    retries: 2
+    timeout: 3h
+
+  - name: commit
+    kind: skill
+    session: implement
+    skill: commit
+    evidence: commit
+    capabilities:
+      - write
+    harness:
+      scripted:
+        script: scripts/implement.yaml
+    retries: 2
+    timeout: 15m
+
+  - name: clean-tree
+    kind: check
+    check:
+      command:
+        - scripts/clean-tree
+      exit:
+        - 0
+      stdout: none
+      feedback: revise
+    evidence: exit
+    capabilities:
+      - exec
+    on_failure: revise commit
+    retries: 0
+    timeout: 2m

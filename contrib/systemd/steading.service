@@ -1,0 +1,36 @@
+# The steading console, as a system unit under the `steading` account the
+# package's sysusers fragment creates. In local mode steading proxies to
+# mill and skift over their unix sockets, so the account it runs as is the
+# principal every proxied call carries — mill and skift each identify a
+# caller by the numeric user id on their socket, and neither has a
+# principal kind for a console. A deployment that wants steading to act as
+# the operator overrides the account with a drop-in and nothing else:
+#
+#   # /etc/systemd/system/steading.service.d/user.conf
+#   [Service]
+#   User=<operator>
+#   Group=<operator>
+#
+# That works because nothing is owned by `steading` at install time:
+# steading keeps no socket or state directory of its own, only reads
+# mill's and skift's, so an overriding account needs no directory handed
+# to it here.
+
+[Unit]
+Description=steading: the console, proxying mill and skift behind one bundle
+Documentation=https://github.com/steading-ai/steading
+After=network.target mill.service skift.service
+
+[Service]
+Type=simple
+User=steading
+Group=steading
+ExecStart=/usr/bin/steading --mode local --listen 127.0.0.1:8080 --mill-socket /run/mill/mill.sock --skift-socket /run/skift/skift.sock
+Restart=on-failure
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
