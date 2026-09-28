@@ -49,7 +49,7 @@ function RunsIndex() {
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-2">
             <span className="ml-auto"><UnitSwitch unit={unit} /></span>
             <div className="basis-full">
-              <Filters filter={filter} runs={cards.map((c) => c.run)} needs={cards.filter((c) => c.e.need === "person").length} statuses={DEFAULT_STATUSES} />
+              <Filters filter={filter} runs={cards.map((c) => c.run)} needs={filterCards(cards, { ...filter, need: "person" }).length} statuses={DEFAULT_STATUSES} />
             </div>
           </div>
         </div>

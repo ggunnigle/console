@@ -112,6 +112,16 @@ async function sidebarRunsCount(page: Page): Promise<number> {
   return Number(text);
 }
 
+// The chip agrees with the list it sits above, whatever that list holds —
+// not a fixed count, since a run left over from an earlier test or a prior
+// run of this file on a reused host is in the same pool.
+async function expectChipMatchesShownCount(page: Page): Promise<void> {
+  const chip = page.getByRole("link", { name: /needs a person/ });
+  await expect
+    .poll(async () => (await chip.innerText()) === `needs a person ${await page.locator("article").count()}`, { timeout: 15000 })
+    .toBe(true);
+}
+
 // The skift status dot: the first row of the shell footer (Sidebar.tsx),
 // whose second span carries text-bad/text-ok and nothing else.
 function skiftDot(page: Page) {
@@ -135,9 +145,12 @@ function currentSkiftPid(): number {
 // Three fresh nodes, each driven to gated WAITING before any test in this
 // file runs — a shared fixture for Scenario 2 and everything that reads
 // its data afterward (filters, the table view, the popover, the phone
-// repeat, and AC5). Created first, and blocking, so nothing else in this
-// file can add a fourth "needs a person" row ahead of Scenario 2's own
-// exact chip-count assertion.
+// repeat, and AC5). A run left behind by an earlier test (this file's own
+// AC1, a previous invocation on a reused host) can also be in the "needs a
+// person" pool, so Scenario 2's chip assertions compare the chip against
+// however many rows are actually on screen rather than against
+// `gated.length`; they still confirm all three of this fixture's own rows
+// are among them.
 const gated: string[] = [];
 test.beforeAll(() => {
   for (let i = 0; i < 3; i++) {
@@ -185,8 +198,7 @@ test.describe("Scenario 2: 'needs a person' and its chip, against three real gat
       await expect(card).toContainText(`Approve the plan for ${nodeRef}?`, { timeout: 15000 });
     }
 
-    const chip = page.getByRole("link", { name: /needs a person/ });
-    await expect(chip).toContainText(String(gated.length));
+    await expectChipMatchesShownCount(page);
   });
 
   test("status filters to the three waiting rows; the node filter narrows to one", async ({ page }) => {
@@ -220,13 +232,18 @@ test.describe("Scenario 2: 'needs a person' and its chip, against three real gat
   test("hovering a step strip segment opens StepPopover with real evidence, duration, and a link to the step", async ({ page }) => {
     await page.goto(`${state.baseURL}/runs/?need=person`);
     const card = page.locator("article", { hasText: gated[0] });
+    const tooltip = page.getByRole("tooltip");
     // "plan" is a closed skill step every gated run passed through on its
     // way to plan-approval, so its latest attempt is a real link, not a
-    // not-started placeholder cell.
-    await card.locator('a[aria-label^="plan:"]').hover();
-
-    const tooltip = page.getByRole("tooltip");
-    await expect(tooltip).toBeVisible();
+    // not-started placeholder cell. HoverCard opens after a short delay
+    // (120ms); this page's own SKIFT_POLL_INTERVAL_MS refetch can land in
+    // that window and, on a row whose gate just resolved, replace the
+    // anchor before the timer fires, losing the hover with no mouse
+    // movement to recover it — retry the hover itself, not just the wait.
+    await expect(async () => {
+      await card.locator('a[aria-label^="plan:"]').hover();
+      await expect(tooltip).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 10000 });
     await expect(tooltip).toContainText("artifact"); // "closes on" — the step's real evidence kind, not a placeholder
     await expect(tooltip).toContainText("tokens in + out"); // the cost section, live-rendered from Inspect's own totals
     const openStep = tooltip.getByRole("link", { name: /open step/ });
@@ -242,8 +259,7 @@ test.describe("Scenario 2: 'needs a person' and its chip, against three real gat
     for (const nodeRef of gated) {
       await expect(page.locator("article", { hasText: nodeRef })).toContainText("a human to answer gate");
     }
-    const chip = page.getByRole("link", { name: /needs a person/ });
-    await expect(chip).toContainText(String(gated.length));
+    await expectChipMatchesShownCount(page);
   });
 });
 

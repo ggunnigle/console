@@ -4,6 +4,7 @@ import { RunSchema, RunStatus, WorkflowSchema } from "@/gen/mill/v1/mill_pb";
 import { NodeSchema, ProjectSchema } from "@/gen/skift/v1/skift_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { filterCards, type Card } from "./shared";
+import type { Filter } from "./Filters";
 
 const workflow = create(WorkflowSchema, {});
 
@@ -32,8 +33,12 @@ describe("filterCards", () => {
     expect(shown.map((c) => c.run.run.workerRef)).toEqual(["b"]);
   });
 
-  it("the needs-a-person chip's count matches what the same filter shows the list", () => {
-    const needsPerson = cards.filter((c) => c.e.need === "person").length;
-    expect(filterCards(cards, { need: "person" })).toHaveLength(needsPerson);
+  it("the needs-a-person chip's count matches the list under a filter narrower than need alone", () => {
+    // Mirrors runs.index.tsx's own chip formula: the count is over the
+    // filter the page has, with need forced to "person" — not over the
+    // unfiltered pool, or the chip and the list disagree once another
+    // filter (here, worker) is also active.
+    const filter: Filter = { worker: "b" };
+    expect(filterCards(cards, { ...filter, need: "person" })).toHaveLength(1);
   });
 });
