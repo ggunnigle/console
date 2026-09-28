@@ -14,9 +14,10 @@ function randomSuffix(): string {
 }
 
 // waitForSocket polls until path exists, so a caller never dials a unix
-// socket before the process behind it has bound it. Exported for
-// step-page.spec.ts's own use: it restarts skift under the same restart-on-
-// the-same-socket pattern this file uses for its own initial startup.
+// socket before the process behind it has bound it. Exported so a spec file
+// that restarts a service outside global-setup (run-page.spec.ts,
+// step-page.spec.ts, this file's own runs-index.spec.ts) can wait on the
+// same terms setup does.
 export async function waitForSocket(path: string, timeoutMs: number): Promise<void> {
   const start = Date.now();
   while (!existsSync(path)) {

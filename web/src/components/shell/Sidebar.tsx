@@ -3,23 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Home, Inbox, FolderKanban, Play, Cpu, Settings, Workflow, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/components/ui/cn";
-import { fleet } from "@/fake/fleet";
 import { inbox } from "@/routes/inbox";
 import { count } from "@/domain/attention";
 import { useTransports } from "@/routes/__root";
 import { useMillWatchState } from "@/services/mill/watch";
-import { TERMINAL } from "@/services/mill/queries";
+import { DEFAULT_STATUSES, TERMINAL, statusOptions } from "@/services/mill/queries";
 import { reachabilityOptions, SKIFT_POLL_INTERVAL_MS } from "@/services/skift/queries";
-
-const nav = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/inbox", label: "Inbox", icon: Inbox, count: count(inbox()) },
-  { to: "/projects", label: "Projects", icon: FolderKanban },
-  { to: "/runs", label: "Runs", icon: Play, count: fleet.filter((r) => !TERMINAL.has(r.run.status)).length },
-  { to: "/workflows", label: "Workflows", icon: Workflow },
-  { to: "/workers", label: "Workers", icon: Cpu },
-  { to: "/settings", label: "Settings", icon: Settings },
-] as const;
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const transports = useTransports();
@@ -30,6 +19,18 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
     ...skiftOptions,
     refetchInterval: SKIFT_POLL_INTERVAL_MS,
   });
+  const status = useQuery(statusOptions(transports.mill, { statuses: DEFAULT_STATUSES }));
+  const runsMoving = (status.data?.runs ?? []).filter((r) => r.run && !TERMINAL.has(r.run.status)).length;
+
+  const nav = [
+    { to: "/", label: "Home", icon: Home },
+    { to: "/inbox", label: "Inbox", icon: Inbox, count: count(inbox()) },
+    { to: "/projects", label: "Projects", icon: FolderKanban },
+    { to: "/runs", label: "Runs", icon: Play, count: runsMoving },
+    { to: "/workflows", label: "Workflows", icon: Workflow },
+    { to: "/workers", label: "Workers", icon: Cpu },
+    { to: "/settings", label: "Settings", icon: Settings },
+  ] as const;
 
   return (
     <aside

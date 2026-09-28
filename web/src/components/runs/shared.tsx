@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Coins, Cpu, Hand } from "lucide-react";
-import { create } from "@bufbuild/protobuf";
-import { RunStatus, StepRunStatus } from "@/gen/mill/v1/mill_pb";
-import { NodeSchema, type Node } from "@/gen/skift/v1/skift_pb";
+import { RunStatus, StepRunStatus, type RunSummary } from "@/gen/mill/v1/mill_pb";
+import type { Node } from "@/gen/skift/v1/skift_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
@@ -10,23 +9,41 @@ import { fmtDuration, runStatusLabel, statusLabel } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { useUnit } from "@/components/ui/unit";
 import { explain, toRunSummary, type Explanation } from "@/domain/explain";
-import { gateNodes, runs as everyRun } from "@/fake/fleet";
+import type { Filter } from "./Filters";
 import { cn } from "@/components/ui/cn";
 
-// gateNodes is the fake's flattened {reference, title}; skift's real Node
-// carries far more, but nothing here or in explain() reads past those two.
-export const gateOf = (id: string): Node | undefined => {
-  const g = gateNodes[id];
-  return g ? create(NodeSchema, { id, reference: g.reference, title: g.title }) : undefined;
-};
+// The gate Node run.run.gateNodeId resolves to, as services/runs.ts's
+// ListNodes call already set on the row — no lookup table needed.
+export const gateOf = (run: ConsoleRun): Node | undefined => run.gate;
 
 // A later generation of the same node answers this run's failure.
-const superseded = (run: ConsoleRun) => Object.values(everyRun).some((r) => r.node.reference === run.node.reference && r.run.generation > run.run.generation);
+const superseded = (run: ConsoleRun, summaries: RunSummary[]) =>
+  summaries.some((s) => s.run?.nodeRef === run.run.nodeRef && (s.run?.generation ?? 0n) > run.run.generation);
 
-export const explained = (run: ConsoleRun): Explanation => {
-  const gate = run.run.gateNodeId ? gateOf(run.run.gateNodeId) : undefined;
-  return explain(toRunSummary(run.run, run.workflow, run.stepRuns), run.workflow, run.stepRuns, gate, superseded(run));
-};
+// A composed row paired with its explanation, as every list/card/filter
+// this module and its callers pass around.
+export type Card = { run: ConsoleRun; e: Explanation };
+
+// docs/domain-model.md §Attention's failed-run rule: a run needing a person
+// is answered once a later generation of its node exists, or the node
+// itself has closed (nodeOpen is the row's own GetNode result). Lanes that
+// never hold a FAILED run (e.g. WorkerLanes) can omit both.
+export const explained = (run: ConsoleRun, summaries: RunSummary[] = [], nodeOpen = true): Explanation =>
+  explain(toRunSummary(run.run, run.workflow, run.stepRuns), run.workflow, run.stepRuns, gateOf(run), superseded(run, summaries) || !nodeOpen);
+
+// The composing-and-filtering step runs.index.tsx and shared.test.ts both
+// need: every reserved filter (docs/domain-model.md §Addresses) applied
+// over the already-composed, already-explained rows.
+export function filterCards(cards: Card[], filter: Filter): Card[] {
+  return cards.filter(
+    ({ run, e }) =>
+      (!filter.project || run.project.slug === filter.project) &&
+      (!filter.status || run.run.status === filter.status) &&
+      (!filter.worker || run.run.workerRef === filter.worker) &&
+      (!filter.node || run.node.reference === filter.node) &&
+      (!filter.need || e.need === filter.need),
+  );
+}
 export const elapsed = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : Date.now()) - toMs(run.run.createdAt);
 export const idle = (run: ConsoleRun) => {
   const times = run.stepRuns.map((s) => toMs(s.stepRun?.endedAt ?? s.stepRun?.startedAt));

@@ -1,8 +1,8 @@
 // What skift and mill would hand the inbox: the gate nodes with their
 // bodies (skift's GetNode), one failed run whose node mill held, and the
 // findings Status carries. The titles of the gates the fleet's runs wait on
-// live in fleet.ts; this file adds the ask behind each, because the body
-// is what a person reads before answering.
+// live in sample-runs.ts; this file adds the ask behind each, because the
+// body is what a person reads before answering.
 import { create } from "@bufbuild/protobuf";
 import { RunStatus, StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
@@ -12,8 +12,7 @@ import type { GateBundle } from "@/domain/gate";
 import type { Finding } from "@/domain/attention";
 import type { ConsoleRun } from "@/domain/run";
 import { PROJECT } from "./scripted-run";
-import { ago, build, mk } from "./synth";
-import { artifactEvidence, exit, exitEvidence, hold, node, project } from "./build";
+import { ago, artifactEvidence, build, exit, exitEvidence, hold, mk, node, project } from "./build";
 
 const SKIFT_PROJECT = project({ id: "proj-skift", slug: "skift", title: "Skift" });
 

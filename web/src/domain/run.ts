@@ -14,6 +14,11 @@ export interface ConsoleRun {
   project: Project;
   workflow: Workflow;
   stepRuns: StepRunDetail[];
+  // The gate Node run.gateNodeId resolves to, when one is set and skift has
+  // resolved it (services/runs.ts's ListNodes call). Undefined covers "no
+  // gate", "still loading", and "skift couldn't resolve it" alike —
+  // components/runs/shared.tsx's explain() call falls back to the bare id.
+  gate?: Node;
 }
 
 // The real run page's composed result: a ConsoleRun plus whether dagger

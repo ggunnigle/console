@@ -27,7 +27,7 @@ export function useUnit() {
 
 export function UnitSwitch({ unit }: { unit: Unit }) {
   const opts: Array<{ id: Unit; label: string; title: string }> = [
-    { id: "usd", label: "$", title: "dollars as mill reports them; filed against mill, the fake stands in" },
+    { id: "usd", label: "$", title: "dollars mill will report once billing lands; tokens are exact" },
     { id: "tokens", label: "tokens", title: "input + output tokens" },
   ];
   return (

@@ -1,8 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { GitCommit, ExternalLink, Hand, FileText, AlertTriangle } from "lucide-react";
+import { create } from "@bufbuild/protobuf";
 import { StepKind, StepRunStatus, VerdictDecision, FindingSeverity, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import { NodeSchema } from "@/gen/skift/v1/skift_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { gateOf } from "@/components/runs/shared";
+import { gateNodes } from "@/fake/sample-runs";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
@@ -49,7 +51,11 @@ export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDet
       );
     }
     case "gate": {
-      const gate = gateOf(e.value.value);
+      // An evidence gate id can be any past gate a step waited on, not
+      // necessarily the run's current gate, so it needs its own resolution
+      // rather than shared.tsx's row-scoped gateOf.
+      const g = gateNodes[e.value.value];
+      const gate = g ? create(NodeSchema, { id: e.value.value, reference: g.reference, title: g.title }) : undefined;
       const label = s.stepRun?.autoApproved ? "auto-approved" : "gate";
       if (!gate)
         return <span className="flex items-center gap-1 text-muted"><Hand className="size-3" />{label}</span>;

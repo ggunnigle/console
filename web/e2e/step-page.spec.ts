@@ -219,14 +219,15 @@ test.describe.serial("a still-open scripted-logs attempt", () => {
     await clickIntoStep(page, "implement");
 
     // The step route's first StoreService call is Logs — not some other
-    // step-scoped roundtrip first. Inspect is excluded from this check, not
-    // exempted from it: the run layout's Inspect query rides the global
-    // watch invalidation (services/run.ts), so it keeps refetching on its
-    // own for as long as the run stays live, independent of which step is
-    // open — a still-live run genuinely interleaves Inspect calls that have
-    // nothing to do with this navigation.
-    const nonInspect = () => storeServiceMethods(requests).filter((m) => m !== "Inspect");
-    await expect.poll(() => nonInspect()[0], { timeout: 10000, intervals: [50] }).toBe("Logs");
+    // step-scoped roundtrip first. Inspect and Status are excluded from this
+    // check, not exempted from it: the run layout's Inspect query and the
+    // sidebar's Status query (services/mill/watch.ts's runKey/runsKey pair)
+    // both ride the same global watch invalidation, so they keep refetching
+    // on their own for as long as the run stays live, independent of which
+    // step is open — a still-live run genuinely interleaves Inspect and
+    // Status calls that have nothing to do with this navigation.
+    const nonGlobalWatch = () => storeServiceMethods(requests).filter((m) => m !== "Inspect" && m !== "Status");
+    await expect.poll(() => nonGlobalWatch()[0], { timeout: 10000, intervals: [50] }).toBe("Logs");
 
     // This is the "tail" half of tail+follow: clickIntoStep only lands here
     // once the run's own live watch stream shows implement's step run
