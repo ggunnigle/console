@@ -7,6 +7,8 @@ import { create } from "@bufbuild/protobuf";
 import { EvidenceKind, ParkedReason, RunStatus, RunSummarySchema, StepRunStatus, VerdictDecision, type Run, type RunSummary, type Step, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
 import type { Node } from "@/gen/skift/v1/skift_pb";
 import { stepRunsByName } from "./history";
+import { rounds } from "./rounds";
+import { toMs } from "./time";
 
 export interface Explanation {
   step?: Step;
@@ -57,10 +59,25 @@ export function firstOpenStep(workflow: Workflow, steps: StepRunDetail[]): { ste
 }
 
 // A RunSummary built via firstOpenStep, for callers that only have a Run
-// and its step runs, not mill's own RunSummary.
+// and its step runs, not mill's own RunSummary. last_step/last_step_status
+// mirror mill's own LastStep (internal/store/derive.go): whichever step run
+// has the newest started_at, across every attempt. totals sums every step
+// run's own totals, the same source domain/rounds.ts's sumTokens/sumUsd
+// already read. rounds counts revise rounds the same way the client shows
+// them everywhere else (domain/rounds.ts's rounds()), not mill's own
+// feedback-table count, which has no client-visible equivalent.
 export function toRunSummary(run: Run, workflow: Workflow, steps: StepRunDetail[]): RunSummary {
   const open = firstOpenStep(workflow, steps);
-  return create(RunSummarySchema, { run, currentStep: open?.step.name ?? "", currentAttempt: BigInt(open?.attempts ?? 0) });
+  const last = [...steps].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt)).at(-1);
+  return create(RunSummarySchema, {
+    run,
+    currentStep: open?.step.name ?? "",
+    currentAttempt: BigInt(open?.attempts ?? 0),
+    lastStep: last?.stepRun?.stepName ?? "",
+    lastStepStatus: last?.stepRun?.status ?? StepRunStatus.UNSPECIFIED,
+    totals: steps.flatMap((s) => s.totals),
+    rounds: BigInt(rounds(steps).length),
+  });
 }
 
 // `superseded` says a later generation of the node exists, so this run's

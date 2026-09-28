@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import type { Run, StepRunDetail, Workflow } from "@/gen/mill/v1/mill_pb";
+import type { Run, RunSummary, StepRunDetail, Workflow } from "@/gen/mill/v1/mill_pb";
 import { NodeSchema, ProjectSchema, type Node, type Project } from "@/gen/skift/v1/skift_pb";
 
 // The console's working shape for one run. mill.v1.Run carries none of the
@@ -28,6 +28,19 @@ export interface ConsoleRun {
 export interface LiveRun {
   run: ConsoleRun;
   daggerReachable: boolean;
+}
+
+// /runs/history's row: composed from ListRuns's RunSummary rather than
+// Inspect's full StepRunDetail[], so it carries no stepRuns. Deliberately a
+// separate type from ConsoleRun, not ConsoleRun with an optional stepRuns —
+// every existing ConsoleRun consumer (the run page, the index) depends on
+// stepRuns always being present.
+export interface HistoryRun {
+  run: Run;
+  node: Node;
+  project: Project;
+  workflow: Workflow;
+  summary: RunSummary;
 }
 
 export function findStepRun(r: ConsoleRun, id: string): StepRunDetail | undefined {

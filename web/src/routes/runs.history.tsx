@@ -1,8 +1,12 @@
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { history as everyRun } from "@/fake/history";
+import { useQuery } from "@tanstack/react-query";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
-import type { ConsoleRun } from "@/domain/run";
-import { toMs } from "@/domain/time";
+import { fromMs } from "@/domain/time";
+import { dayTotals } from "@/domain/history";
+import { useTransports } from "@/routes/__root";
+import { endedRunsOptions } from "@/services/mill/queries";
+import { useHistoryRuns } from "@/services/runs-history";
 import { RunsHistory } from "@/components/runs/RunsHistory";
 import { Filters, type Filter } from "@/components/runs/Filters";
 import { cn } from "@/components/ui/cn";
@@ -33,17 +37,32 @@ export const Route = createFileRoute("/runs/history")({
   component: HistoryPage,
 });
 
-const keep = (f: Filter) => (r: ConsoleRun) =>
-  (!f.project || r.project.slug === f.project) &&
-  (!f.status || r.run.status === f.status) &&
-  (!f.worker || r.run.workerRef === f.worker) &&
-  (!f.node || r.node.reference === f.node);
-
 function HistoryPage() {
   const { since = 14, day, group, limit = PAGE, unit = "tokens", ...filter } = Route.useSearch();
-  const window = Date.now() - since * 86_400_000;
-  const pool = everyRun.filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window && ended.includes(r.run.status));
-  const shown = pool.filter(keep(filter));
+  const { mill } = useTransports();
+  // Memoized on `since` alone: recomputing this from Date.now() on every
+  // render would change the ListRuns query key every render (it's part of
+  // the request), refetching forever.
+  const endedAfter = useMemo(() => fromMs(Date.now() - since * 86_400_000), [since]);
+
+  // "summary" is the view every row here needs (totals, last_step,
+  // rounds); "refs" would skip them, and "full" answers the same as
+  // "summary" for a ListRuns call (docs/plans/2026-09-28-steading-16.md
+  // Risks).
+  const strip = useQuery(endedRunsOptions(mill, { statuses: ended, endedAfter, limit: 200, view: "summary" }));
+  const page = useQuery(
+    endedRunsOptions(mill, {
+      statuses: filter.status ? [filter.status] : ended,
+      project: filter.project,
+      workerRef: filter.worker,
+      nodeRef: filter.node,
+      endedAfter,
+      limit,
+      view: "summary",
+    }),
+  );
+  const { runs, pending } = useHistoryRuns(page.data?.runs ?? []);
+  const loading = page.isPending || pending;
 
   return (
     <UnitContext.Provider value={unit}>
@@ -51,7 +70,7 @@ function HistoryPage() {
         <div className="sticky top-0 z-10 border-b border-border bg-bg/95 px-4 pt-3 backdrop-blur md:px-5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-lg font-semibold"><Link to="/runs" search={{}} className="text-muted hover:text-text">Runs</Link> <span className="text-faint">/</span> History</h1>
-            <span className="hidden text-xs text-faint sm:inline">ended runs from <span className="mono">ListRuns</span>, filed against mill; generated here until it lands</span>
+            <span className="hidden text-xs text-faint sm:inline">ended runs, from <span className="mono">ListRuns</span></span>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-2">
             <div role="tablist" className="flex rounded-md border border-border p-0.5 text-xs">
@@ -82,12 +101,26 @@ function HistoryPage() {
             </span>
             <span className="ml-auto"><UnitSwitch unit={unit} /></span>
             <div className="basis-full">
-              <Filters filter={filter} runs={pool} statuses={ended} />
+              <Filters filter={filter} runs={runs} statuses={ended} />
             </div>
           </div>
         </div>
         <div className="px-4 py-4 md:px-5">
-          <RunsHistory runs={shown} days={since} group={group === "node" ? "node" : "day"} day={day} limit={limit} pageSize={PAGE} />
+          {loading && <p className="py-8 text-center text-sm text-faint">loading…</p>}
+          {page.isError && <p className="py-8 text-center text-sm text-bad">could not load runs</p>}
+          {!loading && page.isSuccess && runs.length === 0 && <p className="py-8 text-center text-sm text-faint">no runs match</p>}
+          {!loading && page.isSuccess && runs.length > 0 && (
+            <RunsHistory
+              runs={runs}
+              stripTotals={dayTotals(strip.data?.runs ?? [])}
+              days={since}
+              group={group === "node" ? "node" : "day"}
+              day={day}
+              limit={limit}
+              pageSize={PAGE}
+              hasMore={(page.data?.runs.length ?? 0) >= limit}
+            />
+          )}
         </div>
       </div>
     </UnitContext.Provider>
