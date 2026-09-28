@@ -486,7 +486,3 @@ export const run: ConsoleRun = {
 };
 
 export const runs: Record<string, ConsoleRun> = { [run.run.id]: run };
-
-export function findStepRun(r: ConsoleRun, id: string): StepRunDetail | undefined {
-  return r.stepRuns.find((x) => x.stepRun?.id === id);
-}

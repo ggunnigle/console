@@ -1,5 +1,6 @@
+import { create } from "@bufbuild/protobuf";
 import type { Run, StepRunDetail, Workflow } from "@/gen/mill/v1/mill_pb";
-import type { Node, Project } from "@/gen/skift/v1/skift_pb";
+import { NodeSchema, ProjectSchema, type Node, type Project } from "@/gen/skift/v1/skift_pb";
 
 // The console's working shape for one run. mill.v1.Run carries none of the
 // node's own facts (title, reference, vcs url) — those are skift's, on Node
@@ -13,4 +14,40 @@ export interface ConsoleRun {
   project: Project;
   workflow: Workflow;
   stepRuns: StepRunDetail[];
+}
+
+// The real run page's composed result: a ConsoleRun plus whether dagger
+// answered. node/project are still always populated — a stub built from
+// run.nodeRef when dagger is down — so every other ConsoleRun consumer keeps
+// its existing contract; only screens that read daggerReachable degrade.
+export interface LiveRun {
+  run: ConsoleRun;
+  daggerReachable: boolean;
+}
+
+export function findStepRun(r: ConsoleRun, id: string): StepRunDetail | undefined {
+  return r.stepRuns.find((x) => x.stepRun?.id === id);
+}
+
+// A project stub carries no fields at all, so one instance covers every
+// dagger-unreachable render; only the node stub varies, by nodeRef.
+const EMPTY_PROJECT = create(ProjectSchema, {});
+
+// Composes mill's half of a run (always present once Inspect resolves) with
+// dagger's (node/project), which may be unreachable. When it is, node/project
+// fall back to a stub built only from what mill already knows (the run's
+// nodeRef) rather than surfacing `undefined` to every ConsoleRun consumer.
+export function composeLiveRun(
+  run: Run,
+  workflow: Workflow,
+  stepRuns: StepRunDetail[],
+  nodeRef: string,
+  dagger: { node?: Node; project?: Project; reachable: boolean },
+): LiveRun {
+  const node = dagger.reachable && dagger.node ? dagger.node : create(NodeSchema, { reference: nodeRef });
+  const project = dagger.reachable && dagger.project ? dagger.project : EMPTY_PROJECT;
+  return {
+    run: { run, node, project, workflow, stepRuns },
+    daggerReachable: dagger.reachable,
+  };
 }

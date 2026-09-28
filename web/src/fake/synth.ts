@@ -14,7 +14,7 @@ import {
 import type { ConsoleRun } from "@/domain/run";
 import { fromMs } from "@/domain/time";
 import { harnessChoice } from "@/domain/step";
-import { feature, NOW, PROJECT, PROJECT_ID } from "./run";
+import { feature, NOW, PROJECT, PROJECT_ID } from "./scripted-run";
 import { attempt, node, opusTotals, sonnetTotals, type AttemptInput } from "./build";
 
 export const ago = (min: number) => NOW - min * 60_000;

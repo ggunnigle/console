@@ -36,6 +36,7 @@ export function Stepper({ run }: { run: ConsoleRun }) {
         const selected = p.latest && p.latest.stepRun?.id === params.stepRunId;
         const inner = (
           <span
+            data-testid={`step-pill-${p.step}`}
             className={cn(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors",
               ring[p.status],

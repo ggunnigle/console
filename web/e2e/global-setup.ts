@@ -9,12 +9,16 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { startRun, waitForDone } from "./lib/run";
+import { startRun, waitForAbandoned, waitForDone } from "./lib/run";
 import { startServices, stopByPid, stopServices, type Services } from "./services";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
+// scripted-feature-regressed is the same workflow name, a second version:
+// review-plan always revises, so its run parks and mill restart abandons
+// it — the workflows page's one real "died at review-plan" version.
+const REGRESSED_FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature-regressed");
 const PROJECT = "steading-e2e";
 
 // seedBareRepo makes a bare repository with one commit on main, the
@@ -47,6 +51,18 @@ function seedBareRepo(bareRepo: string, workDir: string): void {
 export interface State {
   baseURL: string;
   nodeRef: string;
+  // A second node, left unclaimed: no worker is spawned for it here, so a
+  // spec can claim it with a worker of its own at the moment it needs one.
+  secondNodeRef: string;
+  project: string;
+  millSocket: string;
+  skiftSocket: string;
+  skiftDatabaseURL: string;
+  // step-page.spec.ts's resume-after-reconnect scenario restarts the shared
+  // mill serve; it needs the same database it was started with.
+  millDatabaseURL: string;
+  regressedNodeRef: string;
+  regressedWorkflowId: string;
   servicesDir: string;
   containerName: string;
   skiftPid: number;
@@ -80,6 +96,23 @@ function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<stri
       reject(new Error(`steading exited ${code} before logging its address: ${out}`));
     });
   });
+}
+
+// createNode files one node under PROJECT and returns its reference.
+function createNode(services: Services, title: string, body: string): string {
+  const created = JSON.parse(
+    execFileSync("skift", [
+      "create",
+      title,
+      "--body",
+      body,
+      "--socket",
+      services.skiftSocket,
+      "-p",
+      PROJECT,
+    ]).toString(),
+  ) as { nodes: { reference: string }[] };
+  return created.nodes[0].reference;
 }
 
 export default async function globalSetup(): Promise<void> {
@@ -116,19 +149,16 @@ export default async function globalSetup(): Promise<void> {
       env: { ...process.env, MILL_ACCEPTANCE: "1" },
     });
 
-    const created = JSON.parse(
-      execFileSync("skift", [
-        "create",
-        "scripted acceptance fixture",
-        "--body",
-        "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
-        "--socket",
-        services.skiftSocket,
-        "-p",
-        PROJECT,
-      ]).toString(),
-    ) as { nodes: { reference: string }[] };
-    const nodeRef = created.nodes[0].reference;
+    const nodeRef = createNode(
+      services,
+      "scripted acceptance fixture",
+      "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
+    );
+    const secondNodeRef = createNode(
+      services,
+      "a second, unclaimed node for the run page's own worker",
+      "Left unclaimed by global-setup.ts; a spec spawns its own worker against it.",
+    );
 
     worker = spawn(
       "mill",
@@ -176,6 +206,85 @@ export default async function globalSetup(): Promise<void> {
     await stopByPid(worker.pid!);
     worker = undefined;
 
+    // A second version of the same workflow name, whose plan review-plan
+    // never approves. Pushed after the first fixture's run reaches done,
+    // so ListWorkflows(allVersions=true) has both to sort newest-first.
+    execFileSync(
+      "mill",
+      ["workflow", "push", REGRESSED_FIXTURE_DIR, "--socket", services.millSocket, "--scope", "org"],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" } },
+    );
+
+    const createdRegressed = JSON.parse(
+      execFileSync("skift", [
+        "create",
+        "regressed acceptance fixture",
+        "--body",
+        "Prove a version that dies at review-plan; see docs/plans/2026-09-26-steading-20.md.",
+        "--socket",
+        services.skiftSocket,
+        "-p",
+        PROJECT,
+      ]).toString(),
+    ) as { nodes: { reference: string }[] };
+    const regressedNodeRef = createdRegressed.nodes[0].reference;
+
+    // One-shot and foreground, not the long-lived worker above: review-plan
+    // revises until its own retries exhaust, so this returns only once the
+    // run has parked on review-plan — there is nothing left for a worker
+    // to claim afterward.
+    execFileSync(
+      "mill",
+      [
+        "run",
+        regressedNodeRef,
+        "--workflow",
+        "scripted-feature",
+        "--workflow-dir",
+        REGRESSED_FIXTURE_DIR,
+        "--socket",
+        services.millSocket,
+        "--skift-socket",
+        services.skiftSocket,
+        "--project",
+        PROJECT,
+        "--origin",
+        bareRepo,
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(services.dir, "workspaces"),
+        "--log-dir",
+        join(services.dir, "logs"),
+        "--no-ask",
+      ],
+      { env: { ...process.env, MILL_ACCEPTANCE: "1" } },
+    );
+
+    // A parked run costs a human decision (mill restart --help); this is
+    // that decision, made once, so the fixture's version reads as died
+    // rather than stuck. See waitForAbandoned's own comment on why this
+    // call's exit code is ignored.
+    try {
+      execFileSync("mill", [
+        "restart",
+        regressedNodeRef,
+        "--socket",
+        services.millSocket,
+        "--skift-socket",
+        services.skiftSocket,
+        "--project",
+        PROJECT,
+        "--workspace",
+        "local",
+        "--workspace-dir",
+        join(services.dir, "workspaces"),
+      ]);
+    } catch {
+      // waitForAbandoned below is the real check.
+    }
+    const regressed = await waitForAbandoned(services.millSocket, PROJECT, regressedNodeRef, 10000);
+
     steading = spawn(
       join(REPO_ROOT, "steading"),
       [
@@ -195,6 +304,14 @@ export default async function globalSetup(): Promise<void> {
     const state: State = {
       baseURL: `http://${addr}`,
       nodeRef,
+      secondNodeRef,
+      project: PROJECT,
+      millSocket: services.millSocket,
+      skiftSocket: services.skiftSocket,
+      skiftDatabaseURL: services.skiftDatabaseURL,
+      millDatabaseURL: services.millDatabaseURL,
+      regressedNodeRef,
+      regressedWorkflowId: regressed.workflowId,
       servicesDir: services.dir,
       containerName: services.containerName,
       skiftPid: services.skift.pid!,

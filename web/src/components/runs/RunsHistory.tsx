@@ -7,7 +7,6 @@ import { byDay, byNode, outcome, durationMs, dayOf, type Day, type Lineage } fro
 import { fmtDuration } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { useUnit } from "@/components/ui/unit";
-import { NOW } from "@/fake/run";
 import { StepStrip } from "./StepStrip";
 import { NodeRef, StatusBadge } from "./shared";
 import { StepGlyph } from "@/components/ui/StepGlyph";
@@ -17,8 +16,8 @@ const DAY = 86_400_000;
 
 const weekday = (day: string) => new Date(day + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" });
 const dayLabel = (day: string) => {
-  const today = dayOf(NOW);
-  const yesterday = dayOf(NOW - DAY);
+  const today = dayOf(Date.now());
+  const yesterday = dayOf(Date.now() - DAY);
   if (day === today) return "Today";
   if (day === yesterday) return "Yesterday";
   return new Date(day + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -31,7 +30,7 @@ const endedAtMs = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) 
 // delivered. `mill status --status done` with a clock and a story.
 export function RunsHistory({ runs, days, group, day, limit, pageSize }: { runs: ConsoleRun[]; days: number; group: "day" | "node"; day?: string; limit: number; pageSize: number }) {
   const all = byDay(runs);
-  const strip = Array.from({ length: days }, (_, i) => dayOf(NOW - (days - 1 - i) * DAY)).map((d) => all.find((x) => x.day === d) ?? { day: d, runs: [], done: 0, failed: 0, abandoned: 0, tokens: 0, wallMs: 0 });
+  const strip = Array.from({ length: days }, (_, i) => dayOf(Date.now() - (days - 1 - i) * DAY)).map((d) => all.find((x) => x.day === d) ?? { day: d, runs: [], done: 0, failed: 0, abandoned: 0, tokens: 0, wallMs: 0 });
   const inDay = day ? runs.filter((r) => dayOf(endedAtMs(r)) === day) : runs;
   // One page at a time, newest first, as ListRuns will hand them over.
   const ordered = [...inDay].sort((a, b) => endedAtMs(b) - endedAtMs(a));

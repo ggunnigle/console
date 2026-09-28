@@ -11,7 +11,6 @@ import { toMs } from "@/domain/time";
 import { useUnit } from "@/components/ui/unit";
 import { explain, toRunSummary, type Explanation } from "@/domain/explain";
 import { gateNodes, runs as everyRun } from "@/fake/fleet";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
 // gateNodes is the fake's flattened {reference, title}; skift's real Node
@@ -28,11 +27,11 @@ export const explained = (run: ConsoleRun): Explanation => {
   const gate = run.run.gateNodeId ? gateOf(run.run.gateNodeId) : undefined;
   return explain(toRunSummary(run.run, run.workflow, run.stepRuns), run.workflow, run.stepRuns, gate, superseded(run));
 };
-export const elapsed = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : NOW) - toMs(run.run.createdAt);
+export const elapsed = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : Date.now()) - toMs(run.run.createdAt);
 export const idle = (run: ConsoleRun) => {
   const times = run.stepRuns.map((s) => toMs(s.stepRun?.endedAt ?? s.stepRun?.startedAt));
   const last = times.length ? Math.max(...times) : toMs(run.run.createdAt);
-  return NOW - last;
+  return Date.now() - last;
 };
 
 export function NodeRef({ run, className }: { run: ConsoleRun; className?: string }) {

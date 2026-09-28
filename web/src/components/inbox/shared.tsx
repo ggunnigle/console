@@ -7,7 +7,6 @@ import { Markdown } from "@/components/ui/Markdown";
 import { Badge } from "@/components/ui/Badge";
 import { StepStrip } from "@/components/runs/StepStrip";
 import { Where, Meta } from "@/components/runs/shared";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
 export const kindIcon: Record<ItemKind, typeof Hand> = { gate: Hand, parked: PauseOctagon, failed: XOctagon, stalled: Unplug, finding: FileWarning };
@@ -18,7 +17,7 @@ export function KindGlyph({ kind, className }: { kind: ItemKind; className?: str
   return <Icon className={cn("size-4 shrink-0", kindTone[kind], className)} aria-label={kind} />;
 }
 
-export const age = (since: number) => fmtDuration(NOW - since);
+export const age = (since: number) => fmtDuration(Date.now() - since);
 
 // The item's key, as a person copies it into a terminal: `slug#7`. Today
 // the agent that edits nodes is a terminal, so the key is the affordance.

@@ -2,7 +2,13 @@ import type { Transport } from "@connectrpc/connect";
 import { createConnectQueryKey, createQueryOptions } from "@connectrpc/connect-query";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { QueryKey } from "@tanstack/react-query";
-import { StoreService, type GetWorkflowRequestSchema } from "@/gen/mill/v1/store_pb";
+import {
+  StoreService,
+  type CostRequestSchema,
+  type GetWorkflowRequestSchema,
+  type ListRunsRequestSchema,
+  type ListWorkflowsRequestSchema,
+} from "@/gen/mill/v1/store_pb";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
 
 // A run that will not change again.
@@ -32,12 +38,12 @@ export function runsKey(): QueryKey {
   return RUNS_KEY;
 }
 
-// workerKey, inboxKey, homeKey, historyKey, and workflowsKey are a forward
-// contract: no RPC in this node backs a worker, inbox, home, history, or
-// workflows query yet, so these are plain literal keys rather than
-// connect-query keys. Whichever node builds those screens' queries must
-// start their query keys with these same literals, or the invalidation
-// watch.ts issues for them becomes a silent no-op.
+// workerKey, inboxKey, homeKey, and historyKey are a forward contract: no
+// RPC in this node backs a worker, inbox, home, or history query yet, so
+// these are plain literal keys rather than connect-query keys. Whichever
+// node builds those screens' queries must start their query keys with
+// these same literals, or the invalidation watch.ts issues for them
+// becomes a silent no-op.
 export function workerKey(ref: string): QueryKey {
   return ["worker", ref];
 }
@@ -45,7 +51,6 @@ export function workerKey(ref: string): QueryKey {
 const INBOX_KEY: QueryKey = ["inbox"];
 const HOME_KEY: QueryKey = ["home"];
 const HISTORY_KEY: QueryKey = ["history"];
-const WORKFLOWS_KEY: QueryKey = ["workflows"];
 
 export function inboxKey(): QueryKey {
   return INBOX_KEY;
@@ -59,8 +64,19 @@ export function historyKey(): QueryKey {
   return HISTORY_KEY;
 }
 
-export function workflowsKey(): QueryKey {
-  return WORKFLOWS_KEY;
+// listWorkflowsKey, costKey, and endedRunsKey carry no input: each acts as
+// a prefix over every window/page variant already cached, so one
+// invalidation (watch.ts) covers all of them.
+export function listWorkflowsKey(): QueryKey {
+  return createConnectQueryKey({ schema: StoreService.method.listWorkflows, cardinality: "finite" });
+}
+
+export function costKey(): QueryKey {
+  return createConnectQueryKey({ schema: StoreService.method.cost, cardinality: "finite" });
+}
+
+export function endedRunsKey(): QueryKey {
+  return createConnectQueryKey({ schema: StoreService.method.listRuns, cardinality: "finite" });
 }
 
 export function statusOptions(transport: Transport) {
@@ -76,6 +92,21 @@ export function getWorkflowOptions(
   input: MessageInitShape<typeof GetWorkflowRequestSchema>,
 ) {
   return createQueryOptions(StoreService.method.getWorkflow, input, { transport });
+}
+
+export function listWorkflowsOptions(
+  transport: Transport,
+  input: MessageInitShape<typeof ListWorkflowsRequestSchema>,
+) {
+  return createQueryOptions(StoreService.method.listWorkflows, input, { transport });
+}
+
+export function costOptions(transport: Transport, input: MessageInitShape<typeof CostRequestSchema>) {
+  return createQueryOptions(StoreService.method.cost, input, { transport });
+}
+
+export function endedRunsOptions(transport: Transport, input: MessageInitShape<typeof ListRunsRequestSchema>) {
+  return createQueryOptions(StoreService.method.listRuns, input, { transport });
 }
 
 export function whoAmIOptions(transport: Transport) {

@@ -5,7 +5,6 @@ import type { ConsoleRun } from "@/domain/run";
 import { rounds, fmtDuration, fmtTokens, sumTokens } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { StepCard } from "./StepCard";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 
 // The rounds view: the run as a story. One section per round, headed by the
@@ -16,7 +15,7 @@ export function RoundTimeline({ run }: { run: ConsoleRun }) {
     <div data-testid="view-timeline" className="flex flex-col gap-6">
       {rs.map((r) => {
         const start = toMs(r.steps[0].stepRun?.startedAt);
-        const end = r.steps.at(-1)!.stepRun?.endedAt ? toMs(r.steps.at(-1)!.stepRun?.endedAt) : NOW;
+        const end = r.steps.at(-1)!.stepRun?.endedAt ? toMs(r.steps.at(-1)!.stepRun?.endedAt) : Date.now();
         const cause = r.cause;
         const verdict = cause?.evidence?.value.case === "verdict" ? cause.evidence.value.value : undefined;
         return (

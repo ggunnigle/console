@@ -5,7 +5,6 @@ import type { ConsoleRun } from "@/domain/run";
 import { toMs } from "@/domain/time";
 import { RunsHistory } from "@/components/runs/RunsHistory";
 import { Filters, type Filter } from "@/components/runs/Filters";
-import { NOW } from "@/fake/run";
 import { cn } from "@/components/ui/cn";
 import { UnitContext, UnitSwitch, type Unit } from "@/components/ui/unit";
 
@@ -42,7 +41,7 @@ const keep = (f: Filter) => (r: ConsoleRun) =>
 
 function HistoryPage() {
   const { since = 14, day, group, limit = PAGE, unit = "tokens", ...filter } = Route.useSearch();
-  const window = NOW - since * 86_400_000;
+  const window = Date.now() - since * 86_400_000;
   const pool = Object.values(everyRun).filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window && ended.includes(r.run.status));
   const shown = pool.filter(keep(filter));
 

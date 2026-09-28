@@ -1,6 +1,7 @@
-import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
-import { findStepRun } from "@/fake/run";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { findStepRun } from "@/domain/run";
 import { StepDetail, type Tab } from "@/components/step/StepDetail";
+import { useConsoleRunContext } from "./runs.$id";
 
 export const Route = createFileRoute("/runs/$id/steps/$stepRunId")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({
@@ -9,10 +10,8 @@ export const Route = createFileRoute("/runs/$id/steps/$stepRunId")({
   component: StepPage,
 });
 
-const parent = getRouteApi("/runs/$id");
-
 function StepPage() {
-  const run = parent.useLoaderData();
+  const { run } = useConsoleRunContext();
   const { stepRunId } = Route.useParams();
   const { tab = "transcript" } = Route.useSearch();
   const s = findStepRun(run, stepRunId);

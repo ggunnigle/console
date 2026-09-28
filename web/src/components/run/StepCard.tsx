@@ -7,10 +7,9 @@ import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
 import { durationMs, fmtDuration, fmtTokens, statusLabel, sumTokens } from "@/domain/rounds";
-import { harnessChoice, exitReasonLabel } from "@/domain/step";
-import { NOW } from "@/fake/run";
+import { harnessChoice, exitReasonLabel, stepOf } from "@/domain/step";
 
-export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) {
+export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDetail; run: ConsoleRun; daggerReachable?: boolean }) {
   const e = s.evidence;
   const stop = (ev: React.MouseEvent) => ev.stopPropagation();
   if (!e || e.value.case === undefined) {
@@ -21,6 +20,8 @@ export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) 
   }
   switch (e.value.case) {
     case "commit":
+      if (!daggerReachable)
+        return <span className="mono flex items-center gap-1 text-muted"><GitCommit className="size-3" />{run.run.branch}</span>;
       return (
         <a href={`${run.project.vcsUrl}/commit/${e.value.value}`} onClick={stop} target="_blank" rel="noreferrer" className="mono flex items-center gap-1 text-muted hover:text-accent">
           <GitCommit className="size-3" />{e.value.value}<ExternalLink className="size-2.5 text-faint" />
@@ -49,10 +50,13 @@ export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) 
     }
     case "gate": {
       const gate = gateOf(e.value.value);
-      const [slug, number] = gate ? gate.reference.split("#") : [run.project.slug, ""];
+      const label = s.stepRun?.autoApproved ? "auto-approved" : "gate";
+      if (!gate)
+        return <span className="flex items-center gap-1 text-muted"><Hand className="size-3" />{label}</span>;
+      const [slug, number] = gate.reference.split("#");
       return (
         <Link to="/projects/$slug/nodes/$number" params={{ slug, number }} onClick={stop} className="flex items-center gap-1 text-muted hover:text-accent">
-          <Hand className="size-3" />{s.stepRun?.autoApproved ? "auto-approved" : "gate"}
+          <Hand className="size-3" />{label}
         </Link>
       );
     }
@@ -64,8 +68,8 @@ export function EvidenceChip({ s, run }: { s: StepRunDetail; run: ConsoleRun }) 
 }
 
 // compact: the grid's cell. "narrow": a setup column, name and status only.
-export function StepCard({ run, s, compact, dim }: { run: ConsoleRun; s: StepRunDetail; compact?: boolean | "narrow"; dim?: boolean }) {
-  const ws = run.workflow.steps.find((w) => w.name === s.stepRun?.stepName)!;
+export function StepCard({ run, s, compact, dim, daggerReachable = true }: { run: ConsoleRun; s: StepRunDetail; compact?: boolean | "narrow"; dim?: boolean; daggerReachable?: boolean }) {
+  const ws = stepOf(run.workflow, s.stepRun?.stepName ?? "");
   const { model, effort } = harnessChoice(ws);
   const tokens = sumTokens([s]);
   const status = s.stepRun?.status ?? StepRunStatus.UNSPECIFIED;
@@ -99,14 +103,14 @@ export function StepCard({ run, s, compact, dim }: { run: ConsoleRun; s: StepRun
           {s.session?.name && <span className="hidden text-faint md:inline">session <span className="mono text-muted">{s.session.name}</span></span>}
           {model && <span className="mono hidden text-faint md:inline">{model}{effort && `/${effort}`}</span>}
           {/* A check, gate or preparatory step has no skill line; its evidence sits here instead. */}
-          {ws.kind !== StepKind.SKILL && <EvidenceChip s={s} run={run} />}
-          <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, NOW))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>
+          {ws.kind !== StepKind.SKILL && <EvidenceChip s={s} run={run} daggerReachable={daggerReachable} />}
+          <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, Date.now()))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>
         </div>
       )}
       {(compact || ws.kind === StepKind.SKILL) && (
         <div className={cn("flex items-center gap-2 text-[11px]", compact ? "mt-1" : "mt-1.5")}>
           {compact && <Badge tone={statusTone(label)} dot={status === StepRunStatus.RUNNING}>{label}</Badge>}
-          {compact !== "narrow" && <span className="min-w-0 truncate"><EvidenceChip s={s} run={run} /></span>}
+          {compact !== "narrow" && <span className="min-w-0 truncate"><EvidenceChip s={s} run={run} daggerReachable={daggerReachable} /></span>}
         </div>
       )}
     </div>
