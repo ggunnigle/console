@@ -197,12 +197,15 @@ test.describe("a run advances on screen", () => {
     // polling with requestAnimationFrame rather than expect.poll: this
     // fixture's whole first round closes in a couple hundred ms, and each
     // round trip the driver makes back into this process is time that
-    // round doesn't wait for.
+    // round doesn't wait for. The default `/runs/` view is the feed
+    // (steading#15), whose rows are article cards rather than table rows,
+    // so both selectors are tried — a bare `a[href^='/runs/']` would also
+    // catch the header's "history →" link.
     const href = await page.evaluate(
       ([nodeRef, regressedNodeRef]) =>
         new Promise<string>((resolve) => {
           const tick = () => {
-            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/']")].find(
+            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/'], article a[href^='/runs/']")].find(
               (a) => a.textContent && a.textContent !== nodeRef && a.textContent !== regressedNodeRef,
             );
             if (link) {

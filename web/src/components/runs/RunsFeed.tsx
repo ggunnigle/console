@@ -3,13 +3,13 @@ import type { ConsoleRun } from "@/domain/run";
 import { needLabel, needOrder, parkedReasonLabel, type Explanation } from "@/domain/explain";
 import { runStatusLabel } from "@/domain/rounds";
 import { StepStrip } from "./StepStrip";
-import { NodeRef, Where, GateAsk, Meta, explained, elapsed } from "./shared";
+import { NodeRef, Where, GateAsk, Meta, elapsed, type Card } from "./shared";
 import { cn } from "@/components/ui/cn";
 
 // B. The explain feed: one card per run, headlined by the sentence, grouped
 // by what it needs. Oldest first within a group, as the inbox sorts.
-export function RunsFeed({ runs }: { runs: ConsoleRun[] }) {
-  const cards = runs.map((run) => ({ run, e: explained(run) })).sort((a, b) => elapsed(b.run) - elapsed(a.run));
+export function RunsFeed({ cards: rows }: { cards: Card[] }) {
+  const cards = [...rows].sort((a, b) => elapsed(b.run) - elapsed(a.run));
   const groups = needOrder.map((need) => ({ need, cards: cards.filter((c) => c.e.need === need) })).filter((g) => g.cards.length);
   return (
     <div className="flex flex-col gap-5">

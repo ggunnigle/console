@@ -14,7 +14,10 @@ function randomSuffix(): string {
 }
 
 // waitForSocket polls until path exists, so a caller never dials a unix
-// socket before the process behind it has bound it.
+// socket before the process behind it has bound it. Exported so a spec file
+// that restarts or spawns a service outside global-setup (step-page.spec.ts,
+// runs-index.spec.ts, step-fidelity.spec.ts, run-verbs.spec.ts) can wait on
+// the same terms setup does.
 export async function waitForSocket(path: string, timeoutMs: number): Promise<void> {
   const start = Date.now();
   while (!existsSync(path)) {
@@ -104,6 +107,11 @@ export interface Services {
   // skift serve's socket, so global-setup.ts needs the URL skift migrate and
   // skift serve were themselves given.
   skiftDatabaseURL: string;
+  // A spec that restarts the shared mill serve (step-page.spec.ts's resume-
+  // after-reconnect scenario, mirroring this file's own skift-restart
+  // pattern) needs the same URL mill serve was started with to bring it back
+  // on the same database.
+  millDatabaseURL: string;
   containerName: string;
   skift: ChildProcess;
   mill: ChildProcess;
@@ -156,6 +164,7 @@ export async function startServices(): Promise<Services> {
 
     // mill migrates itself at start (mill serve --help), so no separate
     // migrate step is needed the way skift's is.
+    const millLogDir = join(dir, "logs");
     const mill = spawn(
       "mill",
       [
@@ -173,12 +182,19 @@ export async function startServices(): Promise<Services> {
         skiftSocket,
         "--database-url",
         millURL,
+        // Every worker this suite spawns (global-setup.ts, run-page.spec.ts,
+        // step-page.spec.ts) is given --log-dir join(services.dir, "logs"):
+        // mill serve has to agree, or its own Logs RPC can never find the
+        // activity files a finished attempt's reader (mill logs, or the
+        // step page) asks for.
+        "--log-dir",
+        millLogDir,
       ],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     await waitForSocket(millSocket, 15000);
 
-    return { dir, skiftSocket, millSocket, skiftDatabaseURL: skiftURL, containerName, skift, mill };
+    return { dir, skiftSocket, millSocket, skiftDatabaseURL: skiftURL, millDatabaseURL: millURL, containerName, skift, mill };
   } catch (err) {
     removeContainer(containerName, dir);
     throw err;

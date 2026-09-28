@@ -49,38 +49,26 @@ function verb(page: Page, id: string) {
 
 test.describe("cancel, and the one reachable non-role refusal", () => {
   // Provoking the refusal needs the worker below to still hold the run's
-  // lease at the exact moment Rerun reaches mill, against a scripted
-  // fixture whose entire run — every step, every round — normally finishes
-  // in well under a second with nothing artificial slowing it down. Most
-  // runs of this test win that race comfortably; under enough system load
-  // the browser occasionally loses it and Rerun lands after the worker has
-  // already moved on, so this describe gets its own retries rather than
-  // pretending a sub-second real backend is deterministic against a real
-  // browser. 3 retries (4 attempts total), not the suite default of 0: each
-  // attempt's own loss is an independent coin flip, so a few retries turn an
-  // uncomfortably frequent full failure into a rare one at the cost of at
-  // most a few extra seconds on a bad day.
-  test.describe.configure({ retries: 3 });
-
+  // lease at the exact moment Rerun reaches mill. The scripted fixture's
+  // implement step (round 1) holds its attempt open for a real window
+  // (scripted-feature/scripts/implement.yaml's `after: 8s`) precisely so
+  // this test's click sequence has a deterministic window to land Rerun
+  // in, rather than racing a turn that would otherwise close in a couple
+  // hundred ms.
   let worker: ChildProcess | undefined;
 
-  // afterEach, not afterAll: retries re-run the whole test body, spawning
-  // a new worker each time, so a failed attempt's own worker must be
-  // stopped before the next attempt starts rather than only once at the
-  // very end.
+  // Stops the worker whether the test passed or failed, so a failure never
+  // leaves it running against the next test's own fresh services.
   test.afterEach(async () => {
     if (worker?.pid) await stopByPid(worker.pid);
     worker = undefined;
   });
 
   test("rerun refuses a run its own worker still holds; cancel then stops it", async ({ page }, testInfo) => {
-    // A fresh node per attempt, not global-setup.ts's own unclaimed
-    // secondNodeRef: that node is a one-shot resource (once a worker
-    // claims it, it is gone), but test.describe.configure's retries above
-    // re-run this whole body, each time needing something new to claim.
-    // --label scopes this attempt's worker to only this node, regardless
-    // of claim ordering against whatever earlier attempts already used.
-    const label = `run-verbs-cancel-${testInfo.workerIndex}-${testInfo.retry}-${Date.now()}`;
+    // A fresh node of its own, not global-setup.ts's own unclaimed
+    // secondNodeRef: that node is a one-shot resource another spec already
+    // claims. --label scopes this test's worker to only this node.
+    const label = `run-verbs-cancel-${testInfo.workerIndex}-${Date.now()}`;
     const created = JSON.parse(
       execFileSync("skift", [
         "create",
@@ -330,6 +318,15 @@ test.describe("role gating", () => {
     // "reader" response needs a second mill serve running as a genuinely
     // different real account. This sandbox has passwordless sudo and a
     // real `mill` system account for exactly this.
+    //
+    // This second stack gets the same 60s budget the shared stack gets on
+    // a loaded runner (services.ts's own startServices), not the 15s a
+    // once-per-suite stack can afford. The two waits below are sequential
+    // (mill serve, then steading against it), so the suite's default 60s
+    // test timeout has to widen past their 120s worst case, with room left
+    // for the assertions after — or a slow-but-successful start would fail
+    // on the test's own timeout instead of either wait's own error.
+    test.setTimeout(150_000);
     dir = mkdtempSync(join(tmpdir(), "steading-e2e-role-"));
     chmodSync(dir, 0o777);
     const rolesFile = join(dir, "roles.json");
@@ -363,7 +360,7 @@ test.describe("role gating", () => {
       ],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
-    await waitForSocket(secondSocket, 15000);
+    await waitForSocket(secondSocket, 60000);
     // mill serve creates its socket at mode 0660, owned by the account it
     // ran as (`mill`) — unreadable by this process's own uid until widened.
     execFileSync("sudo", ["chmod", "666", secondSocket]);
@@ -373,7 +370,7 @@ test.describe("role gating", () => {
       ["--mode", "local", "--listen", "127.0.0.1:0", "--mill-socket", secondSocket, "--skift-socket", state.skiftSocket],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
-    const addr = await waitForListenAddr(secondSteading, 15000);
+    const addr = await waitForListenAddr(secondSteading, 60000);
     const secondBaseURL = `http://${addr}`;
 
     const runId = await firstRunId(request);

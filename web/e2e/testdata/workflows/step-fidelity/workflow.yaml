@@ -1,0 +1,67 @@
+# step-fidelity: a minimal fixture workflow step-fidelity.spec.ts pushes and
+# drives on its own (not registered in global-setup.ts, so it cannot affect
+# nodeRef/secondNodeRef or the regressed workflow other specs depend on).
+# Modeled on scripted-logs (web/e2e/testdata/workflows/scripted-logs/), with
+# its "settle" step dropped: this fixture needs no genuinely-live step, only
+# a finished attempt whose implement step carries one oversized tool_result
+# for AC4's truncated-under-follow / whole-under-an-unfollowed-read scenario.
+# Reachable only when $MILL_ACCEPTANCE is set (internal/workflow/definition.go).
+# docs/plans/2026-09-27-steading-11.md.
+name: step-fidelity
+scope: org
+steps:
+  - name: toolchain
+    kind: preparatory
+    check:
+      command:
+        - sh
+        - -c
+        - mise trust /work && mise install
+    evidence: exit
+    capabilities:
+      - exec
+    timeout: 20m
+
+  - name: implement
+    kind: skill
+    session: implement
+    skill: implement
+    evidence: artifact
+    capabilities:
+      - read
+      - write
+      - exec
+    harness:
+      scripted:
+        script: scripts/implement.yaml
+    retries: 2
+    timeout: 3h
+
+  - name: commit
+    kind: skill
+    session: implement
+    skill: commit
+    evidence: commit
+    capabilities:
+      - write
+    harness:
+      scripted:
+        script: scripts/implement.yaml
+    retries: 2
+    timeout: 15m
+
+  - name: clean-tree
+    kind: check
+    check:
+      command:
+        - scripts/clean-tree
+      exit:
+        - 0
+      stdout: none
+      feedback: revise
+    evidence: exit
+    capabilities:
+      - exec
+    on_failure: revise commit
+    retries: 0
+    timeout: 2m

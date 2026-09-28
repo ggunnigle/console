@@ -1,0 +1,26 @@
+# The rpm. `make package` builds steading for each architecture and runs
+# nfpm once per GOARCH with VERSION set; see the Makefile for both values.
+name: steading
+arch: ${GOARCH}
+platform: linux
+version: ${VERSION}
+section: default
+priority: optional
+maintainer: Ivy Evans <ivy@ivyevans.net>
+description: |
+  The console: one binary that proxies mill and skift behind a single
+  bundle, in local mode over their unix sockets or as a tailnet node.
+vendor: Ivy Evans
+homepage: https://github.com/steading-ai/steading
+depends:
+  - systemd
+contents:
+  - src: dist/steading-linux-${GOARCH}
+    dst: /usr/bin/steading
+    expand: true
+    file_info:
+      mode: 0755
+  - src: contrib/systemd/steading.service
+    dst: /usr/lib/systemd/system/steading.service
+  - src: packaging/sysusers.d/steading.conf
+    dst: /usr/lib/sysusers.d/steading.conf

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { runs as everyRun } from "@/fake/fleet";
+import { history as everyRun } from "@/fake/history";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { toMs } from "@/domain/time";
@@ -42,7 +42,7 @@ const keep = (f: Filter) => (r: ConsoleRun) =>
 function HistoryPage() {
   const { since = 14, day, group, limit = PAGE, unit = "tokens", ...filter } = Route.useSearch();
   const window = Date.now() - since * 86_400_000;
-  const pool = Object.values(everyRun).filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window && ended.includes(r.run.status));
+  const pool = everyRun.filter((r) => r.run.endedAt && toMs(r.run.endedAt) >= window && ended.includes(r.run.status));
   const shown = pool.filter(keep(filter));
 
   return (

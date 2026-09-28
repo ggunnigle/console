@@ -5,21 +5,43 @@
 # command — build, vet, lint, test — will even compile, so web-dist is a
 # prerequisite of all of them, not just of the binary.
 
+MODULE := github.com/ivy/steading
 BINARY := steading
 E2E_BIN := $(CURDIR)/.e2e-bin
 SKIFT_DIR ?= ../skift
 MILL_DIR ?= ../mill
 
+# Version is the tag when the tree is exactly at a v-prefixed tag and clean,
+# and otherwise the nearest tag carrying a development marker: the commits
+# since it, the commit, and .dirty for local changes, as build metadata so
+# the string stays semver-shaped. Without a tag the nearest is 0.0.0, and
+# without git at all the marker is all there is.
+#
+#   v0.1.0, clean          0.1.0
+#   3 commits past v0.1.0  0.1.0+dev.3.1a2b3c4
+#   the same, edited       0.1.0+dev.3.1a2b3c4.dirty
+GIT_DESCRIBE := $(shell git describe --tags --match 'v*' --long --dirty 2>/dev/null || \
+  { git rev-parse --verify -q HEAD >/dev/null 2>&1 && \
+    echo "v0.0.0-$$(git rev-list --count HEAD)-g$$(git rev-parse --short HEAD)$$(git diff-index --quiet HEAD -- || echo -dirty)"; })
+VERSION      ?= $(if $(GIT_DESCRIBE),$(shell echo '$(GIT_DESCRIBE)' | sed -E \
+  's/^v//; s/-0-g[0-9a-f]+$$//; s/-([0-9]+)-g([0-9a-f]+)$$/+dev.\1.\2/; s/-([0-9]+)-g([0-9a-f]+)-dirty$$/+dev.\1.\2.dirty/'),0.0.0+dev.unknown)
+
+LDFLAGS := -X $(MODULE)/internal/version.version=$(VERSION)
+
 # skift's proto sources, from the module go.mod pins (see buf.gen.yaml).
 # Resolved lazily so that `make build` never touches the module cache.
 
-.PHONY: all build web-dist lint typecheck-ts test services e2e check clean gen-protos check-protos bump-protos
+.PHONY: all build web-dist version lint typecheck-ts test services e2e check package clean gen-protos check-protos bump-protos
 
 all: build
 
 # The bundle, then the binary that embeds it.
 build: web-dist
-	go build -trimpath -o $(BINARY) ./cmd/steading
+	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/steading
+
+# The version the next build would carry, as steading version will report it.
+version:
+	@echo $(VERSION)
 
 # The Vite build. Everything else that touches Go code depends on this
 # existing, because cmd/steading embeds it.
@@ -99,6 +121,24 @@ e2e: build
 # The gate before a commit, and what CI runs.
 check: build lint test e2e
 
+# The rpm, for each architecture in PACKAGE_ARCHES: a cross-compiled
+# steading and the unit and account fragments under contrib/ and
+# packaging/, assembled by nfpm from packaging/nfpm.yaml. Output lands in
+# DESTDIR.
+PACKAGE_ARCHES ?= arm64 amd64
+DESTDIR ?= dist
+
+package: web-dist $(foreach arch,$(PACKAGE_ARCHES),dist/steading-linux-$(arch))
+	mkdir -p $(DESTDIR)
+	for arch in $(PACKAGE_ARCHES); do \
+	  GOARCH=$$arch VERSION=$(VERSION) nfpm package --config packaging/nfpm.yaml --packager rpm --target $(DESTDIR)/ || exit 1; \
+	done
+
+dist/steading-linux-%: FORCE
+	CGO_ENABLED=0 GOOS=linux GOARCH=$* go build -trimpath -ldflags "$(LDFLAGS)" -o $@ ./cmd/steading
+
+FORCE:
+
 clean:
 	rm -f $(BINARY)
-	rm -rf web/dist
+	rm -rf web/dist dist

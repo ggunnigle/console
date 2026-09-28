@@ -20,15 +20,17 @@ import {
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { feature, NOW } from "./scripted-run";
-import { build, mk, type Row } from "./synth";
 import {
   type AttemptInput,
+  type Row,
   artifactEvidence,
+  build,
   commitEvidence,
   exit,
   exitEvidence,
   finding,
   gateEvidence,
+  mk,
   statusEvidence,
   step,
   urlEvidence,

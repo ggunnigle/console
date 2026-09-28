@@ -2,7 +2,7 @@ import type { Transport } from "@connectrpc/connect";
 import { createConnectQueryKey, createQueryOptions } from "@connectrpc/connect-query";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { QueryKey } from "@tanstack/react-query";
-import { GraphService, type GetNodeRequestSchema, type GetProjectRequestSchema } from "@/gen/skift/v1/service_pb";
+import { GraphService, type GetNodeRequestSchema, type GetProjectRequestSchema, type ListNodesRequestSchema } from "@/gen/skift/v1/service_pb";
 
 export const SKIFT_POLL_INTERVAL_MS = 3000;
 
@@ -16,6 +16,18 @@ export function nodeKey(input: MessageInitShape<typeof GetNodeRequestSchema>): Q
 
 export function getNodeOptions(transport: Transport, input: MessageInitShape<typeof GetNodeRequestSchema>) {
   return createQueryOptions(GraphService.method.getNode, input, { transport });
+}
+
+export function listNodesKey(input: MessageInitShape<typeof ListNodesRequestSchema>): QueryKey {
+  return createConnectQueryKey({
+    schema: GraphService.method.listNodes,
+    input,
+    cardinality: "finite",
+  });
+}
+
+export function listNodesOptions(transport: Transport, input: MessageInitShape<typeof ListNodesRequestSchema>) {
+  return createQueryOptions(GraphService.method.listNodes, input, { transport });
 }
 
 export function projectKey(input: MessageInitShape<typeof GetProjectRequestSchema>): QueryKey {

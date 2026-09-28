@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# A real command, not a scripted harness event: it emits a line, sleeps, and
+# emits a second line, so the settle step's Logs stream is genuinely live
+# and slowly-growing for as long as the sleep runs. This is what
+# step-page.spec.ts's "a mill serve restart mid-attempt" test interrupts —
+# the scripted skill harness (implement/commit) has no delay primitive at
+# all and a whole scripted attempt seals in ~1-2s regardless of event count
+# (confirmed by scaling the fixture 5x with no measurable difference), too
+# fast for a restart to ever land mid-stream, but a check step's command is
+# real, and mill writes its check_started/check_output activity as the
+# command actually runs (mill internal/run/execute.go's checkSink).
+#
+# mill's ListRuns defaults to terminal statuses only (done/failed/abandoned),
+# so a caller has to ask for RUN_STATUS_RUNNING explicitly to land on a run
+# while a step is still executing (lib/run.ts's startRun takes an optional
+# statuses argument for exactly this; step-page.spec.ts's still-open-attempt
+# scenarios pass it). This sleep is what keeps that window open long enough
+# for a real test to navigate in and observe it: 12s is comfortably longer
+# than the navigation/click-in overhead a test takes to reach this step's
+# page after startRun returns.
+set -euo pipefail
+
+echo "settling: first line"
+sleep 12
+echo "settling: second line"

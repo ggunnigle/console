@@ -3,7 +3,7 @@
 // thicket for the thread on open and shows it. Two threads are seeded to
 // show the two shapes: one that reached a decision and acted, one that
 // stopped short and waits for the person to come back.
-import { ago } from "./synth";
+import { ago } from "./build";
 
 export type Turn =
   | { role: "person" | "agent"; text: string; at: number }

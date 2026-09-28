@@ -8,11 +8,18 @@ import {
   type GetWorkflowRequestSchema,
   type ListRunsRequestSchema,
   type ListWorkflowsRequestSchema,
+  type StatusRequestSchema,
 } from "@/gen/mill/v1/store_pb";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
 
 // A run that will not change again.
 export const TERMINAL = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABANDONED]);
+
+// The runs index's own default: everything but DONE/ABANDONED, which are
+// /runs/history's (docs/domain-model.md §Addresses). FAILED is included
+// even though it's in TERMINAL above — a failed run can still need a
+// person (§Attention) even though the run record itself won't change again.
+export const DEFAULT_STATUSES = [RunStatus.SELECTING, RunStatus.RUNNING, RunStatus.WAITING, RunStatus.PARKED, RunStatus.FAILED];
 
 // Key builders never carry a transport: createConnectQueryKey only adds a
 // transport component when one is passed in, and these are used as
@@ -79,8 +86,8 @@ export function endedRunsKey(): QueryKey {
   return createConnectQueryKey({ schema: StoreService.method.listRuns, cardinality: "finite" });
 }
 
-export function statusOptions(transport: Transport) {
-  return createQueryOptions(StoreService.method.status, {}, { transport });
+export function statusOptions(transport: Transport, input: MessageInitShape<typeof StatusRequestSchema> = {}) {
+  return createQueryOptions(StoreService.method.status, input, { transport });
 }
 
 export function inspectOptions(transport: Transport, id: string) {

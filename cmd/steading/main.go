@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/ivy/steading/internal/server"
+	"github.com/ivy/steading/internal/version"
 	dist "github.com/ivy/steading/web"
 )
 
@@ -32,6 +33,11 @@ func main() {
 // 127.0.0.1:0 and ctx to stop the server deterministically rather than by
 // signal.
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer, onListen func(addr string)) int {
+	if len(args) > 0 && args[0] == "version" {
+		_, _ = fmt.Fprintf(stdout, "steading version %s\n", version.Version())
+		return 0
+	}
+
 	cfg, err := parseFlags(args, stderr)
 	if err != nil {
 		if err == flag.ErrHelp {
