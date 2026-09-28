@@ -67,14 +67,18 @@ var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 		return strings.Split(strings.TrimSpace(string(out)), "\n")
 	}
 
-	// payload returns the contents of one path the rpm installs.
+	// payload returns the contents of one path the rpm installs. Both
+	// commands' stderr goes to GinkgoWriter, so a failure here names which
+	// of the two failed and why instead of an opaque exit status.
 	payload := func(rpm, path string) []byte {
 		GinkgoHelper()
 		toCpio := exec.Command("rpm2cpio", rpm)
+		toCpio.Stderr = GinkgoWriter
 		archive, err := toCpio.StdoutPipe()
 		Expect(err).NotTo(HaveOccurred())
 		extract := exec.Command("cpio", "-i", "--to-stdout", "."+path)
 		extract.Stdin = archive
+		extract.Stderr = GinkgoWriter
 		var out bytes.Buffer
 		extract.Stdout = &out
 		Expect(toCpio.Start()).To(Succeed())
