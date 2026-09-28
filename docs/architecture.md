@@ -108,6 +108,8 @@ The console works with either service down, showing the other and saying which i
 
 Tailnet: a user unit under the operator's account, beside `mill.service`, holding a tsnet state directory and an auth key from the same secrets source. Laptop: a launchd agent or a systemd user unit starting the binary in local mode, later the Electron app doing the same.
 
+`make package` builds an rpm carrying `contrib/systemd/steading.service`, a system unit that runs the binary in local mode as `ExecStart=/usr/bin/steading --mode local --listen 127.0.0.1:8080 --mill-socket /run/mill/mill.sock --skift-socket /run/skift/skift.sock`, under the `steading` system account the package's `sysusers.d` fragment creates. A deployment that wants steading to act as the operator overrides that account with a `User=`/`Group=` drop-in, since the unit owns no directory of its own at install time.
+
 ## Testing
 
 ```

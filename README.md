@@ -33,6 +33,16 @@ make build   # builds web/dist, then ./steading, which embeds it
 make check   # build, lint, test, and the browser suite: go, web, and e2e
 ```
 
+`make version` prints what `steading version` will report: the tag on a
+clean tagged checkout, and otherwise the nearest tag carrying a development
+marker such as `+dev.3.1a2b3c4.dirty`.
+
+`make package PACKAGE_ARCHES=<arches> DESTDIR=<dir>` cross-compiles
+`steading` for each of `PACKAGE_ARCHES` (default `arm64 amd64`) and builds
+an rpm per architecture into `DESTDIR` (default `dist`). Each package
+carries the binary, `contrib/systemd/steading.service`, and the
+`packaging/sysusers.d/` fragment that creates the `steading` system user.
+
 `make check` and `make e2e` also assume `podman` on `PATH` — not a mise-pinned
 tool. `skift` and `mill` are PATH-first too, at the commits pinned in
 [web/e2e/versions.json](web/e2e/versions.json) (each with the version string that commit stamps): if a matching pair isn't
