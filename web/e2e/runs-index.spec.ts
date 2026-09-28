@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { State } from "./global-setup";
-import { stopByPid } from "./services";
+import { stopByPid, waitForSocket } from "./services";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
@@ -142,6 +142,23 @@ function currentSkiftPid(): number {
   return pids[0];
 }
 
+// ensureSkiftAlive restarts skift if nothing is listening on its socket:
+// run-page.spec.ts's "when dagger goes unreachable" block runs first,
+// alphabetically, stops the original skift, and its own afterAll stops the
+// replacement it spawned too, leaving none running for the file that
+// follows. createNode below calls the skift CLI directly, with no retry of
+// its own, so this has to be resolved before beforeAll's first call.
+async function ensureSkiftAlive(): Promise<void> {
+  try {
+    currentSkiftPid();
+    return;
+  } catch {
+    // no matching process — fall through and restart it
+  }
+  spawn("skift", ["serve", "--socket", state.skiftSocket, "--database-url", state.skiftDatabaseURL], { stdio: ["ignore", "pipe", "pipe"] });
+  await waitForSocket(state.skiftSocket, 15000);
+}
+
 // Three fresh nodes, each driven to gated WAITING before any test in this
 // file runs — a shared fixture for Scenario 2 and everything that reads
 // its data afterward (filters, the table view, the popover, the phone
@@ -152,7 +169,8 @@ function currentSkiftPid(): number {
 // `gated.length`; they still confirm all three of this fixture's own rows
 // are among them.
 const gated: string[] = [];
-test.beforeAll(() => {
+test.beforeAll(async () => {
+  await ensureSkiftAlive();
   for (let i = 0; i < 3; i++) {
     const nodeRef = createNode(`runs-index Scenario 2 fixture ${i + 1}`, "Proves grouping, the chip count, and per-row gate resolution over three real gated runs; steading#15.");
     gated.push(nodeRef);
