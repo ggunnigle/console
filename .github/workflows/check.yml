@@ -67,5 +67,9 @@ jobs:
           git config --global url."https://x-access-token:${STEADING_AI_READ_TOKEN}@github.com/steading-ai/".insteadOf "https://github.com/steading-ai/"
           echo "GOPRIVATE=github.com/steading-ai" >> "$GITHUB_ENV"
 
-      - name: make check
-        run: make check
+      # One invocation, so web-dist (check's build prerequisite and
+      # package's) is built once rather than twice in the same job.
+      - name: make check package
+        run: |
+          make check package PACKAGE_ARCHES=arm64 DESTDIR="$RUNNER_TEMP/pkg"
+          test -n "$(ls "$RUNNER_TEMP"/pkg/*.rpm 2>/dev/null)"
