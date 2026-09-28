@@ -67,24 +67,28 @@ var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 		return strings.Split(strings.TrimSpace(string(out)), "\n")
 	}
 
-	// payload returns the contents of one path the rpm installs. Both
-	// commands' stderr goes to GinkgoWriter, so a failure here names which
-	// of the two failed and why instead of an opaque exit status.
+	// payload returns the contents of one path the rpm installs. rpm2cpio
+	// on rpm 4.18 (Ubuntu's) exits 1 after writing the whole archive, so
+	// only cpio's exit status is checked; its entry names are absolute
+	// there and ./-relative under rpm 6 (Fedora's), so the pattern matches
+	// either form. Both commands' stderr goes to GinkgoWriter, so a
+	// genuine failure names which tool failed and why.
 	payload := func(rpm, path string) []byte {
 		GinkgoHelper()
 		toCpio := exec.Command("rpm2cpio", rpm)
 		toCpio.Stderr = GinkgoWriter
 		archive, err := toCpio.StdoutPipe()
 		Expect(err).NotTo(HaveOccurred())
-		extract := exec.Command("cpio", "-i", "--to-stdout", "."+path)
+		extract := exec.Command("cpio", "-i", "--to-stdout", "*"+path)
 		extract.Stdin = archive
 		extract.Stderr = GinkgoWriter
 		var out bytes.Buffer
 		extract.Stdout = &out
 		Expect(toCpio.Start()).To(Succeed())
 		Expect(extract.Start()).To(Succeed())
-		Expect(toCpio.Wait()).To(Succeed())
+		_ = toCpio.Wait()
 		Expect(extract.Wait()).To(Succeed())
+		Expect(out.Bytes()).NotTo(BeEmpty(), "cpio matched no entry for "+path)
 		return out.Bytes()
 	}
 
