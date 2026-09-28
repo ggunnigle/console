@@ -1,6 +1,7 @@
 package steading_test
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,8 +14,7 @@ import (
 
 // The package is what a host installs with no checkout and no build tools,
 // so what it carries is the contract: the binary alone, its unit, and its
-// account fragment. bsdtar reads an rpm's payload on any host, so no rpm
-// toolchain is needed to check one.
+// account fragment. rpm and rpm2cpio read one without installing it.
 var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 	var dir, rpm, version string
 	var before []string
@@ -54,9 +54,26 @@ var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 	// list is every path the rpm installs.
 	list := func(rpm string) []string {
 		GinkgoHelper()
-		out, err := exec.Command("bsdtar", "-tf", rpm).Output()
+		out, err := exec.Command("rpm", "-qpl", rpm).Output()
 		Expect(err).NotTo(HaveOccurred())
 		return strings.Split(strings.TrimSpace(string(out)), "\n")
+	}
+
+	// payload returns the contents of one path the rpm installs.
+	payload := func(rpm, path string) []byte {
+		GinkgoHelper()
+		toCpio := exec.Command("rpm2cpio", rpm)
+		archive, err := toCpio.StdoutPipe()
+		Expect(err).NotTo(HaveOccurred())
+		extract := exec.Command("cpio", "-i", "--to-stdout", "."+path)
+		extract.Stdin = archive
+		var out bytes.Buffer
+		extract.Stdout = &out
+		Expect(toCpio.Start()).To(Succeed())
+		Expect(extract.Start()).To(Succeed())
+		Expect(toCpio.Wait()).To(Succeed())
+		Expect(extract.Wait()).To(Succeed())
+		return out.Bytes()
 	}
 
 	It("carries exactly the binary, the unit, and the account fragment — nothing under /etc", func() {
@@ -73,10 +90,8 @@ var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 	})
 
 	It("packages a binary whose linked version matches make version", func() {
-		payload, err := exec.Command("bsdtar", "-xOf", rpm, "/usr/bin/steading").Output()
-		Expect(err).NotTo(HaveOccurred())
 		bin := filepath.Join(dir, "steading-from-rpm")
-		Expect(os.WriteFile(bin, payload, 0o755)).To(Succeed())
+		Expect(os.WriteFile(bin, payload(rpm, "/usr/bin/steading"), 0o755)).To(Succeed())
 
 		session, err := gexec.Start(exec.Command(bin, "version"), GinkgoWriter, GinkgoWriter)
 		Expect(err).NotTo(HaveOccurred())
