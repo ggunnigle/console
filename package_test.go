@@ -5,12 +5,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/gexec"
 )
+
+// rpmArch is nfpm's rpm-arch name for the host's own GOARCH: the only
+// architecture a runner can build without a cross toolchain, so it is the
+// one this suite packages and inspects. steading's actual guest (arm64) is
+// covered separately, by the workflow's own package step.
+var rpmArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}[runtime.GOARCH]
 
 // The package is what a host installs with no checkout and no build tools,
 // so what it carries is the contract: the binary alone, its unit, and its
@@ -41,13 +48,14 @@ var _ = Describe("The package", Label("unit", "slow"), Ordered, func() {
 		Expect(versionSession).To(gexec.Exit(0))
 		version = strings.TrimSpace(string(versionSession.Out.Contents()))
 
-		By("when make package PACKAGE_ARCHES=arm64 runs")
-		Expect(makeTarget(dir, "package", "PACKAGE_ARCHES=arm64")).To(gexec.Exit(0))
+		arch := runtime.GOARCH
+		By("when make package PACKAGE_ARCHES=" + arch + " runs")
+		Expect(makeTarget(dir, "package", "PACKAGE_ARCHES="+arch)).To(gexec.Exit(0))
 
-		By("then dist/ holds exactly one arm64 rpm")
-		matches, err := filepath.Glob(filepath.Join(dir, "dist", "steading-*.aarch64.rpm"))
+		By("then dist/ holds exactly one " + arch + " rpm")
+		matches, err := filepath.Glob(filepath.Join(dir, "dist", "steading-*."+rpmArch+".rpm"))
 		Expect(err).NotTo(HaveOccurred())
-		Expect(matches).To(HaveLen(1), "one arm64 rpm")
+		Expect(matches).To(HaveLen(1), "one "+arch+" rpm")
 		rpm = matches[0]
 	})
 
