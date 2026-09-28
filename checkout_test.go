@@ -62,13 +62,22 @@ func makeTarget(dir, target string, args ...string) *gexec.Session {
 // GIT_* variables, and every git command a scratch-checkout subprocess runs
 // — directly, or indirectly through a make target — would otherwise act on
 // the real repository regardless of the subprocess's own working directory.
+// make also exports a variable set on its own command line to every child
+// process, so a make target run against the scratch checkout would
+// otherwise inherit this suite's own DESTDIR or PACKAGE_ARCHES and write
+// its package outside the checkout it was asked to build.
 func scratchEnv(extra ...string) []string {
+	drop := []string{"GIT_", "MAKEFLAGS=", "DESTDIR=", "PACKAGE_ARCHES="}
 	env := os.Environ()
 	clean := make([]string, 0, len(env)+len(extra))
+next:
 	for _, kv := range env {
-		if !strings.HasPrefix(kv, "GIT_") {
-			clean = append(clean, kv)
+		for _, prefix := range drop {
+			if strings.HasPrefix(kv, prefix) {
+				continue next
+			}
 		}
+		clean = append(clean, kv)
 	}
 	return append(clean, extra...)
 }
