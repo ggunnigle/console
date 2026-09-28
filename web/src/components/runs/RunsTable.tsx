@@ -1,17 +1,15 @@
 import { Fragment } from "react";
-import type { ConsoleRun } from "@/domain/run";
 import { fmtDuration } from "@/domain/rounds";
 import { useUnit } from "@/components/ui/unit";
 import { needLabel, needOrder } from "@/domain/explain";
 import { StepStrip } from "./StepStrip";
-import { NodeRef, StatusBadge, Where, Waiting, Meta, elapsed, explained } from "./shared";
+import { NodeRef, StatusBadge, Where, Waiting, Meta, elapsed, type Card } from "./shared";
 import { cn } from "@/components/ui/cn";
 
 // A. The honest table: `mill status` with the fact behind each status.
 // One row per run; the row carries the strip, the step, and the sentence.
-export function RunsTable({ runs, grouped }: { runs: ConsoleRun[]; grouped: boolean }) {
+export function RunsTable({ cards: rows, grouped }: { cards: Card[]; grouped: boolean }) {
   const u = useUnit();
-  const rows = runs.map((run) => ({ run, e: explained(run) }));
   const groups = grouped
     ? needOrder.map((need) => ({ need, rows: rows.filter((r) => r.e.need === need) })).filter((g) => g.rows.length)
     : [{ need: undefined, rows }];

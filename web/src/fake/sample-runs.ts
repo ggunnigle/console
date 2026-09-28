@@ -6,14 +6,16 @@ import { RunStatus, ParkedReason, StepRunStatus, VerdictDecision, FindingSeverit
 import { ExitReason } from "@/gen/harness/v1/harness_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { run as runPage } from "./scripted-run";
-import { ago, build, mk } from "./synth";
 import {
+  ago,
   artifactEvidence,
+  build,
   commitEvidence,
   exit,
   exitEvidence,
   finding,
   gateEvidence,
+  mk,
   statusEvidence,
   urlEvidence,
   verdictEvidence,

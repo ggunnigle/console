@@ -27,6 +27,8 @@ export function WorkerLanes({ runs }: { runs: ConsoleRun[] }) {
           <div className="flex flex-col gap-2 p-2">
             {l.runs.length === 0 && <p className="px-1 py-3 text-center text-xs text-faint">nothing claimed</p>}
             {l.runs.map((run) => {
+              // This lane only ever holds RUNNING/SELECTING runs, so
+              // explained()'s FAILED-only summaries/nodeOpen defaults apply.
               const e = explained(run);
               return (
                 <article key={run.run.id} className={cn("rounded-md border border-border bg-bg p-2.5", e.need === "stalled" && "border-bad/50", e.need === "person" && "border-wait/40")}>

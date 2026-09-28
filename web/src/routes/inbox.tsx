@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
 import { buildInbox } from "@/domain/attention";
-import { fleet } from "@/fake/fleet";
+import { fleet } from "@/fake/sample-runs";
 import { gates, holds, findings, lostSandbox } from "@/fake/attention";
 import { Inbox } from "@/components/inbox/Inbox";
 

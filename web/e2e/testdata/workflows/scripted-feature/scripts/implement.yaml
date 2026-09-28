@@ -62,6 +62,10 @@
           Written by the scripted harness's implement turn, round 1.
   terminal:
     final_message: wrote notes/scripted-fixture.md
+    # Holds this step run's latest attempt at `running` for a real window,
+    # so an e2e assertion can observe it live instead of racing a turn that
+    # would otherwise close in a couple hundred ms (runs-index.spec.ts AC1).
+    after: 8s
 
 # 5. simplify: a scripted transcript, no dispatch.
 - events:

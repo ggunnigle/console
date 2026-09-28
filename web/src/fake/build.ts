@@ -1,11 +1,13 @@
 // Shared ADR-003-compliant constructors for the fake fixtures: every one of
 // these wraps `create(XSchema, {...})` over a real generated message rather
 // than restating its fields in a hand-rolled type. The fixtures in this
-// directory (run.ts, synth.ts, activity.ts, fleet.ts, history.ts,
+// directory (run.ts, activity.ts, sample-runs.ts, history.ts,
 // attention.ts) compose these instead of building object literals shaped
 // after mill.v1/skift.v1/harness.v1 messages directly.
 import { create } from "@bufbuild/protobuf";
 import { fromMs } from "@/domain/time";
+import { harnessChoice } from "@/domain/step";
+import type { ConsoleRun } from "@/domain/run";
 import {
   type Evidence,
   EvidenceSchema,
@@ -23,7 +25,7 @@ import {
   StepRunSchema,
   type StepRunDetail,
   StepRunDetailSchema,
-  type StepKind,
+  StepKind,
   type StepRunStatus,
   type Verdict,
   VerdictSchema,
@@ -33,6 +35,10 @@ import {
   WorkflowSchema,
   Scope,
   OnFailureKind,
+  RunSchema,
+  RunStatus,
+  ParkedReason,
+  Tier,
 } from "@/gen/mill/v1/mill_pb";
 import {
   type ProcessExit,
@@ -50,6 +56,7 @@ import {
   Priority,
   AssigneeKind,
 } from "@/gen/skift/v1/skift_pb";
+import { feature, NOW, PROJECT, PROJECT_ID } from "./scripted-run";
 
 // --- harness.v1.ProcessExit -------------------------------------------------
 
@@ -308,3 +315,82 @@ export const project = (o: ProjectInput): Project =>
     nodeCounter: BigInt(o.nodeCounter ?? 0),
     vcsUrl: o.vcsUrl ?? "",
   });
+
+// --- fixture composition: a step run row is [step, attempt, status,
+// startedAgo, endedAgo?, extra?] in minutes before NOW ---------------------
+
+export const ago = (min: number) => NOW - min * 60_000;
+
+export type Row = [string, number, StepRunStatus, number, number | undefined, Partial<AttemptInput>?];
+
+export function build(runId: string, rows: Row[], wf: Workflow = feature, scale = 1): StepRunDetail[] {
+  return rows.map(([stepName, attemptNum, status, start, end, extra], i) => {
+    const ws = wf.steps.find((w) => w.name === stepName)!;
+    const model = harnessChoice(ws).model === "opus" ? opusTotals : sonnetTotals;
+    const totals =
+      ws.kind === StepKind.SKILL
+        ? model(Math.round((12_000 + i * 900) * scale), Math.round((2_000 + i * 300) * scale), Math.round(i * 8_000 * scale))
+        : [];
+    return attempt({
+      id: `${runId.slice(-4)}-${String(i + 1).padStart(2, "0")}`,
+      runId,
+      stepName,
+      attempt: attemptNum,
+      kind: ws.kind,
+      status,
+      startedAtMs: ago(start),
+      endedAtMs: end === undefined ? undefined : ago(end),
+      sessionId: ws.session ? `${runId.slice(-4)}-${ws.session}` : undefined,
+      sessionName: ws.session || undefined,
+      totals,
+      ...extra,
+    });
+  });
+}
+
+export interface MkInput {
+  id: string;
+  nodeRef: string;
+  nodeNumber: number;
+  nodeTitle: string;
+  generation?: number;
+  status: RunStatus;
+  parkedReason?: ParkedReason;
+  gateNodeId?: string;
+  workerRef?: string;
+  branch?: string;
+  tier?: Tier;
+  workflow?: Workflow;
+  createdAtMs: number;
+  endedAtMs?: number;
+  stepRuns: StepRunDetail[];
+}
+
+export function mk(o: MkInput): ConsoleRun {
+  const nodeId = `01M2Z6NODE00000000000000${String(o.nodeNumber).padStart(2, "0")}`;
+  const wf = o.workflow ?? feature;
+  const n = node({
+    id: nodeId,
+    number: o.nodeNumber,
+    projectId: PROJECT_ID,
+    title: o.nodeTitle,
+    reference: o.nodeRef,
+    createdAtMs: o.createdAtMs,
+  });
+  const r = create(RunSchema, {
+    id: o.id,
+    nodeId,
+    nodeRef: o.nodeRef,
+    generation: BigInt(o.generation ?? 1),
+    workflowId: wf.id,
+    status: o.status,
+    parkedReason: o.parkedReason ?? ParkedReason.UNSPECIFIED,
+    gateNodeId: o.gateNodeId ?? "",
+    workerRef: o.workerRef ?? "",
+    branch: o.branch ?? "",
+    tier: o.tier ?? Tier.FEATURE,
+    createdAt: fromMs(o.createdAtMs),
+    endedAt: o.endedAtMs !== undefined ? fromMs(o.endedAtMs) : undefined,
+  });
+  return { run: r, node: n, project: PROJECT, workflow: wf, stepRuns: o.stepRuns };
+}

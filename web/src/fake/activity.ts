@@ -35,7 +35,7 @@ import { fromMs } from "@/domain/time";
 import { harnessChoice } from "@/domain/step";
 import { exit } from "./build";
 import { run } from "./scripted-run";
-import { runs as everyRun } from "./fleet";
+import { runs as everyRun } from "./sample-runs";
 
 export type { Activity };
 
