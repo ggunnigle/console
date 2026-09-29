@@ -313,6 +313,11 @@ test.describe("Scenario 1: a run moves from 'moving' to 'needs a person' live", 
     const nodeRef = createNode("runs-index Scenario 1 fixture", "Proves the live moving-to-needs-a-person transition; steading#15.");
 
     await page.goto(`${state.baseURL}/runs/`);
+    // The route's own Status query and the sidebar's share one query key, so
+    // waiting for the list to paint its first card also means the badge has
+    // moved past its pre-resolution 0 — otherwise `before` can be read from
+    // the badge before Status resolves (steading#48).
+    await expect(page.locator("article").first()).toBeVisible();
     const before = await sidebarRunsCount(page);
 
     // plan-approval comes before implement, so this run is never on
