@@ -7,15 +7,17 @@
 // @generated from file mill/v1/worker.proto (package mill.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Duration, Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_duration, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file mill/v1/worker.proto.
  */
 export const file_mill_v1_worker: GenFile = /*@__PURE__*/
-  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggEKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0IikKC1Byb2JlUmVzdWx0EgoKAm9rGAEgASgIEg4KBnJlYXNvbhgCIAEoCSIPCg1DbGFpbXNSZXF1ZXN0IkAKDkNsYWltc1Jlc3BvbnNlEgwKBGhvc3QYASABKAkSEAoIcHJvamVjdHMYAiADKAkSDgoGbGFiZWxzGAMgAygJMoIBCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2USOQoGQ2xhaW1zEhYubWlsbC52MS5DbGFpbXNSZXF1ZXN0GhcubWlsbC52MS5DbGFpbXNSZXNwb25zZUIoWiZnaXRodWIuY29tL2l2eS9taWxsL2dlbi9taWxsL3YxO21pbGx2MWIGcHJvdG8z");
+  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggIKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0EiMKBXN0YXRlGAQgASgOMhQubWlsbC52MS5Xb3JrZXJTdGF0ZRInCglpbl9mbGlnaHQYBSADKAsyFC5taWxsLnYxLkluRmxpZ2h0UnVuEjAKD3Vwc3RyZWFtX291dGFnZRgGIAEoCzIXLm1pbGwudjEuVXBzdHJlYW1PdXRhZ2UiaQoOVXBzdHJlYW1PdXRhZ2USKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCHJlc2V0X2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2CgtJbkZsaWdodFJ1bhIOCgZydW5faWQYASABKAkSEAoIbm9kZV9yZWYYAiABKAkSFAoMY3VycmVudF9zdGVwGAMgASgJEi8KDHRpbWVfaW5fc3RlcBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiIpCgtQcm9iZVJlc3VsdBIKCgJvaxgBIAEoCBIOCgZyZWFzb24YAiABKAkiDwoNQ2xhaW1zUmVxdWVzdCJACg5DbGFpbXNSZXNwb25zZRIMCgRob3N0GAEgASgJEhAKCHByb2plY3RzGAIgAygJEg4KBmxhYmVscxgDIAMoCSIOCgxEcmFpblJlcXVlc3QiDwoNRHJhaW5SZXNwb25zZSqeAQoLV29ya2VyU3RhdGUSHAoYV09SS0VSX1NUQVRFX1VOU1BFQ0lGSUVEEAASGQoVV09SS0VSX1NUQVRFX0NMQUlNSU5HEAESGQoVV09SS0VSX1NUQVRFX0RSQUlOSU5HEAISFQoRV09SS0VSX1NUQVRFX0lETEUQAxIkCiBXT1JLRVJfU1RBVEVfV0FJVElOR19PTl9VUFNUUkVBTRAEMroBCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2USOQoGQ2xhaW1zEhYubWlsbC52MS5DbGFpbXNSZXF1ZXN0GhcubWlsbC52MS5DbGFpbXNSZXNwb25zZRI2CgVEcmFpbhIVLm1pbGwudjEuRHJhaW5SZXF1ZXN0GhYubWlsbC52MS5EcmFpblJlc3BvbnNlQjBaLmdpdGh1Yi5jb20vc3RlYWRpbmctYWkvbWlsbC9nZW4vbWlsbC92MTttaWxsdjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * ProbeRequest asks the worker to run its own local-only probes. It takes
@@ -64,6 +66,29 @@ export type ProbeResponse = Message<"mill.v1.ProbeResponse"> & {
    * @generated from field: mill.v1.ProbeResult forge = 3;
    */
   forge?: ProbeResult | undefined;
+
+  /**
+   * The worker's own claim/drain state.
+   *
+   * @generated from field: mill.v1.WorkerState state = 4;
+   */
+  state: WorkerState;
+
+  /**
+   * The runs this worker is driving right now. Non-empty only while state is
+   * draining or claiming; empty once idle.
+   *
+   * @generated from field: repeated mill.v1.InFlightRun in_flight = 5;
+   */
+  inFlight: InFlightRun[];
+
+  /**
+   * The upstream outage the worker is waiting out, present only while state
+   * is WORKER_STATE_WAITING_ON_UPSTREAM.
+   *
+   * @generated from field: mill.v1.UpstreamOutage upstream_outage = 6;
+   */
+  upstreamOutage?: UpstreamOutage | undefined;
 };
 
 /**
@@ -72,6 +97,77 @@ export type ProbeResponse = Message<"mill.v1.ProbeResponse"> & {
  */
 export const ProbeResponseSchema: GenMessage<ProbeResponse> = /*@__PURE__*/
   messageDesc(file_mill_v1_worker, 1);
+
+/**
+ * UpstreamOutage is the upstream refusal a worker is waiting out.
+ *
+ * @generated from message mill.v1.UpstreamOutage
+ */
+export type UpstreamOutage = Message<"mill.v1.UpstreamOutage"> & {
+  /**
+   * When the worker first observed the refusal.
+   *
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp | undefined;
+
+  /**
+   * When the upstream itself said it would answer again, or unset when it
+   * named none.
+   *
+   * @generated from field: google.protobuf.Timestamp reset_at = 2;
+   */
+  resetAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message mill.v1.UpstreamOutage.
+ * Use `create(UpstreamOutageSchema)` to create a new message.
+ */
+export const UpstreamOutageSchema: GenMessage<UpstreamOutage> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 2);
+
+/**
+ * InFlightRun is one run a worker is driving right now, as Probe reports it.
+ *
+ * @generated from message mill.v1.InFlightRun
+ */
+export type InFlightRun = Message<"mill.v1.InFlightRun"> & {
+  /**
+   * The run's id.
+   *
+   * @generated from field: string run_id = 1;
+   */
+  runId: string;
+
+  /**
+   * The node it drives.
+   *
+   * @generated from field: string node_ref = 2;
+   */
+  nodeRef: string;
+
+  /**
+   * The step currently running.
+   *
+   * @generated from field: string current_step = 3;
+   */
+  currentStep: string;
+
+  /**
+   * How long the current step has been running.
+   *
+   * @generated from field: google.protobuf.Duration time_in_step = 4;
+   */
+  timeInStep?: Duration | undefined;
+};
+
+/**
+ * Describes the message mill.v1.InFlightRun.
+ * Use `create(InFlightRunSchema)` to create a new message.
+ */
+export const InFlightRunSchema: GenMessage<InFlightRun> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 3);
 
 /**
  * ProbeResult is one probe's answer.
@@ -99,7 +195,7 @@ export type ProbeResult = Message<"mill.v1.ProbeResult"> & {
  * Use `create(ProbeResultSchema)` to create a new message.
  */
 export const ProbeResultSchema: GenMessage<ProbeResult> = /*@__PURE__*/
-  messageDesc(file_mill_v1_worker, 2);
+  messageDesc(file_mill_v1_worker, 4);
 
 /**
  * ClaimsRequest asks the worker what it claims from. It takes nothing: the
@@ -118,7 +214,7 @@ export type ClaimsRequest = Message<"mill.v1.ClaimsRequest"> & {
  * Use `create(ClaimsRequestSchema)` to create a new message.
  */
 export const ClaimsRequestSchema: GenMessage<ClaimsRequest> = /*@__PURE__*/
-  messageDesc(file_mill_v1_worker, 3);
+  messageDesc(file_mill_v1_worker, 5);
 
 /**
  * ClaimsResponse carries the worker's already-resolved claim filter and the
@@ -136,7 +232,7 @@ export type ClaimsResponse = Message<"mill.v1.ClaimsResponse"> & {
   host: string;
 
   /**
-   * The dagger projects the worker claims from; empty means every project
+   * The skift projects the worker claims from; empty means every project
    * its principal may read.
    *
    * @generated from field: repeated string projects = 2;
@@ -156,7 +252,96 @@ export type ClaimsResponse = Message<"mill.v1.ClaimsResponse"> & {
  * Use `create(ClaimsResponseSchema)` to create a new message.
  */
 export const ClaimsResponseSchema: GenMessage<ClaimsResponse> = /*@__PURE__*/
-  messageDesc(file_mill_v1_worker, 4);
+  messageDesc(file_mill_v1_worker, 6);
+
+/**
+ * DrainRequest asks the worker to drain. It takes nothing: the worker drains
+ * itself, not a configuration the caller names.
+ *
+ * Reserved: the worker drains itself, not a configuration the caller
+ * names.
+ *
+ * @generated from message mill.v1.DrainRequest
+ */
+export type DrainRequest = Message<"mill.v1.DrainRequest"> & {
+};
+
+/**
+ * Describes the message mill.v1.DrainRequest.
+ * Use `create(DrainRequestSchema)` to create a new message.
+ */
+export const DrainRequestSchema: GenMessage<DrainRequest> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 7);
+
+/**
+ * DrainResponse is empty: Drain is fire-and-forget, and the caller polls
+ * Probe to learn when the worker has actually gone idle.
+ *
+ * @generated from message mill.v1.DrainResponse
+ */
+export type DrainResponse = Message<"mill.v1.DrainResponse"> & {
+};
+
+/**
+ * Describes the message mill.v1.DrainResponse.
+ * Use `create(DrainResponseSchema)` to create a new message.
+ */
+export const DrainResponseSchema: GenMessage<DrainResponse> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 8);
+
+/**
+ * WorkerState is a worker's own claim/drain state, as `mill status` and
+ * `mill drain --wait` read it from Probe.
+ *
+ * @generated from enum mill.v1.WorkerState
+ */
+export enum WorkerState {
+  /**
+   * WORKER_STATE_UNSPECIFIED is the zero value and carries no meaning.
+   *
+   * @generated from enum value: WORKER_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * WORKER_STATE_CLAIMING means the worker asks skift for work as its runs
+   * in flight finish.
+   *
+   * @generated from enum value: WORKER_STATE_CLAIMING = 1;
+   */
+  CLAIMING = 1,
+
+  /**
+   * WORKER_STATE_DRAINING means the worker has stopped claiming and is
+   * waiting for its runs in flight to reach a boundary.
+   *
+   * @generated from enum value: WORKER_STATE_DRAINING = 2;
+   */
+  DRAINING = 2,
+
+  /**
+   * WORKER_STATE_IDLE means a drain has finished: no runs in flight, and
+   * none will be claimed.
+   *
+   * @generated from enum value: WORKER_STATE_IDLE = 3;
+   */
+  IDLE = 3,
+
+  /**
+   * WORKER_STATE_WAITING_ON_UPSTREAM means the worker has observed the
+   * model's upstream refusing every request and has stopped claiming until
+   * a probe shows it answering again.
+   *
+   * @generated from enum value: WORKER_STATE_WAITING_ON_UPSTREAM = 4;
+   */
+  WAITING_ON_UPSTREAM = 4,
+}
+
+/**
+ * Describes the enum mill.v1.WorkerState.
+ */
+export const WorkerStateSchema: GenEnum<WorkerState> = /*@__PURE__*/
+  enumDesc(file_mill_v1_worker, 0);
 
 /**
  * WorkerService is the worker's own door, mounted only in a process
@@ -197,6 +382,19 @@ export const WorkerService: GenService<{
     methodKind: "unary";
     input: typeof ClaimsRequestSchema;
     output: typeof ClaimsResponseSchema;
+  },
+  /**
+   * Drain asks the worker to stop claiming and let every run in flight
+   * release at its next step boundary, the same request a SIGTERM makes
+   * locally. It returns at once; the caller polls Probe's state to learn
+   * when the worker has actually gone idle.
+   *
+   * @generated from rpc mill.v1.WorkerService.Drain
+   */
+  drain: {
+    methodKind: "unary";
+    input: typeof DrainRequestSchema;
+    output: typeof DrainResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mill_v1_worker, 0);
