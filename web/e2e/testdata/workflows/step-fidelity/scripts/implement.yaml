@@ -3,10 +3,11 @@
 # on scripted-logs's own generated script
 # (web/e2e/testdata/workflows/scripted-logs/scripts/implement.yaml), trimmed
 # to the single scenario AC4 needs: one intro line, one fs.write dispatch so
-# the commit step has something real to stage, and one tool_result deliberately
-# sized past mill's 300 KB (the acceptance criterion's own number, well past
-# the 64 KiB followed-stream cut point too) so a followed read truncates it
-# and an unfollowed one (loadEarlier/expand) returns it whole.
+# the commit step has something real to stage, and one tool_result
+# deliberately sized past mill's 300 KB (the acceptance criterion's own
+# number, well past the 64 KiB followed-stream cut point too) so a followed
+# read truncates it and an unfollowed one (loadEarlier/expand) returns it
+# whole.
 #
 # Generated once by a one-off script (not committed), the same way
 # scripted-logs's own fixture was (docs/plans/2026-09-26-steading-10.md step

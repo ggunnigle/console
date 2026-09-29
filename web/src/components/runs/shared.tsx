@@ -55,7 +55,7 @@ export const idle = (run: ConsoleRun) => {
 // run/node fields with no stepRuns array, and these two read nothing else.
 export function NodeRef({ run, className }: { run: { run: { id: string }; node: { reference: string } }; className?: string }) {
   return (
-    <Link to="/runs/$id" params={{ id: run.run.id }} className={cn("mono font-medium text-accent hover:underline", className)}>
+    <Link to="/runs/$id" params={{ id: run.run.id }} search={(prev) => prev} className={cn("mono font-medium text-accent hover:underline", className)}>
       {run.node.reference}
     </Link>
   );
@@ -114,7 +114,7 @@ export function Meta({ run, className, worker = true }: { run: ConsoleRun; class
   return (
     <span className={cn("mono flex flex-wrap items-center gap-x-3 text-[11px] text-muted", className)}>
       <span className="flex items-center gap-1" title="elapsed"><Clock className="size-3 text-faint" />{fmtDuration(elapsed(run))}</span>
-      <span className="flex items-center gap-1" title={u.unit === "usd" ? "dollars as mill reports them" : "tokens in+out"}><Coins className="size-3 text-faint" />{u.of(run.stepRuns)}</span>
+      <span className="flex items-center gap-1" title={u.hint(run.stepRuns) ?? (u.unit === "usd" ? "dollars as mill reports them" : "tokens in+out")}><Coins className="size-3 text-faint" />{u.of(run.stepRuns)}</span>
       {worker && run.run.workerRef && (
         <Link to="/workers/$ref" params={{ ref: run.run.workerRef }} className="flex items-center gap-1 hover:text-text"><Cpu className="size-3 text-faint" />{run.run.workerRef}</Link>
       )}

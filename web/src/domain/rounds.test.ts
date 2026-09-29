@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
-import { StepKind, StepRunSchema, StepRunDetailSchema, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { ModelTotalsSchema, StepKind, StepRunSchema, StepRunDetailSchema, StepRunStatus, type ModelTotals } from "@/gen/mill/v1/mill_pb";
 import { fromMs } from "./time";
-import { rounds, position } from "./rounds";
+import { rounds, position, tokens } from "./rounds";
 import { workload } from "./testdata/workload";
 
 const stepRunsOf = (runId: string) => workload.stepRunsByRun[runId] ?? [];
@@ -59,6 +59,14 @@ describe("rounds", () => {
     const stale = rs[0];
     expect(stale.live).toBe(false);
     expect(stale.steps.some((s) => s.stepRun?.status === StepRunStatus.RUNNING)).toBe(true);
+  });
+
+  it("tokens sums usd only over priced calls to a model, and flags it priced", () => {
+    const step = (m: ModelTotals) => create(StepRunDetailSchema, { totals: [m] });
+    const priced = create(ModelTotalsSchema, { model: "claude-opus-5", inputTokens: 100n, outputTokens: 20n, usd: 3, priced: true });
+    const unpriced = create(ModelTotalsSchema, { model: "claude-opus-5", inputTokens: 50n, outputTokens: 10n, priced: false });
+    const t = tokens([step(priced), step(unpriced)]);
+    expect(t["claude-opus-5"]).toEqual({ in: 150, out: 30, cache: 0, usd: 3, priced: true });
   });
 
   it("position colours the live round and falls back for steps it has not reached", () => {

@@ -1,8 +1,10 @@
 import type { CostBucket, RunSummary, Workflow } from "@/gen/mill/v1/mill_pb";
 import { fmtDuration, fmtTokens } from "@/domain/rounds";
-import { versionStats, type Finding, type VersionStats } from "@/domain/funnel";
+import { fmtUsd } from "@/domain/cost";
+import { versionStats, type Finding, type StepStats, type VersionStats } from "@/domain/funnel";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
+import { useUnit } from "@/components/ui/unit";
 
 interface FunnelProps {
   workflows: Workflow[];
@@ -17,8 +19,6 @@ interface FunnelProps {
 // workflow version, not the run. How many runs reached it, how many it
 // killed, how many it made retry, how many rounds its verdicts opened, and
 // what it cost — mill's Cost RPC, never re-derived from Inspect per run.
-// Cost is shown in tokens regardless of the page's unit (docs/domain-model.md:
-// no field for a real dollar figure is on the wire yet).
 export function Funnel({ workflows, findings, runs, byWorkflow, byStep }: FunnelProps) {
   const versions = versionStats(workflows, runs, byWorkflow, byStep);
   if (!versions.length) return <p className="py-8 text-center text-sm text-faint">nothing ended in this window</p>;
@@ -46,6 +46,7 @@ function Findings({ findings }: { findings: Finding[] }) {
 }
 
 function Versions({ versions }: { versions: VersionStats[] }) {
+  const u = useUnit();
   return (
     <table className="w-full border-collapse text-xs">
       <thead className="text-left text-[10px] uppercase tracking-wide text-faint">
@@ -72,7 +73,9 @@ function Versions({ versions }: { versions: VersionStats[] }) {
                 {v.delivered}/{v.runs}
               </td>
               <td className="mono py-2 pr-3 text-right">{fmtDuration(v.medianMs)}</td>
-              <td className="mono py-2 pr-3 text-right">{v.runs ? fmtTokens(v.tokens / v.runs) : "·"}</td>
+              <td className="mono py-2 pr-3 text-right" title={v.runs && u.unit === "usd" && v.usd === undefined ? "no dollar figure on this total" : undefined}>
+                {v.runs ? (u.unit === "usd" ? (v.usd !== undefined ? fmtUsd(v.usd / v.runs) : "—") : fmtTokens(v.tokens / v.runs)) : "·"}
+              </td>
               <td className="hidden py-2 md:table-cell">
                 {v.diesAt !== "—" ? <span className="mono text-bad">{v.diesAt}</span> : <span className="text-faint">—</span>}
               </td>
@@ -85,9 +88,11 @@ function Versions({ versions }: { versions: VersionStats[] }) {
 }
 
 function One({ version }: { version: VersionStats }) {
+  const u = useUnit();
   const steps = version.steps;
   const max = Math.max(1, ...steps.map((s) => s.reached));
-  const tokMax = Math.max(1, ...steps.map((s) => s.tokens));
+  const stepAmount = (s: StepStats) => (u.unit === "usd" ? (s.usd ?? 0) : s.tokens);
+  const tokMax = Math.max(1, ...steps.map(stepAmount));
   return (
     <section className="rounded-md border border-border bg-surface">
       <h2 className="flex flex-wrap items-baseline gap-x-3 border-b border-border px-3 py-2 text-xs">
@@ -98,7 +103,9 @@ function One({ version }: { version: VersionStats }) {
         <span className="text-muted">
           <span className="mono">{version.runs}</span> runs · <span className="mono text-ok">{version.delivered}</span> delivered
         </span>
-        <span className="mono ml-auto text-faint">{fmtTokens(version.tokens)} tokens</span>
+        <span className="mono ml-auto text-faint" title={u.unit === "usd" && version.usd === undefined ? "no dollar figure on this total" : undefined}>
+          {u.unit === "usd" ? (version.usd !== undefined ? fmtUsd(version.usd) : "—") : `${fmtTokens(version.tokens)} tokens`}
+        </span>
       </h2>
       <table className="w-full border-collapse text-xs">
         <thead className="text-left text-[10px] uppercase tracking-wide text-faint">
@@ -137,9 +144,11 @@ function One({ version }: { version: VersionStats }) {
               <td className="hidden w-[18%] py-1.5 pr-3 md:table-cell">
                 <div className="flex items-center gap-2">
                   <div className="h-1.5 flex-1 rounded-sm bg-surface-3">
-                    <div className="h-full rounded-sm bg-accent/60" style={{ width: `${(s.tokens / tokMax) * 100}%` }} />
+                    <div className="h-full rounded-sm bg-accent/60" style={{ width: `${(stepAmount(s) / tokMax) * 100}%` }} />
                   </div>
-                  <span className="mono w-10 text-right text-muted">{s.tokens ? fmtTokens(s.tokens) : "·"}</span>
+                  <span className="mono w-10 text-right text-muted" title={u.unit === "usd" && s.usd === undefined ? "no dollar figure on this total" : undefined}>
+                    {u.unit === "usd" ? (s.usd !== undefined ? fmtUsd(s.usd) : "—") : s.tokens ? fmtTokens(s.tokens) : "·"}
+                  </span>
                 </div>
               </td>
             </tr>
