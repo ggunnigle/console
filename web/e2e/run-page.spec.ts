@@ -17,8 +17,19 @@ const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-featur
 
 const state = JSON.parse(process.env.STEADING_E2E_STATE ?? "{}") as State;
 
-// firstRunId discovers the run global-setup.ts already drove to done. Its
-// result never changes across this file, so it's fetched once and cached.
+// The scripted review turns (testdata/workflows/scripted-feature/scripts/review.yaml):
+// review/1 revises with two blocking findings, review/2 approves.
+const REVIEW_1_FINDINGS = [
+  { criterion: "correctness", summary: "the round 1 fixture file is missing a closing section" },
+  { criterion: "completeness", summary: "the fixture does not yet prove a second round of changes" },
+];
+
+// firstRunId discovers the run global-setup.ts already drove to done:
+// polls ListRuns, through the binary's own proxy, until it appears — never
+// the raw mill socket lib/run.ts's own startRun uses, which this file's
+// header comment reserves for a process the spec spawns and owns, not for
+// reading run state. Its result never changes across this file, so it's
+// fetched once and cached.
 let cachedFirstRunId: Promise<string> | undefined;
 async function firstRunId(request: APIRequestContext, timeoutMs = 10000): Promise<string> {
   cachedFirstRunId ??= pollFirstRunId(request, state.baseURL, state.project, state.nodeRef, timeoutMs);
@@ -26,17 +37,20 @@ async function firstRunId(request: APIRequestContext, timeoutMs = 10000): Promis
 }
 
 test.describe("the first scripted run's views", () => {
-  test("rounds view shows round 3 caused by review/1's revise", async ({ page, request }) => {
+  test("rounds view shows round 3 caused by review/1's revise, with both blocking findings", async ({ page, request }) => {
     const runId = await firstRunId(request);
     await page.goto(`${state.baseURL}/runs/${runId}`);
 
     // clean-tree/1 fails first (workflow.yaml: on_failure: revise commit),
     // reopening at commit/2 as round 2's cause; review/1's revise is round
-    // 3's cause. mill persists no verdict evidence for a revise (mill#78),
-    // so the cause names review/1 but its findings are not asserted here.
+    // 3's cause.
     const round3 = page.getByTestId("round-3");
     await expect(round3).toBeVisible();
     await expect(round3).toContainText("caused by review/1");
+    for (const f of REVIEW_1_FINDINGS) {
+      await expect(round3).toContainText(f.criterion);
+      await expect(round3).toContainText(f.summary);
+    }
 
     // Round 1's superseded attempts (implement/simplify/commit/clean-tree's
     // first pass) render struck, per StepCard.tsx's line-through class.
@@ -51,7 +65,7 @@ test.describe("the first scripted run's views", () => {
     await expect(page.getByTestId("view-grid")).toBeVisible();
     const revise = page.getByTestId("revise-3");
     await expect(revise).toBeVisible();
-    await expect(revise).toContainText("revise implement ← review/1");
+    await expect(revise).toContainText("revise implement ← review/1: 2 blocking");
   });
 
   test("waterfall view shows one bar per attempt, including both review attempts", async ({ page, request }) => {

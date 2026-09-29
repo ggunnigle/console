@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { MoveLeft } from "lucide-react";
-import { FindingSeverity, OnFailureKind, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { OnFailureKind, StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { rounds } from "@/domain/rounds";
+import { rounds, causeVerdict, blockingFindings } from "@/domain/rounds";
 import { stepRunsOf } from "@/domain/history";
 import { StepCard } from "./StepCard";
 import { StepGlyph } from "@/components/ui/StepGlyph";
@@ -47,6 +47,7 @@ export function RoundGrid({ run }: { run: ConsoleRun }) {
 
         {placed.map(({ r, revise, at }) => {
           const cause = r.cause;
+          const verdict = causeVerdict(cause);
           const target = r.steps[0];
           return (
             <Row key={r.index}>
@@ -65,7 +66,7 @@ export function RoundGrid({ run }: { run: ConsoleRun }) {
                     <MoveLeft className="size-3.5 shrink-0" />
                     <span className="whitespace-nowrap">
                       revise {target.stepRun?.stepName} ← {cause.stepRun?.stepName}/{Number(cause.stepRun?.attempt ?? 0)}
-                      {cause.evidence?.value.case === "verdict" && `: ${cause.evidence.value.value.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).length} blocking`}
+                      {verdict && `: ${blockingFindings(verdict).length} blocking`}
                     </span>
                     <span className="ml-auto h-px flex-1 border-t border-dashed border-bad/50" />
                   </Link>

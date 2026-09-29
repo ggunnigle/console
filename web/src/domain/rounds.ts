@@ -1,6 +1,6 @@
 // docs/domain-model.md §Round, §Workflow position, §Waterfall. Pure
 // functions over generated messages; the paper test's derive.py in TypeScript.
-import { RunStatus, StepKind, StepRunStatus, type Run, type StepRunDetail, type Workflow } from "@/gen/mill/v1/mill_pb";
+import { FindingSeverity, RunStatus, StepKind, StepRunStatus, type Finding, type Run, type StepRunDetail, type Verdict, type Workflow } from "@/gen/mill/v1/mill_pb";
 import { toMs } from "./time";
 import { sumTokens as sumTokensOfTotals, sumUsd as sumUsdOfTotals, fmtUsd } from "./cost";
 
@@ -26,6 +26,17 @@ export function rounds(steps: StepRunDetail[]): Round[] {
   }
   out.push({ index: out.length + 1, cause, steps: cur, live: true });
   return out;
+}
+
+// The verdict that failed a round's cause, if mill returned one: absent for
+// evidence of another kind (or none), which is the shape a mill older than
+// mill#78 returns for a revise.
+export function causeVerdict(cause?: StepRunDetail): Verdict | undefined {
+  return cause?.evidence?.value.case === "verdict" ? cause.evidence.value.value : undefined;
+}
+
+export function blockingFindings(verdict?: Verdict): Finding[] {
+  return verdict?.findings.filter((f) => f.severity === FindingSeverity.BLOCKING) ?? [];
 }
 
 export type PositionStatus = "not_started" | "running" | "closed" | "failed" | "waiting" | "superseded";
