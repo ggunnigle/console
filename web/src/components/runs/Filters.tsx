@@ -1,7 +1,6 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { RunStatus } from "@/gen/mill/v1/mill_pb";
-import type { ConsoleRun } from "@/domain/run";
 import { runStatusLabel } from "@/domain/rounds";
 import { cn } from "@/components/ui/cn";
 
@@ -17,7 +16,9 @@ export interface Filter {
   need?: "person";
 }
 
-export function Filters({ filter, runs, needs, statuses }: { filter: Filter; runs: ConsoleRun[]; needs?: number; statuses: RunStatus[] }) {
+// Structural, not ConsoleRun: /runs/history's HistoryRun carries the same
+// run.workerRef/project.slug with no stepRuns array, and this reads nothing else.
+export function Filters({ filter, runs, needs, statuses }: { filter: Filter; runs: { run: { workerRef: string }; project: { slug: string } }[]; needs?: number; statuses: RunStatus[] }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const workers = [...new Set(runs.map((r) => r.run.workerRef).filter(Boolean))].sort();

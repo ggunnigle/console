@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { explain, firstOpenStep } from "./explain";
+import { StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { explain, firstOpenStep, toRunSummary } from "./explain";
 import { workload } from "./testdata/workload";
 
 const nodesById = new Map(workload.nodes.map((n) => [n.id, n]));
@@ -73,6 +74,31 @@ describe("explain", () => {
     const e = explainRun("r-100");
     expect(e.need).toBe("ended");
     expect(e.waiting).toBe("");
+  });
+});
+
+describe("toRunSummary", () => {
+  it("a done run that was sent back once: rounds, last step, and every step run's totals", () => {
+    const s = toRunSummary(workload.runs.find((r) => r.run?.id === "r-100")!.run!, workload.workflows["wf-code"], workload.stepRunsByRun["r-100"]);
+    expect(s.rounds).toBe(2n);
+    expect(s.lastStep).toBe("merge");
+    expect(s.lastStepStatus).toBe(StepRunStatus.CLOSED);
+    expect(s.totals.length).toBe(5);
+  });
+
+  it("a run still running: the running step is last, never sent back", () => {
+    const s = toRunSummary(workload.runs.find((r) => r.run?.id === "r-102")!.run!, workload.workflows["wf-code"], workload.stepRunsByRun["r-102"]);
+    expect(s.rounds).toBe(1n);
+    expect(s.lastStep).toBe("implement");
+    expect(s.lastStepStatus).toBe(StepRunStatus.RUNNING);
+    expect(s.totals.length).toBe(2);
+  });
+
+  it("a failed run: the step it died at is last, with its failed status", () => {
+    const s = toRunSummary(workload.runs.find((r) => r.run?.id === "r-107")!.run!, workload.workflows["wf-code"], workload.stepRunsByRun["r-107"]);
+    expect(s.rounds).toBe(1n);
+    expect(s.lastStep).toBe("implement");
+    expect(s.lastStepStatus).toBe(StepRunStatus.FAILED);
   });
 });
 

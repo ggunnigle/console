@@ -1,11 +1,11 @@
 // Derivations over ended runs: what a run came to, the day it ended on, and
 // the generations of one node. Pure functions over the run; nothing here is
 // stored.
-import { RunStatus, type Run, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import { RunStatus, type ModelTotals, type Run, type RunSummary, type StepRunDetail } from "@/gen/mill/v1/mill_pb";
 import { Status, type Node } from "@/gen/skift/v1/skift_pb";
-import type { ConsoleRun } from "./run";
+import type { ConsoleRun, HistoryRun } from "./run";
 import { toMs } from "./time";
-import { rounds, sumTokens } from "./rounds";
+import { sumTokens as sumTokensOfTotals } from "./cost";
 
 export interface Outcome {
   status: RunStatus;
@@ -13,28 +13,24 @@ export interface Outcome {
   step?: string;
   attempts?: number;
   rounds: number;
-  pr?: string;
-  commit?: string;
 }
 
-export function outcome(run: Run, steps: StepRunDetail[]): Outcome {
-  const rs = rounds(steps);
-  const o: Outcome = { status: run.status, rounds: rs.length };
-  for (const s of steps) {
-    if (s.evidence?.value.case === "url") o.pr = s.evidence.value.value;
-    if (s.evidence?.value.case === "commit") o.commit = s.evidence.value.value;
-  }
-  if (run.status === RunStatus.FAILED || run.status === RunStatus.ABANDONED) {
-    const last = [...steps].sort((a, b) => toMs(a.stepRun?.startedAt) - toMs(b.stepRun?.startedAt)).at(-1);
-    if (last) {
-      o.step = last.stepRun?.stepName;
-      o.attempts = stepRunsByName(steps, last.stepRun?.stepName ?? "").length;
-    }
+// current_step/current_attempt are assumed to describe the same step
+// last_step/last_step_status do for a FAILED/ABANDONED run: the step that
+// ended the run was never closed, so it is still "current" when the run
+// stops. Checked end to end by e2e/runs-history.spec.ts's "abandoned at
+// review-plan" assertion against the scripted harness.
+export function outcome(summary: RunSummary): Outcome {
+  const status = summary.run?.status ?? RunStatus.UNSPECIFIED;
+  const o: Outcome = { status, rounds: Number(summary.rounds) };
+  if (status === RunStatus.FAILED || status === RunStatus.ABANDONED) {
+    o.step = summary.lastStep || undefined;
+    o.attempts = Number(summary.currentAttempt);
   }
   return o;
 }
 
-export const durationMs = (run: ConsoleRun) => (run.run.endedAt ? toMs(run.run.endedAt) : Date.now()) - toMs(run.run.createdAt);
+export const durationMs = (run: { run: Run }) => (run.run.endedAt ? toMs(run.run.endedAt) : Date.now()) - toMs(run.run.createdAt);
 
 // A day key (YYYY-MM-DD) for a moment in ms since epoch.
 export const dayOf = (ms: number) => {
@@ -42,9 +38,40 @@ export const dayOf = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+// The day strip's own shape: every RunSummary in the window, not just the
+// page, so its counts and totals cover the whole window ListRuns's own
+// limit clamp allows (Risks: 200 rows).
+export interface DayTotal {
+  day: string;
+  count: number;
+  done: number;
+  failed: number;
+  abandoned: number;
+  totals: ModelTotals[];
+}
+
+export function dayTotals(summaries: RunSummary[]): DayTotal[] {
+  const m = new Map<string, RunSummary[]>();
+  for (const s of summaries) {
+    if (!s.run) continue;
+    const k = dayOf(s.run.endedAt ? toMs(s.run.endedAt) : toMs(s.run.createdAt));
+    m.set(k, [...(m.get(k) ?? []), s]);
+  }
+  return [...m.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([day, ss]) => ({
+      day,
+      count: ss.length,
+      done: ss.filter((s) => s.run?.status === RunStatus.DONE).length,
+      failed: ss.filter((s) => s.run?.status === RunStatus.FAILED).length,
+      abandoned: ss.filter((s) => s.run?.status === RunStatus.ABANDONED).length,
+      totals: ss.flatMap((s) => s.totals),
+    }));
+}
+
 export interface Day {
   day: string;
-  runs: ConsoleRun[];
+  runs: HistoryRun[];
   done: number;
   failed: number;
   abandoned: number;
@@ -52,8 +79,8 @@ export interface Day {
   wallMs: number;
 }
 
-export function byDay(runs: ConsoleRun[]): Day[] {
-  const m = new Map<string, ConsoleRun[]>();
+export function byDay(runs: HistoryRun[]): Day[] {
+  const m = new Map<string, HistoryRun[]>();
   for (const r of runs) {
     const k = dayOf(r.run.endedAt ? toMs(r.run.endedAt) : toMs(r.run.createdAt));
     m.set(k, [...(m.get(k) ?? []), r]);
@@ -66,7 +93,7 @@ export function byDay(runs: ConsoleRun[]): Day[] {
       done: rs.filter((r) => r.run.status === RunStatus.DONE).length,
       failed: rs.filter((r) => r.run.status === RunStatus.FAILED).length,
       abandoned: rs.filter((r) => r.run.status === RunStatus.ABANDONED).length,
-      tokens: rs.reduce((n, r) => n + sumTokens(r.stepRuns), 0),
+      tokens: rs.reduce((n, r) => n + sumTokensOfTotals(r.summary.totals), 0),
       wallMs: rs.reduce((n, r) => n + durationMs(r), 0),
     }));
 }
@@ -74,15 +101,15 @@ export function byDay(runs: ConsoleRun[]): Day[] {
 export interface Lineage {
   nodeRef: string;
   nodeTitle: string;
-  generations: ConsoleRun[]; // ascending
-  latest: ConsoleRun;
+  generations: HistoryRun[]; // ascending
+  latest: HistoryRun;
   tokens: number; // across every generation: what the node really cost
   wallMs: number;
   delivered: boolean;
 }
 
-export function byNode(runs: ConsoleRun[]): Lineage[] {
-  const m = new Map<string, ConsoleRun[]>();
+export function byNode(runs: HistoryRun[]): Lineage[] {
+  const m = new Map<string, HistoryRun[]>();
   for (const r of runs) m.set(r.node.reference, [...(m.get(r.node.reference) ?? []), r]);
   return [...m.values()]
     .map((gens) => {
@@ -93,7 +120,7 @@ export function byNode(runs: ConsoleRun[]): Lineage[] {
         nodeTitle: latest.node.title,
         generations,
         latest,
-        tokens: gens.reduce((n, r) => n + sumTokens(r.stepRuns), 0),
+        tokens: gens.reduce((n, r) => n + sumTokensOfTotals(r.summary.totals), 0),
         wallMs: gens.reduce((n, r) => n + durationMs(r), 0),
         delivered: latest.run.status === RunStatus.DONE,
       };

@@ -51,7 +51,9 @@ export const idle = (run: ConsoleRun) => {
   return Date.now() - last;
 };
 
-export function NodeRef({ run, className }: { run: ConsoleRun; className?: string }) {
+// Structural, not ConsoleRun: /runs/history's HistoryRun carries the same
+// run/node fields with no stepRuns array, and these two read nothing else.
+export function NodeRef({ run, className }: { run: { run: { id: string }; node: { reference: string } }; className?: string }) {
   return (
     <Link to="/runs/$id" params={{ id: run.run.id }} className={cn("mono font-medium text-accent hover:underline", className)}>
       {run.node.reference}
@@ -59,7 +61,7 @@ export function NodeRef({ run, className }: { run: ConsoleRun; className?: strin
   );
 }
 
-export function StatusBadge({ run }: { run: ConsoleRun }) {
+export function StatusBadge({ run }: { run: { run: { status: RunStatus } } }) {
   const label = runStatusLabel[run.run.status];
   return <Badge tone={statusTone(label)} dot={label === "running"}>{label}</Badge>;
 }

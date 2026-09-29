@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
 import { Link } from "@tanstack/react-router";
-import type { StepRunDetail } from "@/gen/mill/v1/mill_pb";
-import { fmtTokens, fmtUsd, sumTokens, sumUsd } from "@/domain/rounds";
+import type { ModelTotals, StepRunDetail } from "@/gen/mill/v1/mill_pb";
+import { fmtTokens, fmtUsd } from "@/domain/rounds";
+import { sumTokens as sumTokensOfTotals, sumUsd as sumUsdOfTotals } from "@/domain/cost";
 import { cn } from "./cn";
 
 // What a cost is shown as: the service's dollars, or the tokens behind
@@ -13,12 +14,16 @@ export const UnitContext = createContext<Unit>("tokens");
 
 export function useUnit() {
   const unit = useContext(UnitContext);
+  const ofTotals = (totals: ModelTotals[]) => (unit === "usd" ? fmtUsd(sumUsdOfTotals(totals)) : fmtTokens(sumTokensOfTotals(totals)));
   return {
     unit,
     // One figure for a set of step runs, in the chosen unit.
-    of: (steps: StepRunDetail[]) => (unit === "usd" ? fmtUsd(sumUsd(steps)) : fmtTokens(sumTokens(steps))),
+    of: (steps: StepRunDetail[]) => ofTotals(steps.flatMap((s) => s.totals)),
+    // The same figure straight off a RunSummary's own totals, when there is
+    // no per-step-run array to sum (RunSummary carries totals, not steps).
+    ofTotals,
     // A raw number for sizing bars.
-    num: (steps: StepRunDetail[]) => (unit === "usd" ? (sumUsd(steps) ?? 0) : sumTokens(steps)),
+    num: (steps: StepRunDetail[]) => (unit === "usd" ? (sumUsdOfTotals(steps.flatMap((s) => s.totals)) ?? 0) : sumTokensOfTotals(steps.flatMap((s) => s.totals))),
     // The word after a bare number.
     label: unit === "usd" ? "" : "tok",
     fmt: (n: number) => (unit === "usd" ? fmtUsd(n) : fmtTokens(n)),
