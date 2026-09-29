@@ -20,8 +20,6 @@ import {
   urlEvidence,
   verdictEvidence,
 } from "./build";
-import { history } from "./history";
-
 // Gate nodes are skift's; the console reads their title through GetNode.
 // Keyed by node id, as `Run.gate_node_id` names them.
 export const gateNodes: Record<string, { reference: string; title: string }> = {
@@ -367,4 +365,4 @@ const mergeGate = mk({
 
 export const fleet: ConsoleRun[] = [runPage, waitingOnPlan, parkedOnRetries, stalledNoWorker, selecting, implementing, mergeGate, failed, done];
 
-export const runs: Record<string, ConsoleRun> = Object.fromEntries([...fleet, ...history].map((r) => [r.run.id, r]));
+export const runs: Record<string, ConsoleRun> = Object.fromEntries(fleet.map((r) => [r.run.id, r]));
