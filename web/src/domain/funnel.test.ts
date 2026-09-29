@@ -9,6 +9,8 @@ import {
   StepCountsSchema,
   WorkflowSchema,
   CostBucketSchema,
+  ModelTotalsSchema,
+  type ModelTotals,
   type Run,
   type Step,
 } from "@/gen/mill/v1/mill_pb";
@@ -26,8 +28,8 @@ const run = (id: string, workflowId: string, status: RunStatus, createdAtMs: num
 
 const runSummary = (r: Run) => create(RunSummarySchema, { run: r });
 
-const stepBucket = (key: string, died: number, reached = 1) =>
-  create(CostBucketSchema, { key, counts: create(StepCountsSchema, { reached: BigInt(reached), died: BigInt(died) }) });
+const stepBucket = (key: string, died: number, reached = 1, totals: ModelTotals[] = []) =>
+  create(CostBucketSchema, { key, counts: create(StepCountsSchema, { reached: BigInt(reached), died: BigInt(died) }), totals });
 
 describe("stepStats", () => {
   it("reads reached/died/retried/revises off the matching by_step bucket", () => {
@@ -35,9 +37,16 @@ describe("stepStats", () => {
     const buckets = [stepBucket("scripted-feature@aaaaaaaaaaaa/review", 1)];
     const stats = stepStats(wf, buckets);
     expect(stats).toEqual([
-      { name: "plan", kind: StepKind.SKILL, reached: 0, died: 0, retried: 0, revises: 0, tokens: 0 },
-      { name: "review", kind: StepKind.SKILL, reached: 1, died: 1, retried: 0, revises: 0, tokens: 0 },
+      { name: "plan", kind: StepKind.SKILL, reached: 0, died: 0, retried: 0, revises: 0, tokens: 0, usd: undefined },
+      { name: "review", kind: StepKind.SKILL, reached: 1, died: 1, retried: 0, revises: 0, tokens: 0, usd: undefined },
     ]);
+  });
+
+  it("carries usd from priced totals on the bucket, undefined when none are priced", () => {
+    const wf = workflow("wf-1", "aaaaaaaaaaaabbbbbbbbbbbbcccccccccccc", ["plan"]);
+    const priced = create(ModelTotalsSchema, { model: "claude-opus-5", usd: 3.5, priced: true });
+    const buckets = [stepBucket("scripted-feature@aaaaaaaaaaaa/plan", 0, 1, [priced])];
+    expect(stepStats(wf, buckets)[0].usd).toBe(3.5);
   });
 });
 
@@ -78,6 +87,15 @@ describe("versionStats", () => {
     const byWorkflow = [create(CostBucketSchema, { key: "scripted-feature@aaaaaaaaaaaa" })];
     const stats = versionStats([wf], [], byWorkflow, []);
     expect(stats[0].tokens).toBe(0);
+    expect(stats[0].usd).toBeUndefined();
+  });
+
+  it("carries usd from a priced by_workflow bucket", () => {
+    const wf = workflow("wf-1", "aaaaaaaaaaaabbbbbbbbbbbbcccccccccccc", ["plan"]);
+    const priced = create(ModelTotalsSchema, { model: "claude-opus-5", usd: 7, priced: true });
+    const byWorkflow = [create(CostBucketSchema, { key: "scripted-feature@aaaaaaaaaaaa", totals: [priced] })];
+    const stats = versionStats([wf], [], byWorkflow, []);
+    expect(stats[0].usd).toBe(7);
   });
 });
 

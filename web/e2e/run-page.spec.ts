@@ -92,6 +92,24 @@ test.describe("the first scripted run's views", () => {
     await expect(waterfall).toContainText("review#1");
     await expect(waterfall).toContainText("review#2");
   });
+
+  // scripted-feature's own fixture scripts never emit usage, so every total
+  // this run carries is unpriced — the header stat and every round summary
+  // must fall back to a dash rather than a fabricated $0.
+  test("?unit=usd shows a dash with a truthful title everywhere this run has no priced total", async ({ page, request }) => {
+    const runId = await firstRunId(request);
+    await page.goto(`${state.baseURL}/runs/${runId}?unit=usd`);
+
+    // Both the desktop and phone-width stat lines carry this title; only one
+    // is visible at the default desktop viewport, and it is the first in
+    // document order (RunHeader.tsx renders the desktop block first).
+    await expect(page.getByTitle("no dollar figure on this total").first()).toBeVisible();
+
+    await page.goto(`${state.baseURL}/runs/${runId}?view=waterfall&unit=usd`);
+    const roundDash = page.getByTitle("no dollar figure on this round").first();
+    await expect(roundDash).toBeVisible();
+    await expect(roundDash).toHaveText("—");
+  });
 });
 
 test.describe("every link this page renders", () => {

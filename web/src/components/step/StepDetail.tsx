@@ -6,7 +6,7 @@ import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
-import { durationMs, fmtDuration, fmtTokens, tokens, rounds, statusLabel } from "@/domain/rounds";
+import { durationMs, fmtDuration, fmtTokens, fmtUsd, tokens, rounds, statusLabel } from "@/domain/rounds";
 import { evidenceLabel } from "@/domain/explain";
 import { stepRunsOf } from "@/domain/history";
 import { harnessChoice, stepOf } from "@/domain/step";
@@ -182,7 +182,15 @@ function CostPanel({ s, kind }: { s: StepRunDetail; kind: StepKind }) {
       </thead>
       <tbody className="mono">
         {rows.map(([m, v]) => (
-          <tr key={m}><td className="pr-6">{m}</td><td className="pr-6 text-right">{fmtTokens(v.in)}</td><td className="pr-6 text-right">{fmtTokens(v.out)}</td><td className="pr-6 text-right">{fmtTokens(v.cache)}</td><td className="text-right text-faint" title="filed against mill: the service holds the rate">—</td></tr>
+          <tr key={m}>
+            <td className="pr-6">{m}</td>
+            <td className="pr-6 text-right">{fmtTokens(v.in)}</td>
+            <td className="pr-6 text-right">{fmtTokens(v.out)}</td>
+            <td className="pr-6 text-right">{fmtTokens(v.cache)}</td>
+            <td className="text-right" title={v.priced ? undefined : "no dollar figure on this model — mill's rate table has no entry for it"}>
+              {v.priced ? fmtUsd(v.usd) : <span className="text-faint">—</span>}
+            </td>
+          </tr>
         ))}
       </tbody>
     </table>

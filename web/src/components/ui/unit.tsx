@@ -15,6 +15,12 @@ export const UnitContext = createContext<Unit>("tokens");
 export function useUnit() {
   const unit = useContext(UnitContext);
   const ofTotals = (totals: ModelTotals[]) => (unit === "usd" ? fmtUsd(sumUsdOfTotals(totals)) : fmtTokens(sumTokensOfTotals(totals)));
+  // "no dollar figure on this total" when usd is selected and nothing in
+  // the totals was priced — undefined otherwise, so a caller can fall back
+  // to its own title. Kept apart from `of`/`ofTotals`, which must keep
+  // returning a plain string for the plain-string `title="..."` template
+  // literals that already call them (e.g. RunsHistory.tsx).
+  const hintOfTotals = (totals: ModelTotals[]) => (unit === "usd" && sumUsdOfTotals(totals) === undefined ? "no dollar figure on this total" : undefined);
   return {
     unit,
     // One figure for a set of step runs, in the chosen unit.
@@ -22,6 +28,8 @@ export function useUnit() {
     // The same figure straight off a RunSummary's own totals, when there is
     // no per-step-run array to sum (RunSummary carries totals, not steps).
     ofTotals,
+    hint: (steps: StepRunDetail[]) => hintOfTotals(steps.flatMap((s) => s.totals)),
+    hintOfTotals,
     // A raw number for sizing bars.
     num: (steps: StepRunDetail[]) => (unit === "usd" ? (sumUsdOfTotals(steps.flatMap((s) => s.totals)) ?? 0) : sumTokensOfTotals(steps.flatMap((s) => s.totals))),
     // The word after a bare number.
@@ -32,7 +40,7 @@ export function useUnit() {
 
 export function UnitSwitch({ unit }: { unit: Unit }) {
   const opts: Array<{ id: Unit; label: string; title: string }> = [
-    { id: "usd", label: "$", title: "dollars mill will report once billing lands; tokens are exact" },
+    { id: "usd", label: "$", title: "dollars as mill reports them, from its own rate table" },
     { id: "tokens", label: "tokens", title: "input + output tokens" },
   ];
   return (

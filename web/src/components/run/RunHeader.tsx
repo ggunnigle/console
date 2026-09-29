@@ -3,8 +3,9 @@ import { GitBranch, ExternalLink, Cpu, Clock, Coins, RotateCcw, Square, ChevronR
 import { RunStatus, Tier } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
 import { Badge, statusTone } from "@/components/ui/Badge";
-import { fmtDuration, fmtTokens, sumTokens, tokens, rounds, runStatusLabel } from "@/domain/rounds";
+import { fmtDuration, fmtTokens, tokens, rounds, runStatusLabel } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
+import { useUnit, UnitSwitch } from "@/components/ui/unit";
 
 const tierLabel: Record<Tier, string> = {
   [Tier.UNSPECIFIED]: "unspecified",
@@ -19,6 +20,10 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
   const rs = rounds(run.stepRuns);
   const cache = Object.values(tokens(run.stepRuns)).reduce((a, b) => a + b.cache, 0);
   const label = runStatusLabel[run.run.status];
+  const u = useUnit();
+  const unit = u.unit;
+  const costHint = u.hint(run.stepRuns) ?? (unit === "usd" ? "dollars as mill reports them" : "input + output; cache reads beside");
+  const costValue = u.of(run.stepRuns);
   return (
     <header className="border-b border-border bg-surface px-4 pt-3 pb-3 md:px-5 md:pb-0">
       <nav className="hidden items-center gap-1 text-[11px] text-faint md:flex">
@@ -73,8 +78,9 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
         {/* Desktop: stat tiles and verbs on the right. Phone: one stats line, then the verbs full width, since answering from a phone is why the page exists. */}
         <div className="hidden items-center gap-2 md:flex">
           <Stat icon={Clock} label="elapsed" value={fmtDuration(dur)} />
-          <Stat icon={Coins} label="tokens in+out" value={fmtTokens(sumTokens(run.stepRuns))} sub={`${fmtTokens(cache)} cache`} hint="input + output; cache reads beside. Dollars: filed against mill" />
+          <Stat icon={Coins} label={unit === "usd" ? "cost" : "tokens in+out"} value={costValue} sub={unit === "usd" ? undefined : `${fmtTokens(cache)} cache`} hint={costHint} />
           <Stat icon={RotateCcw} label="rounds" value={String(rs.length)} />
+          <UnitSwitch unit={unit} />
           <div className="ml-2 flex gap-1.5">
             <Verbs />
           </div>
@@ -82,8 +88,9 @@ export function RunHeader({ run, daggerReachable = true }: { run: ConsoleRun; da
         <div className="flex w-full flex-col gap-2 md:hidden">
           <div className="mono flex flex-wrap items-center gap-x-3 text-xs text-muted">
             <span className="flex items-center gap-1"><Clock className="size-3 text-faint" />{fmtDuration(dur)}</span>
-            <span className="flex items-center gap-1"><Coins className="size-3 text-faint" />{fmtTokens(sumTokens(run.stepRuns))} <span className="text-faint">· {fmtTokens(cache)} cache</span></span>
+            <span className="flex items-center gap-1" title={costHint}><Coins className="size-3 text-faint" />{costValue} {unit === "tokens" && <span className="text-faint">· {fmtTokens(cache)} cache</span>}</span>
             <span className="flex items-center gap-1"><RotateCcw className="size-3 text-faint" />{rs.length} rounds</span>
+            <UnitSwitch unit={unit} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Verbs />

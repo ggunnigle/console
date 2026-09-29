@@ -279,6 +279,28 @@ test.describe("Scenario 2: 'needs a person' and its chip, against three real gat
     }
     await expectChipMatchesShownCount(page);
   });
+
+  // shared.tsx's NodeRef link must forward the current search params, so
+  // ?unit=usd survives the two hops a person actually takes: index card to
+  // run, then run to one of its steps. TanStack Router carries every search
+  // key across the hop regardless of whether the target route validates it,
+  // so `need=person` rides along too — these assertions only care that
+  // `unit=usd` survived and the path shape is right, not that unowned keys
+  // got dropped.
+  test("?unit=usd survives index -> run -> step navigation through the NodeRef link", async ({ page }) => {
+    await page.goto(`${state.baseURL}/runs/?need=person&unit=usd`);
+    const card = page.locator("article", { hasText: gated[0] });
+    await card.getByRole("link", { name: gated[0], exact: true }).click();
+    await expect(page).toHaveURL(/\/runs\/[^/?]+\?.*unit=usd/);
+    await expect(page.getByRole("radio", { name: "$", exact: true }).first()).toHaveAttribute("aria-checked", "true");
+
+    // "plan" is a closed skill step every gated run passed through on its way
+    // to plan-approval — the same step Scenario 2's hover test above already
+    // relies on being a real attempt, not a not-started placeholder.
+    await page.getByRole("link", { name: "plan", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/runs\/[^/?]+\/steps\/[^/?]+\?.*unit=usd/);
+    await expect(page.getByRole("radio", { name: "$", exact: true }).first()).toHaveAttribute("aria-checked", "true");
+  });
 });
 
 test.describe("Scenario 1: a run moves from 'moving' to 'needs a person' live", () => {

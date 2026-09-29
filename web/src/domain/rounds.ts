@@ -96,14 +96,21 @@ export function waterfall(run: Run, steps: StepRunDetail[], now: number): Waterf
   return { bars, startMs: toMs(run.createdAt), endMs: run.endedAt ? toMs(run.endedAt) : now };
 }
 
-export function tokens(steps: StepRunDetail[]): Record<string, { in: number; out: number; cache: number }> {
-  const t: Record<string, { in: number; out: number; cache: number }> = {};
+export function tokens(steps: StepRunDetail[]): Record<string, { in: number; out: number; cache: number; usd: number; priced: boolean }> {
+  const t: Record<string, { in: number; out: number; cache: number; usd: number; priced: boolean }> = {};
   for (const s of steps)
     for (const m of s.totals) {
-      const e = (t[m.model] ??= { in: 0, out: 0, cache: 0 });
+      const e = (t[m.model] ??= { in: 0, out: 0, cache: 0, usd: 0, priced: false });
       e.in += Number(m.inputTokens);
       e.out += Number(m.outputTokens);
       e.cache += Number(m.cacheReadTokens);
+      // A model's usd/priced can vary between calls if mill's rate table
+      // changed mid-run; summed only over the calls that were priced, same
+      // rule as sumUsd (cost.ts), so an unpriced call never drags this to 0.
+      if (m.priced) {
+        e.usd += m.usd;
+        e.priced = true;
+      }
     }
   return t;
 }

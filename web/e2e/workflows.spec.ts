@@ -1,8 +1,12 @@
 // steading#20's four acceptance criteria: two versions of scripted-feature
 // listed newest first (AC1), the regressed version's funnel showing exactly
 // where it died (AC2), the ?since= window changing without a full page
-// navigation (AC3), and unit=usd rendering the same token figure rather
-// than a fabricated dollar amount (AC4, partial — see the plan's Risks).
+// navigation (AC3), and unit=usd showing a dash rather than a fabricated
+// dollar amount, since scripted-feature's own fixture scripts carry no
+// usage events at all (AC4 — the priced-dollar rendering path, where a real
+// mill-reported `usd` renders instead of a dash, is proven end to end
+// against step-fidelity's priced fixture in step-fidelity.spec.ts, the one
+// e2e workflow whose fixture actually carries usage).
 // global-setup.ts drives both fixtures to a terminal state before any spec
 // runs (ADR-006); this spec only reads what is already in the ledger,
 // through the steading binary's own /mill proxy and a real browser.
@@ -88,18 +92,17 @@ test("?since= changes the window without a full page navigation", async ({ page 
   expect(stillSameNode).toBe(true);
 });
 
-test("?unit=usd renders the same token figure, labeled as tokens", async ({ page, request }) => {
+test("?unit=usd shows a dash, not a fabricated dollar figure, when nothing on this version was priced", async ({ page, request }) => {
   const versions = await workflowVersions(request);
   const regressed = versions.find((w) => w.id === state.regressedWorkflowId)!;
 
   await gotoWorkflows(page);
   const heading = versionSection(page, regressed.version).locator("h2");
-  const tokensText = await heading.innerText();
-  expect(tokensText).toContain("tokens");
+  const total = heading.locator("span.ml-auto");
+  await expect(total).toContainText("tokens");
 
   await page.getByRole("radio", { name: "$", exact: true }).click();
   await expect(page).toHaveURL(/unit=usd/);
-  const usdText = await heading.innerText();
-  expect(usdText).toBe(tokensText);
-  expect(usdText).toContain("tokens");
+  await expect(total).toHaveText("—");
+  await expect(total).toHaveAttribute("title", "no dollar figure on this total");
 });

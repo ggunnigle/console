@@ -6,8 +6,11 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function randomSuffix(): string {
   return randomBytes(4).toString("hex");
@@ -149,10 +152,12 @@ export async function startServices(): Promise<Services> {
         // An explicit --config keeps this process from reading whatever
         // system config.yaml the host running the suite has (this sandbox's
         // own mill deployment, for one, turns on the credential gateway
-        // there) — the suite needs neither a gateway nor any other
-        // deployment default.
+        // there) — the suite needs no deployment default of any kind except
+        // a rates table: testdata/mill-config.yaml carries nothing else, so
+        // step-fidelity.spec.ts can price its fixture's usage without the
+        // suite depending on whatever mill's own packaged rates.yaml prices.
         "--config",
-        "/dev/null",
+        join(__dirname, "testdata", "mill-config.yaml"),
         "--socket",
         millSocket,
         "--skift-socket",
