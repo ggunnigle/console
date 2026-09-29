@@ -282,8 +282,8 @@ test.describe.serial("the spine: review-plan dies, mill restart replaces it, gen
   });
 });
 
-test.describe("AC4/Scenario 2: pagination has no held cursor", () => {
-  test("show more grows the URL's limit; a fresh goto to that url reconstructs the same page", async ({ page }) => {
+test.describe("AC4/Scenario 2: the strip counts the window, the list pages, and paging has no held cursor", () => {
+  test("the strip totals the whole window while the list is capped at one page; show more grows the URL's limit; a fresh goto to that url reconstructs the same page", async ({ page }) => {
     test.setTimeout(300_000);
 
     // The plan explicitly allows reusing whatever the window already holds
@@ -296,21 +296,42 @@ test.describe("AC4/Scenario 2: pagination has no held cursor", () => {
       const fillers = Array.from({ length: need }, (_, i) => createNode(`runs-history AC4 filler ${i + 1}`, "Padding the 7-day window past one page; steading#16."));
       await Promise.all(fillers.map((ref) => runAsync(ref, FIXTURE_DIR)));
     }
+    // The strip's own ListRuns call has no `project` filter (routes/runs.history.tsx),
+    // so it counts every ended run in the window; PROJECT is the only project this
+    // whole suite ever files against (global-setup.ts), so counting the window
+    // scoped to it here reads the same total the strip renders.
+    const windowTotal = await endedCountInWindow();
+    expect(windowTotal).toBeGreaterThan(PAGE);
 
     await page.goto(`${state.baseURL}/runs/history?since=7`);
+    // A run row always renders all 6 <td>s (some merely hidden by a
+    // responsive class); a day-header row is a single <td colSpan={6}>, so
+    // this selector counts run rows only, not the Fragment's day headers
+    // (AC5's own comment: "tbody's first tr is today's day-header").
+    const runRows = page.locator("tbody tr:has(td:nth-child(6))");
+
+    // Scenario 2: the strip counts the whole window, not the page.
+    await expect(page.getByText(/^\d+ runs$/)).toHaveText(`${windowTotal} runs`);
+    // ...while the list itself is bounded to one page until "show more" is clicked.
+    await expect(runRows).toHaveCount(PAGE);
+
     const showMore = page.getByRole("link", { name: `show ${PAGE} more` });
     await expect(showMore).toBeVisible({ timeout: 15_000 });
     await showMore.click();
     await expect(page).toHaveURL(/limit=\d+/);
 
+    // expectedAfterMore is necessarily > PAGE: windowTotal > PAGE (asserted
+    // above) and PAGE * 2 > PAGE, so their min is too — "show more" actually
+    // appended rows.
+    const expectedAfterMore = Math.min(windowTotal, PAGE * 2);
+    await expect(runRows).toHaveCount(expectedAfterMore);
+
     const url = page.url();
-    const rowsAfterClick = await page.locator("tbody tr").count();
 
     // A fresh goto, not a click: this is what proves the page is
     // reconstructed from the URL's own limit rather than a held cursor.
     await page.goto(url);
-    const rowsAfterGoto = await page.locator("tbody tr").count();
-    expect(rowsAfterGoto).toBe(rowsAfterClick);
+    await expect(runRows).toHaveCount(expectedAfterMore);
   });
 });
 
