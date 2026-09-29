@@ -99,21 +99,18 @@ function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<stri
 }
 
 // createNode files one node under PROJECT and returns its reference.
-function createNode(services: Services, title: string, body: string): string {
-  const created = JSON.parse(
-    execFileSync("skift", [
-      "create",
-      title,
-      "--body",
-      body,
-      "--socket",
-      services.skiftSocket,
-      "-p",
-      PROJECT,
-    ]).toString(),
-  ) as { nodes: { reference: string }[] };
+function createNode(services: Services, title: string, body: string, labels: string[] = []): string {
+  const args = ["create", title, "--body", body, "--socket", services.skiftSocket, "-p", PROJECT];
+  for (const l of labels) args.push("--label", l);
+  const created = JSON.parse(execFileSync("skift", args).toString()) as { nodes: { reference: string }[] };
   return created.nodes[0].reference;
 }
+
+// The seed worker below claims "whatever ready node it can" in PROJECT, so
+// left unscoped it could also claim secondNodeRef (created ready, for
+// another spec's own worker to claim later). Scoping both this worker and
+// nodeRef to SEED_WORKER_LABEL keeps secondNodeRef genuinely unclaimed.
+const SEED_WORKER_LABEL = "global-setup-seed-worker";
 
 export default async function globalSetup(): Promise<void> {
   const services: Services = await startServices();
@@ -153,6 +150,7 @@ export default async function globalSetup(): Promise<void> {
       services,
       "scripted acceptance fixture",
       "Prove the scripted harness end to end; see docs/adrs/006-real-services-under-every-test.md.",
+      [SEED_WORKER_LABEL],
     );
     const secondNodeRef = createNode(
       services,
@@ -186,6 +184,8 @@ export default async function globalSetup(): Promise<void> {
         join(services.dir, "logs"),
         "--concurrency",
         "1",
+        "--label",
+        SEED_WORKER_LABEL,
       ],
       { env: { ...process.env, MILL_ACCEPTANCE: "1" }, stdio: ["ignore", "pipe", "pipe"] },
     );

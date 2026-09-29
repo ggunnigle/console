@@ -6,14 +6,17 @@ import { NodeRef, StatusBadge, Where, Waiting, Meta, explained, idle } from "@/c
 import { fmtDuration } from "@/domain/rounds";
 import { cn } from "@/components/ui/cn";
 
-// One lane per worker_ref on a live run, holding what that worker is
-// working now. Status carries only the worker_ref on runs, so a worker with
-// nothing claimed cannot be shown idle until mill serves a worker fact
-// (filed); a run with no worker sits in a lane of its own. Parked and
-// waiting runs have released their lease and are not in any lane.
+// One lane per worker_ref that Status's own default statuses name
+// (selecting/running/waiting/parked — internal/store/store.go), holding
+// only the runs it is running or selecting right now. A run that parked or
+// went to a gate has released its lease and left the lane's contents, but
+// the lane itself stays until mill stops naming that worker at all — a
+// worker with nothing claimed cannot be shown as available until mill
+// serves a worker fact (filed). A run with no worker sits in a lane of its
+// own.
 export function WorkerLanes({ runs }: { runs: ConsoleRun[] }) {
   const holding = runs.filter((r) => r.run.status === RunStatus.RUNNING || r.run.status === RunStatus.SELECTING);
-  const names = [...new Set(holding.map((r) => r.run.workerRef).filter(Boolean))].sort();
+  const names = [...new Set(runs.map((r) => r.run.workerRef).filter(Boolean))].sort();
   const lanes = [...names, ""].map((w) => ({ worker: w, runs: holding.filter((r) => r.run.workerRef === w) }));
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(4,minmax(0,1fr))]">
@@ -22,7 +25,7 @@ export function WorkerLanes({ runs }: { runs: ConsoleRun[] }) {
           <h2 className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
             <Cpu className="size-3.5 text-faint" />
             <span className="mono font-medium">{l.worker || "no worker"}</span>
-            <span className={cn("ml-auto text-[10px] uppercase tracking-wide", l.runs.length ? "text-faint" : "text-ok")}>{l.runs.length ? `${l.runs.length} run${l.runs.length > 1 ? "s" : ""}` : "idle"}</span>
+            {l.runs.length > 0 && <span className="ml-auto text-[10px] text-faint uppercase tracking-wide">{l.runs.length} run{l.runs.length > 1 ? "s" : ""}</span>}
           </h2>
           <div className="flex flex-col gap-2 p-2">
             {l.runs.length === 0 && <p className="px-1 py-3 text-center text-xs text-faint">nothing claimed</p>}
