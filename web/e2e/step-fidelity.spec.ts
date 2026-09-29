@@ -19,13 +19,15 @@
 // get bodies whole"; internal/server/logs.go:20-23), and the next fold pass
 // reattaches it under its tool_call for real — exactly the flow
 // step-page.spec.ts:395's smaller-scale test already proves.
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import type { State } from "./global-setup";
 import { callMill, startRun } from "./lib/run";
 import { waitForSocket } from "./services";
+import { fmtUsd } from "../src/domain/cost";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "step-fidelity");
@@ -86,13 +88,18 @@ function commonArgs(): string[] {
   ];
 }
 
-// runToDone drives nodeRef's node through step-fidelity in the foreground,
-// the same one-shot pattern scripted-logs's own "a finished attempt" fixture
-// uses: execFileSync throws on a nonzero exit, so a fixture that fails to
-// reach done fails this call loudly rather than leaving a half-finished run
-// for the expand scenario to read.
-function runToDone(nodeRef: string): void {
-  execFileSync("mill", ["run", nodeRef, ...commonArgs(), "--no-ask"], { env: { ...process.env, MILL_ACCEPTANCE: "1" } });
+const execFileAsync = promisify(execFile);
+
+// runInBackground drives nodeRef's node through step-fidelity without
+// blocking: this fixture's implement turn needs to still be running, lease
+// held, when recordImplementUsage below reads it back (see implement.yaml's
+// header for why usage is recorded this way rather than carried on the turn
+// itself). The returned promise settles once mill run exits, rejecting with
+// its stderr on a nonzero code.
+function runInBackground(nodeRef: string): Promise<void> {
+  return execFileAsync("mill", ["run", nodeRef, ...commonArgs(), "--no-ask"], {
+    env: { ...process.env, MILL_ACCEPTANCE: "1" },
+  }).then(() => undefined);
 }
 
 interface InspectStepRun {
@@ -100,23 +107,87 @@ interface InspectStepRun {
   stepName: string;
   attempt: number;
   status: string;
+  leaseId?: string;
+}
+interface InspectModelTotal {
+  model: string;
+  usd?: number;
+  priced?: boolean;
+}
+interface InspectStepDetail {
+  stepRun: InspectStepRun;
+  totals?: InspectModelTotal[];
 }
 interface InspectResponse {
-  steps: { stepRun: InspectStepRun }[];
+  summary?: { totals?: InspectModelTotal[] };
+  steps: InspectStepDetail[];
 }
 
-async function findStepRun(runId: string, step: string): Promise<InspectStepRun | undefined> {
-  const res = await callMill<InspectResponse>(state.millSocket, "Inspect", { id: runId });
-  let latest: InspectStepRun | undefined;
+async function inspectRun(runId: string): Promise<InspectResponse> {
+  return callMill<InspectResponse>(state.millSocket, "Inspect", { id: runId });
+}
+
+// sumUsdRaw mirrors domain/cost.ts's sumUsd over the raw connect-JSON shape
+// Inspect answers with (InspectModelTotal, not the generated ModelTotals
+// message), so a priced total read straight off the wire can be compared
+// against what the UI renders without pulling proto-typed fixtures into an
+// e2e spec.
+function sumUsdRaw(totals: InspectModelTotal[]): number | undefined {
+  const priced = totals.filter((t) => t.priced);
+  if (priced.length === 0) return undefined;
+  return priced.reduce((n, t) => n + (t.usd ?? 0), 0);
+}
+
+function findStepRun(res: InspectResponse, step: string): InspectStepDetail | undefined {
+  let latest: InspectStepDetail | undefined;
   for (const s of res.steps ?? []) {
     if (s.stepRun.stepName !== step) continue;
-    if (!latest || s.stepRun.attempt > latest.attempt) latest = s.stepRun;
+    if (!latest || s.stepRun.attempt > latest.stepRun.attempt) latest = s;
   }
   return latest;
 }
 
+const STEP_RUN_RUNNING = "STEP_RUN_STATUS_RUNNING";
+
+// pollRunningStepRun polls runId's Inspect until step's latest attempt is
+// running and carries a lease, so recordImplementUsage has a lease id the
+// run genuinely holds (mill's RecordUsage fences on it — a stale or empty
+// lease id is rejected, never silently accepted).
+async function pollRunningStepRun(runId: string, step: string, timeoutMs = 30000): Promise<InspectStepDetail> {
+  const start = Date.now();
+  for (;;) {
+    const res = await inspectRun(runId);
+    const found = findStepRun(res, step);
+    if (found?.stepRun.status === STEP_RUN_RUNNING && found.stepRun.leaseId) return found;
+    if (Date.now() - start > timeoutMs) {
+      throw new Error(`pollRunningStepRun: ${step} on run ${runId} did not reach a leased running attempt within ${timeoutMs}ms`);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+// recordImplementUsage posts the implement step's usage over the public
+// RecordUsage RPC (mill.v1.StoreService/RecordUsage — proto/mill/v1/store.proto),
+// using the lease Inspect just reported it holds. This is the same fencing
+// a real harness adapter's turn.Wait() would go through
+// (internal/run/finish.go's recordUsage): the scripted harness never calls
+// it because it has no usage to report, so this spec calls it directly
+// instead, from outside the run, while implement.yaml's `terminal.after: 3s`
+// keeps the lease held long enough to do so.
+async function recordImplementUsage(runId: string): Promise<void> {
+  const step = await pollRunningStepRun(runId, "implement");
+  await callMill(state.millSocket, "RecordUsage", {
+    leaseId: step.stepRun.leaseId,
+    stepRunId: step.stepRun.id,
+    usage: [{ stepRunId: step.stepRun.id, model: "claude-opus-5", inputTokens: 100000, outputTokens: 20000 }],
+  });
+}
+
 test.describe("a finished step-fidelity attempt", () => {
+  let runHref: string;
   let stepHref: string;
+  let implementTotals: InspectModelTotal[];
+  let runTotals: InspectModelTotal[];
 
   test.beforeAll(async () => {
     pushWorkflowOnce();
@@ -124,11 +195,17 @@ test.describe("a finished step-fidelity attempt", () => {
       "step-fidelity: a 300 KB scripted tool result",
       "Driven to done in the foreground so AC4's truncated/expand scenario reads a settled backlog.",
     );
-    runToDone(nodeRef);
-    const runId = await startRun(state.millSocket, state.project, nodeRef, 10000);
-    const step = await findStepRun(runId, "implement");
+    const done = runInBackground(nodeRef);
+    const runId = await startRun(state.millSocket, state.project, nodeRef, 10000, ["RUN_STATUS_RUNNING"]);
+    await recordImplementUsage(runId);
+    await done;
+    const res = await inspectRun(runId);
+    const step = findStepRun(res, "implement");
     if (!step) throw new Error(`finished step-fidelity fixture: no implement step run for ${runId}`);
-    stepHref = `/runs/${runId}/steps/${step.id}`;
+    runHref = `/runs/${runId}`;
+    stepHref = `/runs/${runId}/steps/${step.stepRun.id}`;
+    implementTotals = step.totals ?? [];
+    runTotals = res.summary?.totals ?? [];
   });
 
   test("a 300 KB tool result truncates on the live tail and renders whole once expanded", async ({ page }) => {
@@ -160,5 +237,38 @@ test.describe("a finished step-fidelity attempt", () => {
     await expect(toolRow.getByText("line 03451")).toBeVisible();
     await expect(toolRow.getByText(/^\d+ b$/)).toBeVisible();
     await expect(toolRow.getByText(/^cut ·/)).toHaveCount(0);
+  });
+
+  // steading#17's AC1, the priced (non-dash) case: beforeAll records the
+  // implement step's usage itself (recordImplementUsage), priced by
+  // testdata/mill-config.yaml, so this run's totals are the one place in
+  // the suite with a real, non-zero `usd`. The assertion reads that figure
+  // back off Inspect and compares the UI's rendered text against `fmtUsd`
+  // of it, not a hardcoded dollar string — proving the console shows what
+  // mill reports, not a fabricated number.
+  test("?unit=usd on the run header shows mill's own priced total, not a dash", async ({ page }) => {
+    const want = fmtUsd(sumUsdRaw(runTotals));
+    expect(want).not.toBe("—");
+
+    await page.goto(`${state.baseURL}${runHref}?unit=usd`);
+    // "dollars as mill reports them" is the cost stat's title once it has a
+    // real priced total (RunHeader.tsx's costHint falls back to this string
+    // only when useUnit().hint() returns undefined) — the same title
+    // run-page.spec.ts's dash scenario locates the unpriced stat by.
+    const cost = page.getByTitle("dollars as mill reports them").first();
+    await expect(cost).toBeVisible();
+    await expect(cost).toContainText(want);
+  });
+
+  test("the step page's cost tab shows mill's own priced per-model total, not a dash", async ({ page }) => {
+    const opus = implementTotals.find((t) => t.model === "claude-opus-5");
+    if (!opus) throw new Error("finished step-fidelity fixture: no claude-opus-5 totals row on the implement step");
+    const want = fmtUsd(opus.usd);
+    expect(want).not.toBe("—");
+
+    await page.goto(`${state.baseURL}${stepHref}`);
+    await page.getByRole("tab", { name: "cost" }).click();
+    const row = page.locator("tbody tr").filter({ hasText: "claude-opus-5" });
+    await expect(row.getByText(want, { exact: true })).toBeVisible();
   });
 });

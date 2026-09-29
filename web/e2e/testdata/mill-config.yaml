@@ -1,0 +1,10 @@
+# Minimal `mill serve --config` for the suite: nothing but a `rates:` block
+# (internal/cli/config.go's `Config.Rates`) so step-fidelity's fixture run
+# can be priced deterministically, independent of whatever mill's own
+# packaged `/usr/share/mill/rates.yaml` does or doesn't carry for this
+# model. services.ts explains why this file exists instead of the host's
+# own deployment config.
+rates:
+  claude-opus-5:
+    input: 15
+    output: 75

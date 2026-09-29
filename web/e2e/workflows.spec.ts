@@ -3,8 +3,10 @@
 // where it died (AC2), the ?since= window changing without a full page
 // navigation (AC3), and unit=usd showing a dash rather than a fabricated
 // dollar amount, since scripted-feature's own fixture scripts carry no
-// usage events at all (AC4 — the priced-dollar rendering path is covered at
-// the unit level instead: cost.test.ts, rounds.test.ts, funnel.test.ts).
+// usage events at all (AC4 — the priced-dollar rendering path, where a real
+// mill-reported `usd` renders instead of a dash, is proven end to end
+// against step-fidelity's priced fixture in step-fidelity.spec.ts, the one
+// e2e workflow whose fixture actually carries usage).
 // global-setup.ts drives both fixtures to a terminal state before any spec
 // runs (ADR-006); this spec only reads what is already in the ledger,
 // through the steading binary's own /mill proxy and a real browser.
