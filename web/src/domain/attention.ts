@@ -257,14 +257,16 @@ export function buildInbox({ runs, gates, holds, findings }: Inputs): Item[] {
   // (it names no service fact the way gate/parked/failed/finding do), so
   // it is computed straight from explain() rather than through attention().
   for (const run of runs) {
-    if (run.run.status !== RunStatus.RUNNING) continue;
+    if (run.run.status !== RunStatus.RUNNING && run.run.status !== RunStatus.STOPPED) continue;
     const e = explainOf(run);
     if (e.need !== "stalled") continue;
     const step = e.step?.name ?? "?";
     const exit = e.latest?.stepRun?.exit;
     items.push({
       id: run.run.id, kind: "stalled", since: e.latest?.stepRun?.endedAt ? toMs(e.latest.stepRun.endedAt) : toMs(run.run.createdAt), reference: run.node.reference, title: run.node.title,
-      ask: `The run is marked running but its last attempt of \`${step}\` was aborted: ${exit ? exitLabel(exit.status, exit.reason) : "no heartbeat"}. Nothing here to press: the lease expires on skift's timer and the next worker to claim the node resumes at \`${step}\`. If \`${run.run.workerRef}\` is not coming back, that is the thing to fix.`,
+      ask: run.run.status === RunStatus.STOPPED
+        ? `No worker holds the run: it stopped at \`${step}\`${exit ? ` (${exitLabel(exit.status, exit.reason)})` : ""}. Nothing here to press: the next worker to claim the node resumes at \`${step}\`. If \`${run.run.workerRef}\` is not coming back, that is the thing to fix.`
+        : `The run is marked running but its last attempt of \`${step}\` was aborted: ${exit ? exitLabel(exit.status, exit.reason) : "no heartbeat"}. Nothing here to press: the lease expires on skift's timer and the next worker to claim the node resumes at \`${step}\`. If \`${run.run.workerRef}\` is not coming back, that is the thing to fix.`,
       project: run.project.slug, run, e, resumes: step,
       href: { to: "/runs/$id", params: { id: run.run.id } },
       verbs: [{ id: "cancel", label: "Cancel", does: "stops the run cleanly and leaves it resumable", tone: "neutral", confirm: true, text: "none" }],

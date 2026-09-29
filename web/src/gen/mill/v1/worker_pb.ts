@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file mill/v1/worker.proto.
  */
 export const file_mill_v1_worker: GenFile = /*@__PURE__*/
-  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggIKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0EiMKBXN0YXRlGAQgASgOMhQubWlsbC52MS5Xb3JrZXJTdGF0ZRInCglpbl9mbGlnaHQYBSADKAsyFC5taWxsLnYxLkluRmxpZ2h0UnVuEjAKD3Vwc3RyZWFtX291dGFnZRgGIAEoCzIXLm1pbGwudjEuVXBzdHJlYW1PdXRhZ2UiaQoOVXBzdHJlYW1PdXRhZ2USKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCHJlc2V0X2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2CgtJbkZsaWdodFJ1bhIOCgZydW5faWQYASABKAkSEAoIbm9kZV9yZWYYAiABKAkSFAoMY3VycmVudF9zdGVwGAMgASgJEi8KDHRpbWVfaW5fc3RlcBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiIpCgtQcm9iZVJlc3VsdBIKCgJvaxgBIAEoCBIOCgZyZWFzb24YAiABKAkiDwoNQ2xhaW1zUmVxdWVzdCJACg5DbGFpbXNSZXNwb25zZRIMCgRob3N0GAEgASgJEhAKCHByb2plY3RzGAIgAygJEg4KBmxhYmVscxgDIAMoCSIOCgxEcmFpblJlcXVlc3QiDwoNRHJhaW5SZXNwb25zZSqeAQoLV29ya2VyU3RhdGUSHAoYV09SS0VSX1NUQVRFX1VOU1BFQ0lGSUVEEAASGQoVV09SS0VSX1NUQVRFX0NMQUlNSU5HEAESGQoVV09SS0VSX1NUQVRFX0RSQUlOSU5HEAISFQoRV09SS0VSX1NUQVRFX0lETEUQAxIkCiBXT1JLRVJfU1RBVEVfV0FJVElOR19PTl9VUFNUUkVBTRAEMroBCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2USOQoGQ2xhaW1zEhYubWlsbC52MS5DbGFpbXNSZXF1ZXN0GhcubWlsbC52MS5DbGFpbXNSZXNwb25zZRI2CgVEcmFpbhIVLm1pbGwudjEuRHJhaW5SZXF1ZXN0GhYubWlsbC52MS5EcmFpblJlc3BvbnNlQjBaLmdpdGh1Yi5jb20vc3RlYWRpbmctYWkvbWlsbC9nZW4vbWlsbC92MTttaWxsdjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("ChRtaWxsL3YxL3dvcmtlci5wcm90bxIHbWlsbC52MSIOCgxQcm9iZVJlcXVlc3QiggIKDVByb2JlUmVzcG9uc2USJQoHc2lkZWNhchgBIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSJQoHc2lnbmluZxgCIAEoCzIULm1pbGwudjEuUHJvYmVSZXN1bHQSIwoFZm9yZ2UYAyABKAsyFC5taWxsLnYxLlByb2JlUmVzdWx0EiMKBXN0YXRlGAQgASgOMhQubWlsbC52MS5Xb3JrZXJTdGF0ZRInCglpbl9mbGlnaHQYBSADKAsyFC5taWxsLnYxLkluRmxpZ2h0UnVuEjAKD3Vwc3RyZWFtX291dGFnZRgGIAEoCzIXLm1pbGwudjEuVXBzdHJlYW1PdXRhZ2UiaQoOVXBzdHJlYW1PdXRhZ2USKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCHJlc2V0X2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJ2CgtJbkZsaWdodFJ1bhIOCgZydW5faWQYASABKAkSEAoIbm9kZV9yZWYYAiABKAkSFAoMY3VycmVudF9zdGVwGAMgASgJEi8KDHRpbWVfaW5fc3RlcBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbiIpCgtQcm9iZVJlc3VsdBIKCgJvaxgBIAEoCBIOCgZyZWFzb24YAiABKAkiDwoNQ2xhaW1zUmVxdWVzdCJACg5DbGFpbXNSZXNwb25zZRIMCgRob3N0GAEgASgJEhAKCHByb2plY3RzGAIgAygJEg4KBmxhYmVscxgDIAMoCSIOCgxEcmFpblJlcXVlc3QiDwoNRHJhaW5SZXNwb25zZSJHChNSZXRpcmVCcmFuY2hSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDgoGYnJhbmNoGAIgASgJEg8KB2NvbW1lbnQYAyABKAkiMAoUUmV0aXJlQnJhbmNoUmVzcG9uc2USGAoQcHVsbF9yZXF1ZXN0X3VybBgBIAEoCSqeAQoLV29ya2VyU3RhdGUSHAoYV09SS0VSX1NUQVRFX1VOU1BFQ0lGSUVEEAASGQoVV09SS0VSX1NUQVRFX0NMQUlNSU5HEAESGQoVV09SS0VSX1NUQVRFX0RSQUlOSU5HEAISFQoRV09SS0VSX1NUQVRFX0lETEUQAxIkCiBXT1JLRVJfU1RBVEVfV0FJVElOR19PTl9VUFNUUkVBTRAEMocCCg1Xb3JrZXJTZXJ2aWNlEjYKBVByb2JlEhUubWlsbC52MS5Qcm9iZVJlcXVlc3QaFi5taWxsLnYxLlByb2JlUmVzcG9uc2USOQoGQ2xhaW1zEhYubWlsbC52MS5DbGFpbXNSZXF1ZXN0GhcubWlsbC52MS5DbGFpbXNSZXNwb25zZRI2CgVEcmFpbhIVLm1pbGwudjEuRHJhaW5SZXF1ZXN0GhYubWlsbC52MS5EcmFpblJlc3BvbnNlEksKDFJldGlyZUJyYW5jaBIcLm1pbGwudjEuUmV0aXJlQnJhbmNoUmVxdWVzdBodLm1pbGwudjEuUmV0aXJlQnJhbmNoUmVzcG9uc2VCMFouZ2l0aHViLmNvbS9zdGVhZGluZy1haS9taWxsL2dlbi9taWxsL3YxO21pbGx2MWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * ProbeRequest asks the worker to run its own local-only probes. It takes
@@ -290,6 +290,63 @@ export const DrainResponseSchema: GenMessage<DrainResponse> = /*@__PURE__*/
   messageDesc(file_mill_v1_worker, 8);
 
 /**
+ * RetireBranchRequest names the branch a restart has ended, and the project
+ * it lives in, since a worker may claim from more than one.
+ *
+ * @generated from message mill.v1.RetireBranchRequest
+ */
+export type RetireBranchRequest = Message<"mill.v1.RetireBranchRequest"> & {
+  /**
+   * The skift project the branch's repository belongs to.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * The branch to close and delete.
+   *
+   * @generated from field: string branch = 2;
+   */
+  branch: string;
+
+  /**
+   * The comment left on the pull request when it is closed, if one is open.
+   *
+   * @generated from field: string comment = 3;
+   */
+  comment: string;
+};
+
+/**
+ * Describes the message mill.v1.RetireBranchRequest.
+ * Use `create(RetireBranchRequestSchema)` to create a new message.
+ */
+export const RetireBranchRequestSchema: GenMessage<RetireBranchRequest> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 9);
+
+/**
+ * RetireBranchResponse carries the pull request that was closed, if any.
+ *
+ * @generated from message mill.v1.RetireBranchResponse
+ */
+export type RetireBranchResponse = Message<"mill.v1.RetireBranchResponse"> & {
+  /**
+   * The closed pull request's URL, or empty when the branch had none open.
+   *
+   * @generated from field: string pull_request_url = 1;
+   */
+  pullRequestUrl: string;
+};
+
+/**
+ * Describes the message mill.v1.RetireBranchResponse.
+ * Use `create(RetireBranchResponseSchema)` to create a new message.
+ */
+export const RetireBranchResponseSchema: GenMessage<RetireBranchResponse> = /*@__PURE__*/
+  messageDesc(file_mill_v1_worker, 10);
+
+/**
  * WorkerState is a worker's own claim/drain state, as `mill status` and
  * `mill drain --wait` read it from Probe.
  *
@@ -395,6 +452,20 @@ export const WorkerService: GenService<{
     methodKind: "unary";
     input: typeof DrainRequestSchema;
     output: typeof DrainResponseSchema;
+  },
+  /**
+   * RetireBranch closes a pull request and deletes its branch through the
+   * worker's own forge credential, the same one `mill run` already
+   * delivers with — a restarted-from shell usually holds none of its own
+   * (docs/architecture.md §"Identity and credentials"), so `mill restart`
+   * calls this instead of resolving a credential in its own process.
+   *
+   * @generated from rpc mill.v1.WorkerService.RetireBranch
+   */
+  retireBranch: {
+    methodKind: "unary";
+    input: typeof RetireBranchRequestSchema;
+    output: typeof RetireBranchResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_mill_v1_worker, 0);

@@ -164,4 +164,5 @@ export const runStatusLabel: Record<RunStatus, string> = {
   [RunStatus.DONE]: "done",
   [RunStatus.FAILED]: "failed",
   [RunStatus.ABANDONED]: "abandoned",
+  [RunStatus.STOPPED]: "stopped",
 };
