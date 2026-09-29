@@ -198,7 +198,11 @@ export default async function globalSetup(): Promise<void> {
       });
     });
 
-    const runId = await Promise.race([startRun(services.millSocket, PROJECT, nodeRef, 10000), workerExited]);
+    // This worker is cold: it loads the workflow, clones the origin and runs
+    // every scripted step before the run is terminal, which takes about 10s
+    // on a fast runner and longer on a slow one. The 10s bound in startRun
+    // is for an already-warm worker.
+    const runId = await Promise.race([startRun(services.millSocket, PROJECT, nodeRef, 60000), workerExited]);
     await Promise.race([waitForDone(services.millSocket, runId as string, 120000), workerExited]);
 
     // The worker has nothing left to do: the smoke spec only reads what is
