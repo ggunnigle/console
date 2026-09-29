@@ -240,6 +240,11 @@ test.describe("AC2: a parked run holds no worker", () => {
     await expect(lane).toContainText("nothing claimed");
     await expect(lane).not.toContainText("idle");
     await expect(lane.locator("h2").getByText(/^\d+ runs?$/)).toHaveCount(0);
+
+    // The scenario's second half: the run reads as needing a person
+    // (cf. runs-index.spec.ts's Scenario 2).
+    await page.goto(`${state.baseURL}/runs/?need=person`);
+    await expect(page.locator("article", { hasText: nodeRef })).toContainText("a human to answer gate", { timeout: 15000 });
   });
 });
 
