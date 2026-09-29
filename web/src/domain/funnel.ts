@@ -5,7 +5,7 @@
 import { RunStatus, type CostBucket, type RunSummary, type StepKind, type Workflow } from "@/gen/mill/v1/mill_pb";
 import type { ListWorkflowsResponse } from "@/gen/mill/v1/store_pb";
 import { toMs } from "./time";
-import { sumTokens } from "./cost";
+import { sumTokens, sumUsd } from "./cost";
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -32,6 +32,7 @@ export interface StepStats {
   retried: number;
   revises: number;
   tokens: number;
+  usd: number | undefined;
 }
 
 // Where one workflow version's runs died, step by step. byStepBuckets is
@@ -51,6 +52,7 @@ export function stepStats(workflow: Workflow, byStepBuckets: CostBucket[]): Step
       retried: Number(counts?.retried ?? 0n),
       revises: Number(counts?.revises ?? 0n),
       tokens: sumTokens(bucket?.totals ?? []),
+      usd: sumUsd(bucket?.totals ?? []),
     };
   });
 }
@@ -61,6 +63,7 @@ export interface VersionStats {
   delivered: number;
   medianMs: number;
   tokens: number;
+  usd: number | undefined;
   steps: StepStats[];
   // The step with the highest died count, or "—" when nothing died.
   diesAt: string;
@@ -84,6 +87,7 @@ export function versionStats(
     else runsByWorkflowId.set(r.run.workflowId, [r]);
   }
   const tokensByKey = new Map(byWorkflowBuckets.map((b) => [b.key, sumTokens(b.totals)]));
+  const usdByKey = new Map(byWorkflowBuckets.map((b) => [b.key, sumUsd(b.totals)]));
 
   return workflows.map((wf) => {
     const rs = runsByWorkflowId.get(wf.id) ?? [];
@@ -95,6 +99,7 @@ export function versionStats(
       delivered: rs.filter((r) => r.run?.status === RunStatus.DONE).length,
       medianMs: median(rs.map(durationMs)),
       tokens: tokensByKey.get(versionKey(wf.name, wf.version)) ?? 0,
+      usd: usdByKey.get(versionKey(wf.name, wf.version)),
       steps,
       diesAt: worst && worst.died > 0 ? worst.name : "—",
     };

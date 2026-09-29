@@ -7,12 +7,14 @@ import { useTransports } from "@/routes/__root";
 import { inspectOptions } from "@/services/mill/queries";
 import { RunHeader } from "@/components/run/RunHeader";
 import { Stepper } from "@/components/run/Stepper";
+import { UnitContext, type Unit } from "@/components/ui/unit";
 
 export type View = "rounds" | "grid" | "waterfall";
 
 export const Route = createFileRoute("/runs/$id")({
-  validateSearch: (s: Record<string, unknown>): { view?: View } => ({
+  validateSearch: (s: Record<string, unknown>): { view?: View; unit?: Unit } => ({
     view: s.view === "grid" || s.view === "waterfall" ? s.view : s.view === "rounds" ? "rounds" : undefined,
+    unit: s.unit === "usd" ? "usd" : undefined,
   }),
   component: RunLayout,
 });
@@ -27,6 +29,7 @@ export function useConsoleRunContext(): LiveRun {
 
 function RunLayout() {
   const { id } = Route.useParams();
+  const { unit = "tokens" } = Route.useSearch();
   const { mill } = useTransports();
   // Same Inspect query useConsoleRun makes internally, deduped by React
   // Query's cache: this read exists only to tell "still loading"/"errored"/
@@ -45,13 +48,15 @@ function RunLayout() {
   // stepper stay put and the body scrolls.
   return (
     <ConsoleRunContext.Provider value={live}>
-      <div className="flex h-full min-h-0 flex-col overflow-y-auto md:overflow-hidden">
-        <RunHeader run={live.run} daggerReachable={live.daggerReachable} />
-        <div className="border-b border-border bg-surface">
-          <Stepper run={live.run} />
+      <UnitContext.Provider value={unit}>
+        <div className="flex h-full min-h-0 flex-col overflow-y-auto md:overflow-hidden">
+          <RunHeader run={live.run} daggerReachable={live.daggerReachable} />
+          <div className="border-b border-border bg-surface">
+            <Stepper run={live.run} />
+          </div>
+          <Outlet />
         </div>
-        <Outlet />
-      </div>
+      </UnitContext.Provider>
     </ConsoleRunContext.Provider>
   );
 }

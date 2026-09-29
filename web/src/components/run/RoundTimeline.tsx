@@ -2,14 +2,16 @@ import { Link } from "@tanstack/react-router";
 import { CornerLeftUp, RotateCcw } from "lucide-react";
 import { StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { rounds, causeVerdict, blockingFindings, fmtDuration, fmtTokens, sumTokens } from "@/domain/rounds";
+import { rounds, causeVerdict, blockingFindings, fmtDuration, fmtTokens, fmtUsd, sumTokens, sumUsd } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { StepCard } from "./StepCard";
 import { cn } from "@/components/ui/cn";
+import { useUnit } from "@/components/ui/unit";
 
 // The rounds view: the run as a story. One section per round, headed by the
 // verdict that caused it; steps in the order they ran; earlier rounds dimmed.
 export function RoundTimeline({ run }: { run: ConsoleRun }) {
+  const u = useUnit();
   const rs = rounds(run.stepRuns);
   return (
     <div data-testid="view-timeline" className="flex flex-col gap-6">
@@ -18,6 +20,7 @@ export function RoundTimeline({ run }: { run: ConsoleRun }) {
         const end = r.steps.at(-1)!.stepRun?.endedAt ? toMs(r.steps.at(-1)!.stepRun?.endedAt) : Date.now();
         const cause = r.cause;
         const verdict = causeVerdict(cause);
+        const roundUsd = u.unit === "usd" ? sumUsd(r.steps) : undefined;
         return (
           <section key={r.index} data-testid={`round-${r.index}`} className={cn(!r.live && "opacity-90")}>
             <header className="mb-2 flex items-baseline gap-3">
@@ -26,7 +29,9 @@ export function RoundTimeline({ run }: { run: ConsoleRun }) {
                 Round {r.index}
                 {r.live && <span className="rounded-sm bg-accent-soft px-1.5 text-[10px] font-medium text-accent">live</span>}
               </h2>
-              <span className="mono text-[11px] text-faint">{fmtDuration(end - start)} · {fmtTokens(sumTokens(r.steps))} tok · {r.steps.length} attempts</span>
+              <span className="mono text-[11px] text-faint" title={u.unit === "usd" && roundUsd === undefined ? "no dollar figure on this round" : undefined}>
+                {fmtDuration(end - start)} · {u.unit === "usd" ? fmtUsd(roundUsd) : `${fmtTokens(sumTokens(r.steps))} tok`} · {r.steps.length} attempts
+              </span>
             </header>
 
             {cause && (

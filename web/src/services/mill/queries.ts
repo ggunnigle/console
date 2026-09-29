@@ -19,7 +19,7 @@ export const TERMINAL = new Set([RunStatus.DONE, RunStatus.FAILED, RunStatus.ABA
 // /runs/history's (docs/domain-model.md §Addresses). FAILED is included
 // even though it's in TERMINAL above — a failed run can still need a
 // person (§Attention) even though the run record itself won't change again.
-export const DEFAULT_STATUSES = [RunStatus.SELECTING, RunStatus.RUNNING, RunStatus.WAITING, RunStatus.PARKED, RunStatus.FAILED];
+export const DEFAULT_STATUSES = [RunStatus.SELECTING, RunStatus.RUNNING, RunStatus.STOPPED, RunStatus.WAITING, RunStatus.PARKED, RunStatus.FAILED];
 
 // Key builders never carry a transport: createConnectQueryKey only adds a
 // transport component when one is passed in, and these are used as

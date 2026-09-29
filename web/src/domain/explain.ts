@@ -124,6 +124,12 @@ export function explain(summary: RunSummary, workflow: Workflow, steps: StepRunD
         e.need = "stalled";
       }
       break;
+    case RunStatus.STOPPED:
+      // No worker holds the run: a cancel, a drain, a shutdown or a lost
+      // lease let go of it, and the next claim resumes it where it stands.
+      e.waiting = `a worker to claim the node and resume at step ${step?.name ?? "?"}`;
+      e.need = "stalled";
+      break;
     case RunStatus.FAILED:
       if (superseded) {
         e.waiting = `a later generation of ${run?.nodeRef ?? "?"} answered it`;

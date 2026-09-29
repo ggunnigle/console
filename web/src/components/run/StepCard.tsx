@@ -8,8 +8,9 @@ import { gateNodes } from "@/fake/sample-runs";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { StepGlyph } from "@/components/ui/StepGlyph";
 import { cn } from "@/components/ui/cn";
-import { durationMs, fmtDuration, fmtTokens, statusLabel, sumTokens } from "@/domain/rounds";
+import { durationMs, fmtDuration, fmtTokens, fmtUsd, statusLabel, sumTokens, sumUsd } from "@/domain/rounds";
 import { harnessChoice, exitReasonLabel, stepOf } from "@/domain/step";
+import { useUnit } from "@/components/ui/unit";
 
 export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDetail; run: ConsoleRun; daggerReachable?: boolean }) {
   const e = s.evidence;
@@ -77,7 +78,11 @@ export function EvidenceChip({ s, run, daggerReachable = true }: { s: StepRunDet
 export function StepCard({ run, s, compact, dim, daggerReachable = true }: { run: ConsoleRun; s: StepRunDetail; compact?: boolean | "narrow"; dim?: boolean; daggerReachable?: boolean }) {
   const ws = stepOf(run.workflow, s.stepRun?.stepName ?? "");
   const { model, effort } = harnessChoice(ws);
+  const u = useUnit();
   const tokens = sumTokens([s]);
+  const usd = sumUsd([s]);
+  const amount = tokens > 0 ? (u.unit === "usd" ? fmtUsd(usd) : `${fmtTokens(tokens)} tok`) : undefined;
+  const amountHint = tokens > 0 && u.unit === "usd" && usd === undefined ? "no dollar figure on this step" : undefined;
   const status = s.stepRun?.status ?? StepRunStatus.UNSPECIFIED;
   const label = statusLabel[status];
   const navigate = useNavigate();
@@ -110,7 +115,7 @@ export function StepCard({ run, s, compact, dim, daggerReachable = true }: { run
           {model && <span className="mono hidden text-faint md:inline">{model}{effort && `/${effort}`}</span>}
           {/* A check, gate or preparatory step has no skill line; its evidence sits here instead. */}
           {ws.kind !== StepKind.SKILL && <EvidenceChip s={s} run={run} daggerReachable={daggerReachable} />}
-          <span className="mono ml-auto text-faint">{fmtDuration(durationMs(s, Date.now()))}{tokens > 0 && ` · ${fmtTokens(tokens)} tok`}</span>
+          <span className="mono ml-auto text-faint" title={amountHint}>{fmtDuration(durationMs(s, Date.now()))}{amount && ` · ${amount}`}</span>
         </div>
       )}
       {(compact || ws.kind === StepKind.SKILL) && (

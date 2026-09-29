@@ -115,6 +115,9 @@ export const gateEvidence = (nodeId: string): Evidence =>
 
 // --- mill.v1.ModelTotals ------------------------------------------------------
 
+// A fixed fixture rate, not a model-keyed table: fake data only needs a
+// plausible, always-priced dollar figure to exercise the $ | tokens switch,
+// never a stand-in for mill's own rate table (docs/core-principles.md §3).
 export const totals = (
   model: string,
   input: number,
@@ -130,6 +133,8 @@ export const totals = (
     cacheReadTokens: BigInt(cacheRead),
     cacheWriteTokens: BigInt(cacheWrite),
     source,
+    usd: (input * 3 + output * 15 + cacheRead * 0.3) / 1_000_000,
+    priced: true,
   });
 
 export const sonnetTotals = (input: number, output: number, cacheRead = 0): ModelTotals[] => [

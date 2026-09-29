@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { create } from "@bufbuild/protobuf";
+import { RunSchema, RunStatus, RunSummarySchema, StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import { explain, firstOpenStep, toRunSummary } from "./explain";
 import { workload } from "./testdata/workload";
 
@@ -54,6 +55,18 @@ describe("explain", () => {
 
   it("running, otherwise: stalled, waiting on a worker to resume", () => {
     const e = explainRun("r-106");
+    expect(e.need).toBe("stalled");
+    expect(e.waiting).toBe("a worker to claim the node and resume at step implement");
+  });
+
+  it("stopped: no worker holds it, waiting on a worker to resume", () => {
+    // r-106 with the status mill writes since its stopped status landed:
+    // the same run, said plainly instead of inferred from an aborted
+    // attempt under a status that still read running.
+    const summary = workload.runs.find((r) => r.run?.id === "r-106")!;
+    const run = create(RunSchema, { ...summary.run!, status: RunStatus.STOPPED });
+    const stopped = create(RunSummarySchema, { ...summary, run });
+    const e = explain(stopped, workload.workflows[run.workflowId], workload.stepRunsByRun["r-106"] ?? [], undefined, false);
     expect(e.need).toBe("stalled");
     expect(e.waiting).toBe("a worker to claim the node and resume at step implement");
   });
