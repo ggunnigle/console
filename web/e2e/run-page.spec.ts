@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { State } from "./global-setup";
-import { stopByPid } from "./services";
+import { firstRunId as pollFirstRunId, stopByPid } from "./services";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = resolve(__dirname, "testdata", "workflows", "scripted-feature");
@@ -32,22 +32,7 @@ const REVIEW_1_FINDINGS = [
 // fetched once and cached.
 let cachedFirstRunId: Promise<string> | undefined;
 async function firstRunId(request: APIRequestContext, timeoutMs = 10000): Promise<string> {
-  cachedFirstRunId ??= (async () => {
-    const start = Date.now();
-    for (;;) {
-      const res = await (
-        await request.post(`${state.baseURL}/mill/mill.v1.StoreService/ListRuns`, {
-          data: { project: state.project, nodeRef: state.nodeRef },
-        })
-      ).json();
-      const runs = res.runs ?? [];
-      if (runs.length > 0) return runs[0].run.id;
-      if (Date.now() - start > timeoutMs) {
-        throw new Error(`firstRunId: no run for ${state.nodeRef} in ${state.project} within ${timeoutMs}ms`);
-      }
-      await new Promise((r) => setTimeout(r, 250));
-    }
-  })();
+  cachedFirstRunId ??= pollFirstRunId(request, state.baseURL, state.project, state.nodeRef, timeoutMs);
   return cachedFirstRunId;
 }
 
@@ -280,11 +265,13 @@ test.describe("a run advances on screen", () => {
 });
 
 test.describe.serial("when dagger goes unreachable", () => {
+  // Not stopped in an afterAll: state.skiftPid above is gone for good once
+  // this test kills it, so this replacement is what every spec running
+  // after this one — in a full `make e2e`, not this file in isolation —
+  // relies on on to reach skift at all. Killing it here once the recovery
+  // assertions pass would prove the recovery this test exists to prove,
+  // then immediately undo it for everyone else.
   let restarted: ChildProcess | undefined;
-
-  test.afterAll(async () => {
-    if (restarted?.pid) await stopByPid(restarted.pid);
-  });
 
   // Scenario: One service down — mill's half of the page still renders
   // (the run's rounds) while dagger is unreachable, and the header degrades

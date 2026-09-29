@@ -10,12 +10,14 @@ import {
   StepRunSchema,
   StepRunDetailSchema,
   StepRunStatus,
+  StepSchema,
   VerdictDecision,
   VerdictSchema,
+  WorkflowSchema,
   type ModelTotals,
 } from "@/gen/mill/v1/mill_pb";
 import { fromMs } from "./time";
-import { rounds, causeVerdict, blockingFindings, position, tokens } from "./rounds";
+import { rounds, causeVerdict, blockingFindings, position, rerunnableSteps, tokens } from "./rounds";
 import { workload } from "./testdata/workload";
 
 const stepRunsOf = (runId: string) => workload.stepRunsByRun[runId] ?? [];
@@ -131,5 +133,41 @@ describe("rounds", () => {
       ["check", "not_started"],
       ["merge", "not_started"],
     ]);
+  });
+
+  it("rerunnableSteps offers plan and implement for the live r-102 round", () => {
+    const run = workload.runs.find((r) => r.run?.id === "r-102")!.run!;
+    const workflow = workload.workflows[run.workflowId];
+    const offered = rerunnableSteps(workflow, stepRunsOf("r-102"));
+    expect(offered.map((p) => p.step)).toEqual(["plan", "implement"]);
+  });
+
+  it("excludes a step past the current one even though it has attempts from an earlier round", () => {
+    const workflow = create(WorkflowSchema, {
+      steps: [
+        create(StepSchema, { name: "plan", kind: StepKind.SKILL }),
+        create(StepSchema, { name: "implement", kind: StepKind.SKILL }),
+        create(StepSchema, { name: "review", kind: StepKind.SKILL }),
+      ],
+    });
+    const plan = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "u-1", runId: "u-run", stepName: "plan", attempt: 1n, kind: StepKind.SKILL, status: StepRunStatus.CLOSED, startedAt: fromMs(0) }),
+    });
+    const review = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "u-2", runId: "u-run", stepName: "review", attempt: 1n, kind: StepKind.GATE, status: StepRunStatus.CLOSED, startedAt: fromMs(1000) }),
+    });
+    const implementAgain = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "u-3", runId: "u-run", stepName: "implement", attempt: 2n, kind: StepKind.SKILL, status: StepRunStatus.RUNNING, feedbackFrom: "u-2", startedAt: fromMs(2000) }),
+    });
+    const steps = [plan, review, implementAgain];
+    // review is superseded (no attempt in the live round) but sits after
+    // implement in the workflow, so it must not be offered even though the
+    // ledger has an attempt for it.
+    expect(position(workflow, steps).map((p) => [p.step, p.status])).toEqual([
+      ["plan", "superseded"],
+      ["implement", "running"],
+      ["review", "superseded"],
+    ]);
+    expect(rerunnableSteps(workflow, steps).map((p) => p.step)).toEqual(["plan", "implement"]);
   });
 });

@@ -18,9 +18,9 @@ function randomSuffix(): string {
 
 // waitForSocket polls until path exists, so a caller never dials a unix
 // socket before the process behind it has bound it. Exported so a spec file
-// that restarts a service outside global-setup (run-page.spec.ts,
-// step-page.spec.ts, this file's own runs-index.spec.ts) can wait on the
-// same terms setup does.
+// that restarts or spawns a service outside global-setup (step-page.spec.ts,
+// runs-index.spec.ts, step-fidelity.spec.ts, run-verbs.spec.ts) can wait on
+// the same terms setup does.
 export async function waitForSocket(path: string, timeoutMs: number): Promise<void> {
   const start = Date.now();
   while (!existsSync(path)) {
@@ -28,6 +28,29 @@ export async function waitForSocket(path: string, timeoutMs: number): Promise<vo
       throw new Error(`services: ${path} did not appear within ${timeoutMs}ms`);
     }
     await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+// firstRunId polls ListRuns through steading's own /mill proxy (the path a
+// browser takes) until nodeRef has a run in project, and returns its id.
+// Shared by run-page.spec.ts and run-verbs.spec.ts, both of which read the
+// same already-`done` fixture run global-setup.ts drove.
+export async function firstRunId(
+  request: { post(url: string, opts: { data: unknown }): Promise<{ json(): Promise<{ runs?: { run: { id: string } }[] }> }> },
+  baseURL: string,
+  project: string,
+  nodeRef: string,
+  timeoutMs = 10000,
+): Promise<string> {
+  const start = Date.now();
+  for (;;) {
+    const res = await (await request.post(`${baseURL}/mill/mill.v1.StoreService/ListRuns`, { data: { project, nodeRef } })).json();
+    const runs = res.runs ?? [];
+    if (runs.length > 0) return runs[0].run.id;
+    if (Date.now() - start > timeoutMs) {
+      throw new Error(`firstRunId: no run for ${nodeRef} in ${project} within ${timeoutMs}ms`);
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
 }
 
