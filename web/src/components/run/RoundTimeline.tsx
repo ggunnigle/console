@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { CornerLeftUp, RotateCcw } from "lucide-react";
-import { FindingSeverity, StepRunStatus } from "@/gen/mill/v1/mill_pb";
+import { StepRunStatus } from "@/gen/mill/v1/mill_pb";
 import type { ConsoleRun } from "@/domain/run";
-import { rounds, fmtDuration, fmtTokens, fmtUsd, sumTokens, sumUsd } from "@/domain/rounds";
+import { rounds, causeVerdict, blockingFindings, fmtDuration, fmtTokens, fmtUsd, sumTokens, sumUsd } from "@/domain/rounds";
 import { toMs } from "@/domain/time";
 import { StepCard } from "./StepCard";
 import { cn } from "@/components/ui/cn";
@@ -19,7 +19,7 @@ export function RoundTimeline({ run }: { run: ConsoleRun }) {
         const start = toMs(r.steps[0].stepRun?.startedAt);
         const end = r.steps.at(-1)!.stepRun?.endedAt ? toMs(r.steps.at(-1)!.stepRun?.endedAt) : Date.now();
         const cause = r.cause;
-        const verdict = cause?.evidence?.value.case === "verdict" ? cause.evidence.value.value : undefined;
+        const verdict = causeVerdict(cause);
         const roundUsd = u.unit === "usd" ? sumUsd(r.steps) : undefined;
         return (
           <section key={r.index} data-testid={`round-${r.index}`} className={cn(!r.live && "opacity-90")}>
@@ -45,12 +45,12 @@ export function RoundTimeline({ run }: { run: ConsoleRun }) {
                 <div>
                   <div>
                     <span className="font-medium text-bad">caused by {cause.stepRun?.stepName}/{Number(cause.stepRun?.attempt ?? 0)}</span>
-                    {verdict && <span className="text-muted"> · {verdict.decision}, {verdict.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).length} blocking</span>}
+                    {verdict && <span className="text-muted"> · {verdict.decision}, {blockingFindings(verdict).length} blocking</span>}
                     <span className="text-faint"> · reopened implement → review</span>
                   </div>
                   {verdict && (
                     <ul className="mt-1 space-y-0.5 text-muted">
-                      {verdict.findings.filter((f) => f.severity === FindingSeverity.BLOCKING).map((f) => (
+                      {blockingFindings(verdict).map((f) => (
                         <li key={f.criterion}><span className="mono text-faint">{f.criterion}</span> {f.summary}</li>
                       ))}
                     </ul>

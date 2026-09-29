@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
-import { ModelTotalsSchema, StepKind, StepRunSchema, StepRunDetailSchema, StepRunStatus, type ModelTotals } from "@/gen/mill/v1/mill_pb";
+import {
+  EvidenceKind,
+  EvidenceSchema,
+  FindingSchema,
+  FindingSeverity,
+  ModelTotalsSchema,
+  StepKind,
+  StepRunSchema,
+  StepRunDetailSchema,
+  StepRunStatus,
+  VerdictDecision,
+  VerdictSchema,
+  type ModelTotals,
+} from "@/gen/mill/v1/mill_pb";
 import { fromMs } from "./time";
-import { rounds, position, tokens } from "./rounds";
+import { rounds, causeVerdict, blockingFindings, position, tokens } from "./rounds";
 import { workload } from "./testdata/workload";
 
 const stepRunsOf = (runId: string) => workload.stepRunsByRun[runId] ?? [];
@@ -67,6 +80,44 @@ describe("rounds", () => {
     const unpriced = create(ModelTotalsSchema, { model: "claude-opus-5", inputTokens: 50n, outputTokens: 10n, priced: false });
     const t = tokens([step(priced), step(unpriced)]);
     expect(t["claude-opus-5"]).toEqual({ in: 150, out: 30, cache: 0, usd: 3, priced: true });
+  });
+
+  it("causeVerdict and blockingFindings read a revise's verdict evidence", () => {
+    const cause = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "v-1", runId: "v-run", stepName: "review", attempt: 1n, kind: StepKind.SKILL }),
+      evidence: create(EvidenceSchema, {
+        stepRunId: "v-1",
+        kind: EvidenceKind.VERDICT,
+        value: {
+          case: "verdict",
+          value: create(VerdictSchema, {
+            decision: VerdictDecision.REVISE,
+            findings: [
+              create(FindingSchema, { criterion: "correctness", severity: FindingSeverity.BLOCKING, summary: "missing a closing section" }),
+              create(FindingSchema, { criterion: "style", severity: FindingSeverity.NOTE, summary: "inconsistent heading case" }),
+            ],
+          }),
+        },
+      }),
+    });
+    const verdict = causeVerdict(cause);
+    expect(verdict?.decision).toBe(VerdictDecision.REVISE);
+    expect(blockingFindings(verdict).map((f) => f.criterion)).toEqual(["correctness"]);
+  });
+
+  it("causeVerdict is undefined for evidence of another kind, or none, without throwing", () => {
+    const withExit = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "v-2", runId: "v-run", stepName: "check", attempt: 1n, kind: StepKind.CHECK }),
+      evidence: create(EvidenceSchema, { stepRunId: "v-2", kind: EvidenceKind.COMMIT, value: { case: "commit", value: "abc123" } }),
+    });
+    const bare = create(StepRunDetailSchema, {
+      stepRun: create(StepRunSchema, { id: "v-3", runId: "v-run", stepName: "check", attempt: 1n, kind: StepKind.CHECK }),
+    });
+    for (const cause of [withExit, bare, undefined]) {
+      const verdict = causeVerdict(cause);
+      expect(verdict).toBeUndefined();
+      expect(blockingFindings(verdict)).toEqual([]);
+    }
   });
 
   it("position colours the live round and falls back for steps it has not reached", () => {
