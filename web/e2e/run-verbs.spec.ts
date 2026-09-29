@@ -148,7 +148,11 @@ test.describe("cancel, and the one reachable non-role refusal", () => {
       ([nodeRef]) =>
         new Promise<void>((resolveEval) => {
           const clickLink = () => {
-            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/']")].find(
+            // The default `/runs/` view is the feed (steading#15), whose
+            // rows are article cards rather than table rows; both
+            // selectors are tried, matching run-page.spec.ts's own
+            // worker-catching click.
+            const link = [...document.querySelectorAll<HTMLAnchorElement>("tbody a[href^='/runs/'], article a[href^='/runs/']")].find(
               (a) => a.textContent === nodeRef,
             );
             if (link) {
@@ -290,6 +294,27 @@ test.describe("role gating", () => {
     return url.toString();
   }
 
+  // The second `mill serve` below needs a real, distinct system account;
+  // the guest has one already provisioned, but a CI runner does not.
+  // Creating it on the fly (passwordless sudo, same as everything else
+  // this describe does under sudo) works in both places; if sudo can't
+  // even do that, the spec skips by name rather than spinning to a socket
+  // that will never appear.
+  function ensureMillAccount(): boolean {
+    try {
+      execFileSync("id", ["mill"], { stdio: "ignore" });
+      return true;
+    } catch {
+      // fall through to create it
+    }
+    try {
+      execFileSync("sudo", ["useradd", "--system", "--no-create-home", "--shell", "/usr/sbin/nologin", "mill"]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<string> {
     return new Promise((resolve, reject) => {
       let out = "";
@@ -327,6 +352,7 @@ test.describe("role gating", () => {
     // for the assertions after — or a slow-but-successful start would fail
     // on the test's own timeout instead of either wait's own error.
     test.setTimeout(150_000);
+    test.skip(!ensureMillAccount(), "no `mill` system account, and sudo could not create one");
     dir = mkdtempSync(join(tmpdir(), "steading-e2e-role-"));
     chmodSync(dir, 0o777);
     const rolesFile = join(dir, "roles.json");
