@@ -12,7 +12,7 @@
 // over would strand the node"). The run's status stays RUN_STATUS_DONE.
 // The "rerun" scenario below asserts exactly that, not a live "attempt N+1".
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, copyFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -315,6 +315,18 @@ test.describe("role gating", () => {
     }
   }
 
+  // `sudo -H` replaces the whole child's PATH with its own secure_path, so
+  // `env ... mill serve` below cannot find a `mill` that only this
+  // process's own PATH names (CI's is the workflow-extracted
+  // .e2e-bin/mill, appended to GITHUB_PATH, which secure_path does not
+  // contain) — resolved here, off this process's own PATH, and handed
+  // down as an absolute path instead of a bare name.
+  function resolveMillBinary(): string {
+    const found = (process.env.PATH ?? "").split(":").map((p) => join(p, "mill")).find(existsSync);
+    if (!found) throw new Error("role gating: mill not found on this process's own PATH");
+    return found;
+  }
+
   function waitForListenAddr(child: ChildProcess, timeoutMs: number): Promise<string> {
     return new Promise((resolve, reject) => {
       let out = "";
@@ -359,6 +371,16 @@ test.describe("role gating", () => {
     writeFileSync(rolesFile, JSON.stringify({ reader: [process.getuid!()] }));
     const secondSocket = join(dir, "mill.sock");
 
+    // Copied into dir, not run from wherever resolveMillBinary found it:
+    // dir is already world-traversable (chmodSync above), which the
+    // binary's own original directory (CI's checked-out tree) is not
+    // guaranteed to be for a brand-new account — sudo drops to mill's uid
+    // before the execve, so mill itself needs read+execute on whatever
+    // path it's finally handed, not just root (sudo) needing it.
+    const secondMillBinary = join(dir, "mill");
+    copyFileSync(resolveMillBinary(), secondMillBinary);
+    chmodSync(secondMillBinary, 0o755);
+
     secondMill = spawn(
       "sudo",
       [
@@ -367,7 +389,7 @@ test.describe("role gating", () => {
         "-H",
         "env",
         `HOME=${dir}`,
-        "mill",
+        secondMillBinary,
         "serve",
         "--config",
         "/dev/null",
